@@ -1,0 +1,364 @@
+% Biên dịch bằng XeLaTeX (hai lượt) hoặc: tectonic ThuyetMinh_Steam.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,headheight=15pt,footskip=12mm]{geometry}
+\usepackage{fontspec,amsmath,graphicx}
+\IfFontExistsTF{Palatino Linotype}{\setmainfont{Palatino Linotype}}{\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array,enumitem,titlesec,fancyhdr,caption}
+\usepackage[unicode,colorlinks,linkcolor=Teal,urlcolor=Teal]{hyperref}
+
+
+\definecolor{Navy}{HTML}{102840}
+\definecolor{Teal}{HTML}{08756E}
+\definecolor{Mist}{HTML}{EAF5F2}
+\definecolor{Ink}{HTML}{23394A}
+\definecolor{Slate}{HTML}{486174}
+\definecolor{Rule}{HTML}{CDDCD9}
+\color{Ink}
+\hypersetup{pdftitle={Thuyết minh đồ án phân tích dữ liệu Steam},pdfsubject={CRISP-DM, ANOVA, CatBoost và MLP}}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=3pt}
+\titleformat{\section}{\Large\sffamily\bfseries\color{Navy}}{\textcolor{Teal}{\thesection}}{0.65em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries\color{Teal}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt}{8pt}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{Slate} Đồ án Phân tích dữ liệu}
+\fancyhead[R]{\small\sffamily\color{Teal} Steam / CRISP-DM}
+\fancyfoot[R]{\small\sffamily\color{Teal}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\labeltext}[1]{\textbf{\sffamily\color{Teal}#1}}
+\newcommand{\stripbox}[2]{%
+  {\setlength{\fboxsep}{9pt}\noindent\colorbox{Mist}{%
+  \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\labeltext{#1}\par #2}}}\par}
+\newcommand{\resultfigure}[3]{%
+  \begin{center}
+  \includegraphics[width=\linewidth,height=#3,keepaspectratio]{figures/#1}
+  \captionof{figure}{#2}
+  \end{center}}
+\newenvironment{reporttable}{\par\small\renewcommand{\arraystretch}{1.23}\rowcolors{2}{Mist}{white}}{\par}
+
+\begin{document}
+\section*{Tóm tắt}
+Đồ án khảo sát mức độ phổ biến của game trên Steam từ 20.415 game phát hành giai đoạn 2016--2025. Số người sở hữu ước lượng từ SteamSpy được dùng để chia game thành ba nhóm độ phổ biến. Phần phân tích so sánh giá và tính năng giữa các nhóm, khảo sát mức cạnh tranh theo thể loại và tìm game được đánh giá tốt dù còn ít người sở hữu. Phần dự đoán so sánh CatBoost và MLP với một mô hình cơ sở trên cùng tập kiểm tra tách theo năm phát hành.
+
+Game trả phí thuộc nhóm owners cao có giá niêm yết trung vị 14,99 USD, so với 4,99 USD ở nhóm thấp. Phân tích xác định 2.573 ứng viên hidden gems ở ngưỡng 20 review. Trên tập test, macro-F1 của CatBoost và MLP lần lượt là 0,454 và 0,442, so với 0,303 của baseline. Dashboard hỗ trợ khám phá dữ liệu theo năm, thể loại và giá bán.
+
+\vspace{5mm}
+\tableofcontents
+\vfill
+{\small\color{Slate} Từ khóa \enspace Steam, CRISP-DM, Welch ANOVA, CatBoost, MLP\par}
+
+\newpage
+\section{Business Understanding - Hiểu bài toán}
+Một studio indie có thể dùng dữ liệu về game đã phát hành để tìm đặc điểm đi cùng độ phổ biến, chọn nhóm thể loại để nghiên cứu sâu và tham khảo những game thu hút phản hồi tích cực từ người chơi. Đề tài đo độ phổ biến bằng khoảng số người sở hữu ước lượng. Kết quả giúp người đọc chọn đặc điểm, thể loại và tựa game để khảo sát sâu hơn. Việc đánh giá doanh thu hoặc lợi nhuận sẽ cần thêm dữ liệu bán hàng và chi phí.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}P{36mm}YY@{}}
+\toprule
+\textbf{Nội dung} & \textbf{Câu hỏi} & \textbf{Kết quả cần trình bày}\\
+\midrule
+Insight 1 & Giá, Co-op và Multiplayer liên quan thế nào đến nhóm owners? & Chênh lệch giá, tỷ lệ theo nhóm và kết quả kiểm định.\\
+Insight 2 & Thể loại nào có số game quan sát được tương đối ít nhưng tỷ lệ owners cao đáng chú ý? & Biểu đồ so sánh số game và tỷ lệ nhóm cao theo thể loại.\\
+Insight 3 & Game nào có đánh giá tốt dù ít người sở hữu? & Danh sách game kèm điểm Wilson và mốc so sánh.\\
+ML và DL & Thông tin Store giúp dự đoán nhóm owners đến đâu? & So sánh baseline, CatBoost và MLP bằng macro-F1 và recall từng lớp.\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+\subsection{Quy trình thực hiện}
+Đồ án dùng sáu giai đoạn CRISP-DM. Kết quả khám phá định hướng cách chuẩn bị dữ liệu. Kết quả đánh giá có thể đưa nhóm trở lại bước hiểu bài toán, chuẩn bị dữ liệu hoặc huấn luyện để điều chỉnh phương pháp~\cite{crisp}.
+
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}YcYcY@{}}
+\labeltext{1. Hiểu bài toán} & $\longrightarrow$ & \labeltext{2. Khám phá} & $\longrightarrow$ & \labeltext{3. Tiền xử lý}\\[2pt]
+$\uparrow$ &&&& $\downarrow$\\[2pt]
+\labeltext{6. Ứng dụng} & $\longleftarrow$ & \labeltext{5. Đánh giá} & $\longleftarrow$ & \labeltext{4. Phân tích và mô hình}\\
+\end{tabularx}
+\endgroup
+
+\subsection{Tiêu chí đánh giá đề tài}
+\begin{itemize}
+  \item Mỗi insight trả lời một câu hỏi, trình bày cỡ mẫu và ít nhất một biểu đồ có đơn vị rõ ràng.
+  \item Kết quả thống kê đi kèm độ lớn chênh lệch hoặc độ mạnh liên hệ để người đọc diễn giải ý nghĩa thực tế.
+  \item Mô hình được so với baseline trên tập test chung. Báo cáo macro-F1, recall của từng lớp và các kiểu dự đoán sai thường gặp.
+\end{itemize}
+
+\newpage
+\section{Data Understanding - Khám phá dữ liệu}
+File \code{Data.csv} có 20.415 dòng và 31 cột. Mỗi dòng tương ứng một game định danh bằng \code{appid}. Năm 2016--2025 là năm phát hành. Giá, owners và review phản ánh các lần thu thập sau phát hành.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}P{43mm}Y@{}}
+\toprule
+\textbf{Nguồn} & \textbf{Thông tin sử dụng}\\
+\midrule
+Steam Store~\cite{store} & Ngày phát hành, thể loại, tính năng, ngôn ngữ, nền tảng, giá niêm yết và giá sau giảm.\\
+SteamSpy~\cite{steamspy} & Danh sách ứng viên, khoảng owners, tags, số review tích cực và tiêu cực, cùng CCU theo nguồn.\\
+Steam User Reviews~\cite{reviews} & Thống kê thời gian chơi từ mẫu tối đa 200 review gần nhất mỗi game, kèm cỡ mẫu có giá trị hợp lệ.\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+\subsection{Độ phủ và chất lượng}
+Dữ liệu có 20.415 AppID duy nhất, gồm 18.608 game trả phí và 1.807 game miễn phí. Có 14.767 game nhóm owners thấp (72,3\%), 3.921 nhóm trung bình (19,2\%) và 1.727 nhóm cao (8,5\%). Mẫu có nhiều game phát hành năm 2024 nhất (3.259). Hai trường bổ sung thiếu lần lượt 19.757 giá trị Metacritic và 78 giá trị playtime trung bình của người review.
+
+\resultfigure{eda.png}{Độ phủ theo năm, phân bố owners, giá niêm yết và tổng review. Giá và review được thể hiện trên thang log.}{107mm}
+
+\newpage
+\section{Data Preparation - Tiền xử lý}
+Các module Python tạo biến phân tích từ CSV và được gọi trong notebook. Đọc các cột thể loại, tính năng và ngôn ngữ từ mảng JSON. Phân biệt ô trống với số 0 và giữ mỗi AppID một dòng cho kiểm định và mô hình.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}P{48mm}Y@{}}
+\toprule
+\textbf{Biến} & \textbf{Quy tắc xử lý}\\
+\midrule
+Năm phát hành & Tách năm từ \code{release\_date}.\\
+Nhóm owners & Thấp nếu \(\mathrm{owners}_{\max}\leq 20\,000\), cao nếu \(\mathrm{owners}_{\min}\geq 100\,000\), trung bình với các khoảng còn lại. Số game tương ứng là 14.767, 1.727 và 3.921 theo thứ tự vừa nêu.\\
+Co-op và Multiplayer & Nhận diện nhãn tương ứng từ \code{categories}. Ghi trạng thái chưa biết khi danh sách thiếu.\\
+Giá niêm yết & Chọn \code{original\_price\_usd}. Dùng \(\log(1+\text{giá})\) trong ANOVA và giữ USD để mô tả.\\
+Tổng review và tỷ lệ tích cực & Cộng \code{positive} với \code{negative}. Chia số review tích cực cho tổng khi tổng lớn hơn 0.\\
+Điểm Wilson & Lấy cận dưới khoảng Wilson 95\% của tỷ lệ tích cực. Để trống nếu tổng review bằng 0~\cite{wilson}.\\
+Đặc trưng mô hình & Mã hóa nhiều nhãn của thể loại, tính năng và ngôn ngữ thành các cột 0/1.\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+\subsection{Chia tập cho dự đoán}
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}P{26mm}P{30mm}rY@{}}
+\toprule
+\textbf{Tập} & \textbf{Năm phát hành} & \textbf{Số game} & \textbf{Mục đích}\\
+\midrule
+Train & 2016--2022 & 13.005 & Huấn luyện và học các bước biến đổi dữ liệu.\\
+Validation & 2023 & 2.556 & Chọn cấu hình và điểm dừng huấn luyện.\\
+Test & 2024--2025 & 4.854 & Đánh giá sau khi đã chốt cấu hình.\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+Học tham số chuẩn hóa, từ điển mã hóa và trọng số lớp từ train. Giá trị nền tảng chưa biết được biểu diễn bằng mã riêng. Dùng cùng cách chia cho baseline, CatBoost và MLP. Số game trong bảng là quy mô trước khi áp dụng các bước xử lý đầu vào~\cite{leakage}.
+
+\newpage
+\section{Modeling - Phân tích và huấn luyện}
+
+\subsection{Insight 1. Giá và tính năng đi cùng độ phổ biến}
+\labeltext{Giá niêm yết của game trả phí.}
+Bảng dưới giữ đơn vị USD để đọc chênh lệch thực tế. Giá trung vị tăng từ 4,99 USD ở nhóm thấp lên 14,99 USD ở nhóm cao. Nhóm cao cũng có khoảng tứ phân vị rộng hơn.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Nhóm owners} & \textbf{Số game} & \textbf{Q1 (USD)} & \textbf{Trung vị} & \textbf{Q3 (USD)}\\
+\midrule
+Thấp & 13.822 & 2,99 & 4,99 & 9,99\\
+Trung bình & 3.353 & 2,99 & 6,99 & 14,99\\
+Cao & 1.433 & 6,99 & 14,99 & 24,99\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+\resultfigure{insight_1_price.png}{Giá niêm yết của game trả phí theo nhóm owners. Đường trong hộp là trung vị. Trục tung biểu diễn $\log(1+\mathrm{giá})$.}{60mm}
+
+\labeltext{Welch ANOVA.}
+So sánh trung bình $\log(1+\mathrm{giá})$ giữa ba nhóm owners trên 18.608 game trả phí. Mỗi quan sát là một AppID. Giả thuyết $H_0$ cho rằng ba trung bình bằng nhau. $H_1$ cho rằng có ít nhất một cặp khác nhau. Phép biến đổi log làm giảm độ lệch phải. Welch ANOVA cho phép phương sai giữa các nhóm khác nhau dưới giả định các quan sát độc lập~\cite{anova}.
+
+Kết quả $F=491{,}996$, $p=3{,}44\times10^{-187}$. Ở mức ý nghĩa $0{,}05$, bác bỏ $H_0$. Kết quả chung cho biết có khác biệt trung bình trên thang log. Hậu kiểm Games--Howell xác định các cặp chênh lệch~\cite{gameshowell}.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Cặp (nhóm trước trừ nhóm sau)} & \textbf{Chênh lệch log} & \textbf{KTC 95\%} & \textbf{$p$ hiệu chỉnh}\\
+\midrule
+Thấp trừ trung bình & $-0{,}185$ & $[-0{,}222;\,-0{,}149]$ & $<0{,}001$\\
+Thấp trừ cao & $-0{,}720$ & $[-0{,}776;\,-0{,}664]$ & $<0{,}001$\\
+Trung bình trừ cao & $-0{,}535$ & $[-0{,}598;\,-0{,}472]$ & $<0{,}001$\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+\newpage
+\subsection{Insight 1 (tiếp). Co-op và Multiplayer}
+Trong 20.411 game xác định được trạng thái Co-op, có 376/2.090 game Co-op thuộc nhóm owners cao (17,99\%). Với game không Co-op, tỷ lệ là 1.351/18.321 (7,37\%). Chênh lệch quan sát là \textbf{10,62 điểm phần trăm}.
+
+\resultfigure{insight_1_coop.png}{Phân bố ba nhóm owners ở hai nhóm tính năng. Mỗi cột có mẫu số riêng và tổng bằng 100\%.}{69mm}
+
+Kiểm định độc lập Chi-square trên bảng $2\times3$ cho $\chi^2=293{,}438$, $p=1{,}91\times10^{-64}$ và Cramér's $V=0{,}120$. Tần số kỳ vọng nhỏ nhất là 176,84. Kết quả cho thấy có liên hệ trong mẫu. Giá trị $V$ cho thấy độ mạnh của liên hệ trên toàn bảng khá nhỏ~\cite{chi}.
+
+Hồi quy logistic lấy nhãn \emph{thuộc nhóm owners cao} làm biến kết quả, điều chỉnh năm phát hành, thể loại, log giá và miễn phí/trả phí. Co-op và Multiplayer cùng có mặt trong mô hình.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Biến} & \textbf{Odds ratio điều chỉnh} & \textbf{KTC 95\%} & \textbf{$p$}\\
+\midrule
+Co-op & 1,51 & [1,23--1,84] & $7{,}60\times10^{-5}$\\
+Multiplayer & 1,52 & [1,26--1,83] & $8{,}85\times10^{-6}$\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+Khi giữ các biến còn lại trong mô hình cố định, odds thuộc nhóm cao của game có Co-op ước lượng bằng 1,51 lần game không Co-op. Odds là tỷ số giữa xác suất xảy ra và xác suất không xảy ra. Kết quả mô tả mối liên hệ trong dữ liệu quan sát. Những yếu tố như ngân sách phát triển và quảng bá có thể ảnh hưởng đồng thời đến tính năng, giá và độ phổ biến.
+
+\stripbox{Khi thuyết trình}{Đi từ 4,99 và 14,99 USD sang kiểm định Welch và hậu kiểm. Sau đó dùng 18,0\% và 7,4\% để giải thích vì sao nhóm kiểm tra Co-op thêm bằng hồi quy.}
+
+\newpage
+\subsection{Insight 2. Thể loại nào đáng khảo sát thêm?}
+Giới hạn cửa sổ phát hành ở 2022--2025. Trục ngang biểu diễn số AppID quan sát được theo thể loại. Trục dọc là số game owners cao chia cho số game của thể loại. Biểu đồ chỉ dùng thể loại có ít nhất 100 game. Một AppID có thể xuất hiện ở nhiều điểm vì các nhãn thể loại chồng lấp.
+
+\resultfigure{insight_2_market.png}{So sánh độ phủ quan sát và tỷ lệ owners cao theo thể loại, 2022--2025.}{76mm}
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+\textbf{Thể loại} & \textbf{Số game} & \textbf{Nhóm cao} & \textbf{Tỷ lệ} & \textbf{Giá\textsuperscript{*}} & \textbf{Review\textsuperscript{*}}\\
+\midrule
+Massively Multiplayer & 155 & 21 & 13,5\% & 9,99 & 30\\
+RPG & 1.935 & 174 & 9,0\% & 8,99 & 23\\
+Strategy & 2.051 & 154 & 7,5\% & 7,99 & 15\\
+Indie & 7.019 & 330 & 4,7\% & 4,99 & 14\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+{\small \textsuperscript{*}Trung vị giá niêm yết của game trả phí (USD) và trung vị tổng review.}
+
+Massively Multiplayer có tỷ lệ cao nhất trong các thể loại đủ ngưỡng, với 21 game nhóm cao trên 155 game. RPG có tỷ lệ 9,0\% và nhiều game quan sát hơn. Indie có 330 game nhóm cao dù tỷ lệ chỉ 4,7\%, vì mẫu số lớn hơn. Hai cách nhìn phục vụ hai việc khác nhau. Tỷ lệ giúp đối chiếu giữa các nhóm, còn số tuyệt đối giúp chọn nơi có nhiều ví dụ để khảo sát.
+
+\labeltext{Kiểm tra theo năm.}
+Tỷ lệ của Massively Multiplayer dao động từ 19,0\% (8/42) năm 2022 xuống 7,1\% (2/28) năm 2025. Năm 2023, RPG đạt 10,3\% (54/523), cao hơn Massively Multiplayer ở mức 9,8\% (4/41). Một vài game làm tỷ lệ thay đổi đáng kể khi mẫu số nhỏ.
+
+\stripbox{Khi thuyết trình}{Dùng Massively Multiplayer làm nhóm đáng xem kỹ và RPG làm mốc đối chiếu có nhiều quan sát hơn. Số game trên trục ngang phản ánh độ phủ thu thập, còn mức cạnh tranh thị trường cần thêm nguồn thống kê đầy đủ hơn.}
+
+\newpage
+\subsection{Insight 3. Game ít người sở hữu nhưng được đánh giá tốt}
+Xét game nhóm owners thấp có ít nhất 20 review. Dùng cận dưới Wilson 95\% để xếp hạng đánh giá, nhờ đó tỷ lệ tích cực từ rất ít review được xử lý thận trọng hơn. Với mỗi game, lấy trung vị Wilson của ít nhất 30 game khác cùng thể loại và năm, cũng đạt ngưỡng review. Khi có nhiều thể loại đủ điều kiện, dùng trung vị các mốc. Chênh lệch dương giữa Wilson và mốc là tiêu chí chọn ứng viên~\cite{wilson}.
+
+\resultfigure{insight_3_gems.png}{Điểm Wilson theo nhóm owners. Điểm màu cam đánh dấu ứng viên hidden gems.}{65mm}
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+\textbf{Tựa game} & \textbf{Năm} & \textbf{Review} & \textbf{Tích cực} & \textbf{Wilson} & \textbf{Mốc}\\
+\midrule
+Fureraba \textasciitilde Friend to Lover\textasciitilde & 2018 & 349 & 97,4\% & 0,952 & 0,607\\
+Adventure of a Lifetime & 2018 & 838 & 96,4\% & 0,949 & 0,607\\
+Higurashi When They Cry Hou - Ch.6 Tsumihoroboshi & 2018 & 700 & 99,0\% & 0,980 & 0,652\\
+Sable's Grimoire & 2018 & 140 & 96,4\% & 0,919 & 0,607\\
+Open Sorcery & 2017 & 349 & 98,3\% & 0,963 & 0,653\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+Ví dụ, \emph{Fureraba} có khoảng owners 0--20.000 theo nguồn, với 349 review. Điểm Wilson 0,952 cao hơn mốc 0,607 của các nhóm đối chiếu Adventure, Casual và Simulation cùng năm. Đây là game đứng đầu theo mức chênh với mốc, trong khi \emph{Higurashi} có Wilson tuyệt đối cao hơn nhưng cũng có mốc đối chiếu cao hơn.
+
+Khi tăng ngưỡng từ 20 lên 50 review và tính lại các mốc, số ứng viên giảm từ \textbf{2.573} xuống \textbf{1.307}. Hai danh sách top 10 trùng 5 AppID. Ngưỡng thay đổi cả tập ứng viên và nhóm tham chiếu, nên thứ hạng có thể đổi ngay cả khi một game vẫn đủ review.
+
+\stripbox{Khi thuyết trình}{Giải thích một game cụ thể bằng ba con số: số review, Wilson của game và Wilson của nhóm so sánh. Trình bày đây là danh sách ứng viên để tìm hiểu thêm.}
+
+\newpage
+\subsection{Huấn luyện ML và DL}
+Đầu vào gồm log giá niêm yết, năm phát hành, miễn phí/trả phí, nền tảng, thể loại, tính năng và ngôn ngữ. Các cột owners tạo nhãn. Review, CCU và playtime phục vụ phân tích riêng. Bộ mã hóa và chuẩn hóa học từ tập train, sau đó áp dụng cho validation và test~\cite{leakage}.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}P{37mm}Y@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Cách huấn luyện}\\
+\midrule
+Baseline & DummyClassifier dự đoán lớp đông nhất trong train.\\
+CatBoost (ML) & Cây tăng cường độ sâu 5, tối đa 400 vòng. Dừng sớm theo macro-F1 trên validation.\\
+MLP (DL) & Hai lớp ẩn 64 và 32 nút, ReLU, dropout 0,15. Huấn luyện với Adam và cross-entropy có trọng số. Điểm validation cao nhất ở epoch 26.\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+Cả CatBoost và MLP dùng trọng số theo căn bậc hai của tỷ số giữa cỡ lớp đông nhất và cỡ từng lớp trong train. Trọng số giúp lớp ít mẫu có ảnh hưởng lớn hơn khi học.
+
+\section{Evaluation - Đánh giá kết quả}
+\subsection{So sánh trên cùng tập test}
+Tập test có 4.854 game, gồm 4.043 game nhóm thấp, 598 nhóm trung bình và 213 nhóm cao. Macro-F1 lấy trung bình F1 của ba lớp với trọng số bằng nhau. Recall nhóm cao trả lời mô hình nhận ra bao nhiêu trong số game thực sự thuộc nhóm cao.
+
+\begin{reporttable}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Macro-F1}} & \multicolumn{4}{c}{\textbf{Kết quả test}}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-7}
+\textbf{Mô hình} & \textbf{Val.} & \textbf{Test} & \textbf{Accuracy} & \textbf{Recall thấp} & \textbf{Recall TB} & \textbf{Recall cao}\\
+\midrule
+Baseline & 0,289 & 0,303 & 83,3\% & 100,0\% & 0,0\% & 0,0\%\\
+CatBoost & 0,482 & \textbf{0,454} & 78,7\% & 90,6\% & 12,7\% & 39,0\%\\
+MLP & \textbf{0,529} & 0,442 & 64,0\% & 69,0\% & 38,6\% & \textbf{40,4\%}\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+MLP được chọn theo macro-F1 validation. Trên test, CatBoost đạt macro-F1 cao hơn 0,0126 điểm, còn MLP nhận diện được nhiều game nhóm trung bình và cao hơn. Baseline đúng 83,3\% vì luôn đoán nhóm thấp. Recall của hai lớp còn lại bằng 0, cho thấy accuracy chung phản ánh mạnh tỷ trọng lớp thấp.
+
+\newpage
+\subsection{Đọc ma trận nhầm lẫn}
+\resultfigure{confusion_matrix.png}{Ma trận của MLP trên test. Hàng là nhãn thật, cột là nhãn dự đoán. Tỷ lệ được chuẩn hóa theo từng hàng.}{79mm}
+
+Trong 213 game có owners cao, MLP nhận diện đúng 86 game, dự đoán 67 game thành trung bình và 60 game thành thấp. Hơn một nửa nhóm cao vẫn bị bỏ sót. Khi demo, chọn một game đoán đúng và một game nhóm cao bị đoán thấp để minh họa giới hạn của mô hình.
+
+\resultfigure{mlp_validation.png}{Macro-F1 của MLP theo epoch trên validation. Phiên bản được chọn đạt 0,529 ở epoch 26.}{57mm}
+
+Các nhãn owners phản ánh thời điểm thu thập. Với cách chia theo năm phát hành, test đo khả năng áp dụng cho nhóm phát hành mới hơn trong mẫu. Các game có thời gian tích lũy owners khác nhau. Để dự báo owners sau đúng 90 ngày kể từ ngày phát hành, cần thu thập lại nhãn tại mốc thời gian tương ứng.
+
+\newpage
+\section{Deployment - Dashboard phân tích và kết luận}
+Dashboard \code{dashboard/index.html} là sản phẩm trình bày chính. Người xem có thể lọc theo năm, thể loại và loại giá. Biểu đồ và bảng mô tả cập nhật theo bộ lọc. Kết quả kiểm định và điểm ML/DL có phạm vi đánh giá cố định được ghi rõ.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}P{37mm}Y@{}}
+\toprule
+\textbf{Thao tác trên dashboard} & \textbf{Câu hỏi cần trả lời}\\
+\midrule
+Đọc phân bố toàn mẫu & Có bao nhiêu game theo năm và nhóm owners? Nhóm thấp chiếm bao nhiêu phần trăm?\\
+Xem giá và Co-op & Giá trung vị và tỷ lệ nhóm owners cao khác thế nào? Cỡ mẫu từng nhóm là bao nhiêu?\\
+So sánh thể loại & Thể loại nào có tỷ lệ owners cao đáng chú ý khi đọc cùng số game quan sát được?\\
+Đổi ngưỡng review & Danh sách hidden gems thay đổi ra sao giữa ngưỡng 20 và 50 review?\\
+Xem bảng ML/DL & Hai mô hình cải thiện macro-F1 bao nhiêu so với baseline? Lớp nào còn hay bị bỏ sót?\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+\resultfigure{dashboard.png}{Dashboard phân tích độ phủ theo năm và phân bố nhóm owners trong toàn mẫu.}{57mm}
+
+\subsection{Kết luận và hướng kiểm tra tiếp}
+Trong mẫu, game trả phí nhóm owners cao có giá niêm yết trung vị 14,99 USD, so với 4,99 USD ở nhóm thấp. Co-op có liên hệ với nhóm cao sau khi xét năm, giá và thể loại. Massively Multiplayer nổi bật về tỷ lệ trong mẫu 2022--2025, với 21/155 game ở nhóm cao. Danh sách hidden gems giúp chọn game để đọc review, song hai ngưỡng 20 và 50 review chỉ cho 5/10 tựa trùng nhau ở đầu danh sách.
+
+CatBoost và MLP vượt baseline về macro-F1 trên test. MLP nhận diện đúng 86/213 game nhóm cao. Với dữ liệu quan sát hiện tại, studio có thể dùng kết quả để chọn nhóm đối chiếu và đặt giả thuyết cho khảo sát tiếp. Muốn đánh giá tác động của tính năng hoặc giá, cần thiết kế phép thử riêng. Trang \code{dashboard/studio.html} là demo bổ sung để minh họa cách mô hình phản hồi khi đổi đầu vào.
+
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\begin{thebibliography}{99}
+\small
+\bibitem{crisp} IBM. \href{https://www.ibm.com/docs/en/spss-modeler/saas?topic=dm-crisp-help-overview}{CRISP-DM Help Overview}.
+\bibitem{store} Valve. \href{https://store.steampowered.com/}{Steam Store}. Dữ liệu Store được truy vấn theo AppID ở endpoint \code{api/appdetails}.
+\bibitem{steamspy} SteamSpy. \href{https://steamspy.com/api.php}{SteamSpy API}. Danh sách ứng viên và thống kê game.
+\bibitem{reviews} Valve. \href{https://partner.steamgames.com/doc/store/getreviews}{Steamworks Documentation: User Reviews}. Tài liệu tham chiếu các trường thời gian chơi của tác giả review.
+\bibitem{wilson} NIST/SEMATECH. \href{https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm}{e-Handbook of Statistical Methods: Confidence intervals}.
+\bibitem{leakage} scikit-learn. \href{https://scikit-learn.org/stable/common_pitfalls.html}{Common pitfalls and recommended practices}.
+\bibitem{anova} SciPy. \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.f_oneway.html}{\code{scipy.stats.f\_oneway}}.
+\bibitem{gameshowell} SciPy. \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.tukey_hsd.html}{\code{scipy.stats.tukey\_hsd}}.
+\bibitem{chi} SciPy. \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chi2_contingency.html}{\code{scipy.stats.chi2\_contingency}}.
+\bibitem{deployment} IBM. \href{https://www.ibm.com/docs/en/spss-modeler/19.0.0?topic=deployment-overview}{Deployment Overview}.
+\end{thebibliography}
+\end{document}

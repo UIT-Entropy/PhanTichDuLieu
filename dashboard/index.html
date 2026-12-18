@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phân tích game Steam</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="shared.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="index.html">Steam <span>/</span> Phân tích game</a>
+      <nav aria-label="Điều hướng">
+        <a href="index.html" aria-current="page">Dashboard thị trường</a>
+        <a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Dashboard thị trường Steam</h1>
+      <p>Khám phá mẫu game Steam 2016–2025, đối chiếu ba insight và kết quả đánh giá ML/DL. Owners là khoảng ước lượng từ SteamSpy.</p>
+    </div>
+    <nav class="analysis-links" aria-label="Các phần phân tích">
+      <a href="#overview">Tổng quan</a>
+      <a href="#findings-price">1. Giá và Co-op</a>
+      <a href="#findings-genre">2. Thể loại</a>
+      <a href="#findings-gems">3. Hidden gems</a>
+      <a href="#evaluation">Đánh giá ML/DL</a>
+    </nav>
+    <form id="filters" class="filters panel">
+      <label>Từ năm<select id="start"></select></label>
+      <label>Đến năm<select id="end"></select></label>
+      <label>Thể loại<select id="genre"><option value="">Tất cả</option></select></label>
+      <label>Giá bán<select id="pricing">
+        <option value="">Tất cả</option><option value="paid">Trả phí</option><option value="free">Miễn phí</option>
+      </select></label>
+      <button type="reset">Đặt lại</button>
+    </form>
+    <p id="sample-scope" class="sample-scope"></p>
+    <div class="kpis" aria-live="polite">
+      <div><span>Số game</span><strong id="count"></strong></div>
+      <div><span>Owners cao</span><strong id="high"></strong></div>
+      <div><span>Giá trả phí trung vị</span><strong id="price"></strong></div>
+      <div><span>Review trung vị</span><strong id="reviews"></strong></div>
+    </div>
+
+    <div class="overview overview-charts" id="overview">
+      <section class="panel">
+        <h2>Phát hành theo năm</h2>
+        <p class="note">Số game theo từng nhóm owners.</p>
+        <div id="years"></div>
+        <div class="chart-legend"><span>Thấp</span><span>Trung bình</span><span>Cao</span></div>
+      </section>
+      <section class="panel">
+        <h2>Phân bố nhóm owners</h2>
+        <div class="owner-mix"><div id="owner-ring"><div><strong id="ring-count"></strong><small>game</small></div></div><ul id="tiers"></ul></div>
+        <p class="note">Thấp nếu cận trên ≤ 20.000. Cao nếu cận dưới ≥ 100.000. Trung bình gồm các khoảng còn lại.</p>
+      </section>
+    </div>
+
+    <section class="panel" id="findings-price">
+      <h2>Giá và Co-op theo độ phổ biến</h2>
+      <div class="overview">
+        <div><h3>Giá niêm yết trung vị · game trả phí</h3><div id="prices"></div></div>
+        <div><h3>Tỷ lệ owners cao theo Co-op</h3><div id="coop"></div></div>
+      </div>
+      <p class="note" id="anova"></p>
+    </section>
+
+    <section class="panel" id="findings-genre">
+      <h2>So sánh thể loại</h2>
+      <p class="note">Giao giữa bộ lọc năm và 2022–2025. Chỉ hiển thị thể loại có ít nhất 100 game. Một game có thể thuộc nhiều thể loại.</p>
+      <ol id="market-chart" class="rank-chart"></ol>
+      <div id="market"></div>
+    </section>
+
+    <section class="panel" id="findings-gems">
+      <div class="section-heading">
+        <h2>Hidden gems</h2>
+        <label>Review tối thiểu <select id="min-reviews"><option>20</option><option>50</option></select></label>
+      </div>
+      <p class="note">Tối đa 10 game theo chênh lệch Wilson. Bộ lọc chọn game từ danh sách đã tính, với mốc cùng thể loại và năm giữ nguyên.</p>
+      <div id="gems"></div>
+    </section>
+
+    <section class="panel" id="evaluation">
+      <h2>So sánh mô hình</h2>
+      <p class="note">Điểm cố định. Validation gồm game năm 2023, test gồm game năm 2024–2025.</p>
+      <div id="models"></div>
+      <p id="model-note" class="note"></p>
+      <p class="note"><a href="studio.html">Demo bổ sung: nhập cấu hình để xem phản hồi của MLP ↗</a></p>
+    </section>
+  </main>
+</body>
+</html>
