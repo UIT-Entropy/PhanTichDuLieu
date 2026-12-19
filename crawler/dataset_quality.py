@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from research_pipeline import CORE_COLUMNS, owners_range
+from game_record import CORE_COLUMNS, owners_range
 from product_scope import exclusion_reason, filter_game_scope
 
 LOW_OWNERS_MAX = 20_000
@@ -103,7 +103,7 @@ def tier_methodology():
 
 def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
     """Refresh the already-validated frozen metadata without replaying raw caches."""
-    from research_pipeline import export_table, read_json, write_json, utcnow
+    from storage import export_table, read_json, write_json, utcnow
     frame = frame.copy()
     frame, _ = filter_game_scope(frame)
     frame["reviewer_playtime_analysis_ready"] = pd.to_numeric(frame.reviewer_playtime_sample_size, errors="coerce").fillna(0).ge(20)

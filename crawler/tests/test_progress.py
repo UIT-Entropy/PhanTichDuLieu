@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from progress import snapshot, process_alive, JsonCache
-from research_pipeline import write_json
+from storage import write_json
 
 
 def test_stale_running_status_does_not_claim_worker_is_alive(tmp_path):

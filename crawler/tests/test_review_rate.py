@@ -7,7 +7,8 @@ from email.utils import format_datetime
 import requests
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from research_pipeline import Collector, read_json, write_json, retry_after_seconds
+from steam_client import Collector, retry_after_seconds
+from storage import read_json, write_json
 
 
 class Response:

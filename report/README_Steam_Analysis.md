@@ -13,7 +13,7 @@ python -m steam_analysis.pipeline
 
 Nếu môi trường chưa có Jupyter, cài thêm bằng `python -m pip install jupyter` để mở notebook.
 
-Kết quả nằm trong `outputs/steam_analysis`. Bạn có thể mở `notebooks/04-steam-analysis.ipynb` và chọn **Run All** để trình bày sáu bước CRISP-DM. Notebook gọi chung các module với lệnh terminal. Nếu cần chọn dữ liệu hoặc đích khác, dùng `--data đường_dẫn.csv` hoặc `--output thư_mục`.
+Kết quả nằm trong `outputs/steam_analysis`. Bạn có thể mở `notebooks/steam_analysis.ipynb` và chọn **Run All** để trình bày sáu bước CRISP-DM. Notebook gọi chung các module với lệnh terminal. Nếu cần chọn dữ liệu hoặc đích khác, dùng `--data đường_dẫn.csv` hoặc `--output thư_mục`.
 
 ## Đọc code theo luồng
 

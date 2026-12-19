@@ -6,9 +6,10 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from research_pipeline import (CORE_COLUMNS, Collector, export_table, normalize,
-                               owners_range, release_date, stratify, wilson,
-                               write_json, sample_and_export)
+from game_record import CORE_COLUMNS, normalize, owners_range, release_date, wilson
+from steam_client import Collector
+from storage import export_table, write_json
+from research_pipeline import stratify, sample_and_export
 
 
 def store(**extra):
@@ -87,7 +88,7 @@ def test_cache_skips_network(tmp_path):
 
 
 def test_http_200_database_error_retries_without_caching(tmp_path, monkeypatch):
-    import research_pipeline as pipeline
+    import steam_client as pipeline
     class Response:
         status_code = 200
         headers = {}
@@ -109,7 +110,7 @@ def test_http_200_database_error_retries_without_caching(tmp_path, monkeypatch):
 
 
 def test_connection_reset_recreates_session_and_clears_retry_status(tmp_path, monkeypatch):
-    import research_pipeline as pipeline
+    import steam_client as pipeline
     client = Collector(tmp_path)
     def fail(*args, **kwargs):
         raise pipeline.requests.ConnectionError("Connection reset")
@@ -130,7 +131,8 @@ def test_connection_reset_recreates_session_and_clears_retry_status(tmp_path, mo
 
 
 def test_metadata_failure_does_not_discard_good_rows_and_is_queued(tmp_path):
-    from research_pipeline import build_frame, read_json
+    from research_pipeline import build_frame
+    from storage import read_json
     write_json(tmp_path / "catalog.json", {
         "1": {"appid": 1, "_fetched_at": "2026-01-01T00:00:00+00:00"},
         "2": {"appid": 2, "_fetched_at": "2026-01-01T00:00:00+00:00"}})
@@ -153,7 +155,7 @@ def test_metadata_failure_does_not_discard_good_rows_and_is_queued(tmp_path):
 
 def test_deadline_prevents_network_and_keeps_cache_usable(tmp_path):
     import time
-    from research_pipeline import BudgetExpired
+    from steam_client import BudgetExpired
     client = Collector(tmp_path)
     client.deadline = time.time() - 1
     client.session.get = lambda *a, **k: pytest.fail("Network after deadline")
@@ -181,7 +183,7 @@ def test_core_only_sampling_keeps_missing_games_in_broad_frame():
 
 
 def test_windows_file_lock_is_retried(tmp_path, monkeypatch):
-    import research_pipeline as pipeline
+    import storage as pipeline
     original = Path.replace
     calls = []
     def locked_twice(source, target):
@@ -198,7 +200,7 @@ def test_windows_file_lock_is_retried(tmp_path, monkeypatch):
 
 
 def test_permanently_locked_status_does_not_stop_worker(tmp_path, monkeypatch):
-    import research_pipeline as pipeline
+    import storage as pipeline
     original = Path.replace
     def locked_status(source, target):
         if target.name == "status.json":
@@ -214,7 +216,7 @@ def test_permanently_locked_status_does_not_stop_worker(tmp_path, monkeypatch):
 
 
 def test_export_all_has_no_quota_cap_and_preserves_missing_core(tmp_path):
-    from research_pipeline import read_json
+    from storage import read_json
     rows = [normalize(i, store(), {"owners": f"{i*100} .. {i*100+100}"},
                       "now", "now", "2026-01-01") for i in range(13)]
     rows[-1]["owners_min"] = rows[-1]["owners_max"] = None

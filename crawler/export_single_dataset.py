@@ -9,7 +9,8 @@ import pandas as pd
 
 from dataset_quality import validate_dataset
 from prepare_insight_data import build_tables
-from research_pipeline import ROOT, CORE_COLUMNS, replace_with_retry, write_json
+from storage import ROOT, replace_with_retry, write_json
+from game_record import CORE_COLUMNS
 from product_scope import filter_game_scope
 
 

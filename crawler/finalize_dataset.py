@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from research_pipeline import (ROOT, export_table, normalize, read_json, release_date,
-                               sanitize_engagement, update_status, utcnow, write_json)
+from storage import ROOT, export_table, read_json, update_status, utcnow, write_json
+from game_record import normalize, release_date, sanitize_engagement
 from reviewer_playtime import aggregate, merge_summaries
 from dataset_quality import engineer_features, validate_dataset, tier_methodology
 from product_scope import filter_game_scope

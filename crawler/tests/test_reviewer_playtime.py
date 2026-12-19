@@ -74,7 +74,7 @@ def test_merge_keeps_unreviewed_games_and_separate_steamspy_metric():
 
 
 def test_empty_protobuf_review_field_is_valid_only_with_zero_count(tmp_path):
-    from research_pipeline import Collector
+    from steam_client import Collector
     class Response:
         text = '{"response":{"query_summary":{"num_reviews":0},"cursor":"*"}}'
         def raise_for_status(self):

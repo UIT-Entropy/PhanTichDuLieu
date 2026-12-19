@@ -5,7 +5,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from finalize_dataset import core_reasons, finalize, recover_review_summaries
-from research_pipeline import normalize, write_json
+from game_record import normalize
+from storage import write_json
 
 
 def test_core_keeps_zero_review_free_games_and_rejects_missing_price():

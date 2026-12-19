@@ -6,7 +6,7 @@ import pandas as pd
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from dataset_quality import engineer_features
 from prepare_insight_data import build_tables, content_genres
-from research_pipeline import normalize
+from game_record import normalize
 
 
 def fixture():

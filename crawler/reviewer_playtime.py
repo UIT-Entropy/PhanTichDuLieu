@@ -13,8 +13,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from research_pipeline import (Collector, ROOT, export_table, keep_awake, number,
-                               read_json, update_status, utcnow, write_json)
+from steam_client import Collector
+from storage import ROOT, export_table, read_json, update_status, utcnow, write_json
+from research_pipeline import keep_awake
+from game_record import number
 
 
 def aggregate(appid, reviews, fetched_at, requested, exhausted):

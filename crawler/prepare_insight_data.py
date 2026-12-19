@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from dataset_quality import validate_dataset
-from research_pipeline import ROOT, export_table, read_json, write_json, utcnow
+from storage import ROOT, export_table, read_json, write_json, utcnow
 
 # Explicit analytical taxonomy. Preserve every original Steam genre separately.
 CONTENT_GENRES = {"Action", "Adventure", "Casual", "Indie", "Massively Multiplayer",
@@ -121,7 +121,7 @@ def prepare(source, output):
         {"path":str(source/"SteamGames_final_core.parquet"),"sha256":hashlib.sha256(core_bytes).hexdigest()},
         {"path":str(source/"SteamGames_final_all.parquet"),"sha256":hashlib.sha256(observed_bytes).hexdigest()}],
         "output_tables":list(tables), "network_requests":0,
-        "refresh_command":"python notebooks/01_Data_collection/prepare_insight_data.py"})
+        "refresh_command":"python crawler/prepare_insight_data.py"})
     lines = ["# Dữ liệu đầu vào cho ba hướng insight", "", f"Nguồn: {len(core):,} game core trong {len(observed):,} game quan sát. Chuẩn bị lúc {report['prepared_at']}.", "",
         "Đây là bộ đầu vào để tìm insight, không phải kết luận nghiên cứu. Dữ liệu chưa đại diện toàn Steam.", "",
         "## 1. Success Factors — games_analysis", "",

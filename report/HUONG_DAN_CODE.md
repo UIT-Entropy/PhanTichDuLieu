@@ -14,7 +14,7 @@ data/Data.csv
   → dashboard/index.html: xem kết quả bằng bộ lọc
 ```
 
-[Notebook 04](../notebooks/04-steam-analysis.ipynb) gọi lại module Python. [Báo cáo](ThuyetMinh_Steam.pdf) dùng các bảng và hình của lần chạy. [Trang studio](../dashboard/studio.html) là demo bổ sung của MLP, được mở từ cuối mục đánh giá khi cần.
+[Notebook phân tích](../notebooks/steam_analysis.ipynb) gọi lại module Python. [Báo cáo](ThuyetMinh_Steam.pdf) dùng các bảng và hình của lần chạy. [Trang studio](../dashboard/studio.html) là demo bổ sung của MLP, được mở từ cuối mục đánh giá khi cần.
 
 | Bước CRISP-DM | Câu hỏi và kết quả nên trình bày |
 |---|---|
@@ -214,9 +214,9 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 
 ## 7. Notebook và mã thu thập cũ
 
-[Notebook 04](../notebooks/04-steam-analysis.ipynb) đọc `Data.csv`, hiển thị thống kê mô tả, gọi `run` và mở kết quả. `show_table(name, n=12)` đọc CSV kết quả và hiển thị tối đa `n` dòng. `show_figure(name)` mở PNG cùng tên. Cell cuối đọc metrics, lấy tên mô hình có macro-F1 validation cao nhất rồi minh họa dự đoán đúng và sai.
+[Notebook phân tích](../notebooks/steam_analysis.ipynb) đọc `Data.csv`, hiển thị thống kê mô tả, gọi `run` và mở kết quả. `show_table(name, n=12)` đọc CSV kết quả và hiển thị tối đa `n` dòng. `show_figure(name)` mở PNG cùng tên. Cell cuối đọc metrics, lấy tên mô hình có macro-F1 validation cao nhất rồi minh họa dự đoán đúng và sai.
 
-[Hướng dẫn thu thập dữ liệu](../notebooks/01_Data_collection/RESEARCH_PIPELINE.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core, observed, mode="submission")` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/Data.csv`.
+[Hướng dẫn thu thập dữ liệu](../crawler/README.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core, observed, mode="submission")` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/Data.csv`.
 
 ## 8. Cách trả lời nhanh khi thầy chỉ vào code
 

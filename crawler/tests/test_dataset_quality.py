@@ -5,7 +5,8 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from research_pipeline import normalize, export_table
+from game_record import normalize
+from storage import export_table
 from dataset_quality import engineer_features, validate_dataset
 from reviewer_playtime import coverage_order
 
@@ -60,7 +61,7 @@ def test_review_queue_interleaves_undercovered_cohorts():
 
 def test_review_publish_refreshes_main_and_core_without_network(tmp_path):
     from dataset_quality import publish_review_snapshot
-    from research_pipeline import write_json, read_json
+    from storage import write_json, read_json
     data = engineer_features(pd.DataFrame([row(1)]))
     data["research_core_complete"] = True
     data["reviewer_playtime_sample_size"] = 30
