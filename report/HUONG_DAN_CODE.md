@@ -90,6 +90,12 @@ Các cột cần nhớ:
 
 ### [models.py](../steam_analysis/models.py)
 
+Đọc theo thứ tự sau để theo dõi một dòng dữ liệu.
+
+1. [store_features.py](../steam_analysis/store_features.py) chuẩn hóa số và mã hóa danh sách nhãn.
+2. [models.py](../steam_analysis/models.py) chia tập theo năm, tạo Pipeline cho baseline và CatBoost, rồi so điểm các mô hình.
+3. [neural_network.py](../steam_analysis/neural_network.py) chứa mạng PyTorch, vòng lặp huấn luyện và phần xuất trọng số. Trong trình duyệt, `encodeGame` tạo lại vector đầu vào theo đúng thứ tự cột đã lưu.
+
 Code dùng hai class có trạng thái rõ ràng. `StoreFeatures` giữ thông tin đã học để biến đổi các tập sau nhất quán. `PopularityMLP` giữ các lớp và trọng số học được. Các bước thống kê dùng hàm vì nhận dữ liệu rồi trả kết quả.
 
 | Class hoặc hàm | Tham số và vì sao dùng |
@@ -174,14 +180,14 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 
 **Điểm dễ bị hỏi:** Số lượng và tỷ lệ mô tả thay đổi theo bộ lọc. Kết quả kiểm định, hồi quy và điểm mô hình là số liệu của lần chạy Python. Chú thích trên trang ghi rõ phạm vi.
 
-### [mlp.js](../dashboard/mlp.js) chỉ tính toán mô hình
+### [mlp.js](../dashboard/studio/mlp.js) chỉ tính toán mô hình
 
 | Hàm | Tham số và việc làm |
 |---|---|
 | `predictOwnerProbabilities(draft, model)` | `draft` là cấu hình đã chuyển về đúng tên cột. `model` là trọng số và bộ tiền xử lý xuất từ Python. Chuẩn hóa số theo mean/scale và mã hóa nhãn đúng thứ tự. `Math.fround` đưa đặc trưng về float32 như Python. Với mỗi nút, nhân đầu vào với trọng số rồi cộng bias. Hai lớp ẩn dùng ReLU. Lớp cuối cho logits, chia cho nhiệt độ và softmax để trả ba tỷ lệ. |
 | `roundedShares(probabilities)` | Đổi ba tỷ lệ thành số nguyên tính theo một phần mười điểm phần trăm. Làm tròn xuống trước rồi phân phần còn lại theo phần lẻ lớn nhất, để các tỷ lệ hiển thị cộng đúng 100%. |
 
-### [prediction.js](../dashboard/prediction.js) điều phối form studio
+### [prediction.js](../dashboard/studio/prediction.js) điều phối form studio
 
 | Hàm | Tham số và việc làm |
 |---|---|
@@ -191,7 +197,7 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 | `renderReferenceContext(input, draft, comparables, firstYear, lastYear)` | Hiện ghi chú, game đối chiếu, gợi ý khảo sát và liên kết dashboard mang theo bộ lọc. `comparables` là các game đã lọc theo thể loại chính, loại giá và khoảng năm. |
 | `setupPrediction()` | Điền lựa chọn từ nhãn đã học và gắn sự kiện form. Đổi đầu vào ẩn kết quả cũ. Khi gửi form, đọc biến, chạy chế độ đã chọn, tìm nhóm tham khảo trong tối đa bốn năm có dữ liệu và hiện kết quả. |
 
-### [studio-results.js](../dashboard/studio-results.js) trình bày so sánh và game đối chiếu
+### [studio-results.js](../dashboard/studio/studio-results.js) trình bày so sánh và game đối chiếu
 
 | Hàm | Tham số và việc làm |
 |---|---|
@@ -201,7 +207,7 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 | `showStudioAdvice(filtered, paid, gems)` | `filtered` là nhóm đối chiếu, `paid` là các game trả phí thuộc nhóm đó, `gems` là danh sách hidden gems khớp. Tóm tắt chênh lệch Co-op, khoảng giá và review nên đọc. Các mốc về cỡ mẫu chỉ dùng cho cách hiển thị gợi ý. |
 | `quartile(sorted, fraction)` | Nhận mảng đã sắp tăng và phân vị 0,25 hoặc 0,75. Nội suy giữa hai phần tử kề nhau để tóm tắt khoảng giá giữa. |
 
-### [price-study.js](../dashboard/price-study.js) chạy các kịch bản giá
+### [price-study.js](../dashboard/studio/price-study.js) chạy các kịch bản giá
 
 | Hàm | Tham số và việc làm |
 |---|---|
@@ -227,3 +233,5 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 5. **Vì sao ít class?** Scaler và bộ mã hóa cần giữ tham số đã học. MLP cần giữ lớp và trọng số. Các phép thống kê và vẽ hình chỉ cần hàm gọi theo luồng.
 
 Khi ôn, ưu tiên tự chạy notebook và lần theo một dòng ở mỗi mục. Mở phần studio sau khi trình bày xong ba insight và kết quả test.
+
+Trong crawler, `sample_and_export` đọc trạng thái lần thu thập, sau đó gọi bốn hàm trong [sampling.py](../crawler/sampling.py). `select_games` trả danh sách mẫu và hạn ngạch. `enrich_games` bổ sung dữ liệu SteamSpy. `export_games` ghi bảng game. `write_quality_report` ghi số dòng, tỷ lệ thiếu và tình trạng thu thập.

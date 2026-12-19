@@ -1,4 +1,4 @@
-function predictOwnerProbabilities(draft, model) {
+function encodeGame(draft, model) {
   const features = model.numeric_columns.map((column, index) =>
     Math.fround((draft[column] - model.mean[index]) / model.scale[index])
   );
@@ -6,7 +6,11 @@ function predictOwnerProbabilities(draft, model) {
     for (const label of labels) features.push(Number(draft[column].includes(label)));
   }
 
-  let values = features;
+  return features;
+}
+
+function predictOwnerProbabilities(draft, model) {
+  let values = encodeGame(draft, model);
   for (const [index, layer] of model.layers.entries()) {
     values = layer.weights.map((weights, neuron) => {
       let activation = layer.bias[neuron];

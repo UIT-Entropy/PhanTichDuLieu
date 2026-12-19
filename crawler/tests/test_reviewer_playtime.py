@@ -15,11 +15,17 @@ def review(identity, forever=None, at_review=None):
         author["playtime_forever"] = forever
     if at_review is not None:
         author["playtime_at_review"] = at_review
-    return {"recommendationid": str(identity), "author": author, "timestamp_created": 100+identity}
+    return {
+        "recommendationid": str(identity),
+        "author": author,
+        "timestamp_created": 100 + identity,
+    }
 
 
 def test_zero_missing_unique_authors_and_minutes():
-    row = aggregate(1, [review(1, 0, 0), review(2, 100, 20), review(3), review(2, 900)], "now", 200, False)
+    row = aggregate(
+        1, [review(1, 0, 0), review(2, 100, 20), review(3), review(2, 900)], "now", 200, False
+    )
     assert row["reviewer_reviews_collected"] == 3
     assert row["reviewer_playtime_sample_size"] == 2
     assert row["reviewer_playtime_mean_min"] == 50
@@ -40,6 +46,7 @@ def test_pagination_correct_filters_and_exhaustion():
     class Client:
         def __init__(self):
             self.calls = []
+
         def fetch(self, kind, key, params):
             args = json.loads(params["input_json"])
             self.calls.append(args)
@@ -47,6 +54,7 @@ def test_pagination_correct_filters_and_exhaustion():
             assert args["languages"] == ["all"] and args["filter"] == 1
             batch = [review(1, 60)] if len(self.calls) == 1 else []
             return {"fetched_at": "now", "data": {"response": {"reviews": batch, "cursor": "next"}}}
+
     client = Client()
     row = collect_game(client, 1)
     assert len(client.calls) == 2 and client.calls[1]["cursor"] == "next"
@@ -58,13 +66,18 @@ def test_stuck_cursor_is_not_reported_as_complete():
     class Client:
         def fetch(self, *args):
             return {"fetched_at": "now", "data": {"reviews": [review(1, 60)], "cursor": "*"}}
+
     with pytest.raises(RuntimeError, match="Non-advancing"):
         collect_game(Client(), 1)
 
 
 def test_merge_keeps_unreviewed_games_and_separate_steamspy_metric():
-    frame = pd.DataFrame([{"appid": 1, "avg_playtime_forever_min": None},
-                          {"appid": 2, "avg_playtime_forever_min": None}])
+    frame = pd.DataFrame(
+        [
+            {"appid": 1, "avg_playtime_forever_min": None},
+            {"appid": 2, "avg_playtime_forever_min": None},
+        ]
+    )
     extra = {"1": aggregate(1, [review(1, 100)], "now", 200, False)}
     result = merge_summaries(frame, extra)
     assert len(result) == 2
@@ -75,12 +88,16 @@ def test_merge_keeps_unreviewed_games_and_separate_steamspy_metric():
 
 def test_empty_protobuf_review_field_is_valid_only_with_zero_count(tmp_path):
     from steam_client import Collector
+
     class Response:
         text = '{"response":{"query_summary":{"num_reviews":0},"cursor":"*"}}'
+
         def raise_for_status(self):
             pass
+
         def json(self):
             return json.loads(self.text)
+
     client = Collector(tmp_path)
     client.session.get = lambda *args, **kwargs: Response()
     result = client.fetch("reviews", "empty", {})

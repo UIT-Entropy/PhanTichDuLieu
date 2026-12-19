@@ -7,8 +7,16 @@ from backfill_dataset import store_patch
 
 def test_patch_only_missing_fields_without_overwriting_known_metadata():
     before = {"name": "Original", "genres": [], "price_usd": None}
-    fresh = {"name": "Changed", "genres": ["Indie"], "price_usd": 9.99, "currency": "USD",
-             "original_price_usd": 19.99, "discount_pct": 50, "is_free": False, "price_missing": False}
+    fresh = {
+        "name": "Changed",
+        "genres": ["Indie"],
+        "price_usd": 9.99,
+        "currency": "USD",
+        "original_price_usd": 19.99,
+        "discount_pct": 50,
+        "is_free": False,
+        "price_missing": False,
+    }
     patch = store_patch(before, fresh)
     assert "name" not in patch
     assert patch["genres"] == ["Indie"]
@@ -23,5 +31,7 @@ def test_unavailable_paid_price_stays_missing_and_zero_is_not_free():
 
 
 def test_categories_patch_includes_matching_feature_flags():
-    patch = store_patch({"categories": []}, {"categories": ["Co-op"], "has_coop": True, "has_multiplayer": False})
+    patch = store_patch(
+        {"categories": []}, {"categories": ["Co-op"], "has_coop": True, "has_multiplayer": False}
+    )
     assert patch["has_coop"] and patch["has_multiplayer"] is False

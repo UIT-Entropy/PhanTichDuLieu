@@ -13,6 +13,13 @@ Xem [tài liệu giải thích code và luồng thuyết trình](report/HUONG_DA
 | `dashboard/` | Mở `index.html` để xem kết quả hoặc `studio.html` để thử cấu hình game. |
 | `report/` | Báo cáo PDF, nguồn LaTeX, hình và hướng dẫn đọc code. |
 
+## Đọc code để trình bày
+
+1. Mở `crawler/research_pipeline.py` để xem cách lập danh sách game. Hàm `sample_and_export` gọi các bước chọn mẫu và xuất dữ liệu trong `crawler/sampling.py`.
+2. Trong `steam_analysis/pipeline.py`, đọc `run` từ trên xuống. Hàm `analyze_games` gọi ba phân tích trong `insights.py`. Hàm `save_analysis_tables` ghi các bảng dùng trong báo cáo.
+3. Mở `steam_analysis/models.py` để xem cách chia tập và so sánh ba mô hình. Theo `StoreFeatures` sang `store_features.py` để giải thích đầu vào. Theo `fit_mlp` sang `neural_network.py` để giải thích vòng huấn luyện.
+4. Mở `dashboard/index.html` để trình bày kết quả. Trang `dashboard/studio.html` dùng các script trong `dashboard/studio/` để thử cấu hình game.
+
 ## Thu thập dữ liệu Steam
 
 [Mã nguồn crawler](crawler/research_pipeline.py) · [Hướng dẫn chạy và tiếp tục từ cache](crawler/README.md) · [Bộ kiểm thử](crawler/tests)

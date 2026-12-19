@@ -17,16 +17,35 @@ MIN_GENRE_GAMES = 100
 
 TIERS = ["Low", "Medium", "High"]
 CONTENT_GENRES = [
-    "Action", "Adventure", "Casual", "Indie", "Massively Multiplayer",
-    "Racing", "RPG", "Simulation", "Sports", "Strategy", "Education",
+    "Action",
+    "Adventure",
+    "Casual",
+    "Indie",
+    "Massively Multiplayer",
+    "Racing",
+    "RPG",
+    "Simulation",
+    "Sports",
+    "Strategy",
+    "Education",
 ]
 LIST_COLUMNS = ["genres", "categories", "languages"]
 NUMERIC_COLUMNS = [
-    "original_price_usd", "price_usd", "owners_min", "owners_max", "positive", "negative",
+    "original_price_usd",
+    "price_usd",
+    "owners_min",
+    "owners_max",
+    "positive",
+    "negative",
 ]
 BOOLEAN_COLUMNS = ["is_free", "windows", "mac", "linux"]
 REQUIRED_COLUMNS = [
-    "appid", "name", "release_date", *LIST_COLUMNS, *NUMERIC_COLUMNS, *BOOLEAN_COLUMNS,
+    "appid",
+    "name",
+    "release_date",
+    *LIST_COLUMNS,
+    *NUMERIC_COLUMNS,
+    *BOOLEAN_COLUMNS,
 ]
 
 
@@ -87,7 +106,8 @@ def add_analysis_columns(games):
     )
     games["tier"] = np.select(
         [games.owners_max <= 20_000, games.owners_min >= 100_000],
-        ["Low", "High"], default="Medium",
+        ["Low", "High"],
+        default="Medium",
     )
     games["high_popularity"] = (games.tier == "High").astype(int)
     games["log_price"] = np.log1p(games.original_price_usd)
@@ -98,7 +118,9 @@ def add_analysis_columns(games):
     adjustment = z**2 / review_count
     games["positive_rate"] = rate
     games["wilson"] = (
-        rate + adjustment / 2 - z * np.sqrt(rate * (1 - rate) / review_count + z**2 / (4 * review_count**2))
+        rate
+        + adjustment / 2
+        - z * np.sqrt(rate * (1 - rate) / review_count + z**2 / (4 * review_count**2))
     ) / (1 + adjustment)
 
 

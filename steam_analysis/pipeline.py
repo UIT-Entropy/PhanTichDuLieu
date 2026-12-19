@@ -8,12 +8,26 @@ from pathlib import Path
 import pandas as pd
 
 from .data import (
-    DEFAULT_DATA, DEFAULT_OUTPUT, LAST_YEAR, MARKET_START_YEAR, MIN_GENRE_GAMES,
-    TIERS, dataset_hash, load_games, split_by_year,
+    DEFAULT_DATA,
+    DEFAULT_OUTPUT,
+    LAST_YEAR,
+    MARKET_START_YEAR,
+    MIN_GENRE_GAMES,
+    TIERS,
+    dataset_hash,
+    load_games,
+    split_by_year,
 )
-from .insights import adjusted_odds, analyze_coop, analyze_paid_prices, hidden_gems, market_opportunities
+from .insights import (
+    adjusted_odds,
+    analyze_coop,
+    analyze_paid_prices,
+    hidden_gems,
+    market_opportunities,
+)
 from .models import evaluate_models
 from .plots import plot_eda, plot_insights, plot_models
+
 
 def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
     games = load_games(data_path)
@@ -26,27 +40,11 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
 
     print(f"EDA: {len(games):,} games", flush=True)
     plot_eda(games, figures)
-    coverage = pd.crosstab(games.release_year, games.tier).reindex(columns=TIERS, fill_value=0)
-
-    print("Three insights and statistical tests", flush=True)
-    prices, price_test, pairs = analyze_paid_prices(games)
-    coop, coop_test = analyze_coop(games)
-    odds = adjusted_odds(games)
-    tests = pd.DataFrame([price_test, coop_test])
-    market, market_by_year = market_opportunities(games)
-    gems = hidden_gems(games)
-    gems_50 = hidden_gems(games, min_reviews=50)
-    plot_insights(games, coop, market, gems, figures)
-
-    tables = {
-        "year_by_tier": coverage, "price_by_tier": prices, "coop_by_tier": coop,
-        "statistical_tests": tests, "price_posthoc": pairs, "adjusted_odds": odds,
-        "market_by_genre": market, "market_by_genre_year": market_by_year,
-        "hidden_gems": gems, "hidden_gems_50_reviews": gems_50,
-    }
-    indexed = {"year_by_tier", "price_by_tier", "coop_by_tier", "adjusted_odds"}
-    for name, table in tables.items():
-        table.to_csv(output / f"{name}.csv", index=name in indexed, encoding="utf-8-sig")
+    tables = analyze_games(games)
+    plot_insights(
+        games, tables["coop_by_tier"], tables["market_by_genre"], tables["hidden_gems"], figures
+    )
+    save_analysis_tables(tables, output)
 
     print("Training CatBoost and MLP on CPU", flush=True)
     model_metrics, predictions, history, best = evaluate_models(
@@ -61,6 +59,39 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
     run_info.write_text(json.dumps({"data_sha256": input_hash}, indent=2), encoding="utf-8")
     print(model_metrics.round(3).to_string(), flush=True)
     print(f"Results: {output.resolve()}", flush=True)
+
+
+def analyze_games(games):
+    coverage = pd.crosstab(games.release_year, games.tier).reindex(columns=TIERS, fill_value=0)
+
+    print("Three insights and statistical tests", flush=True)
+    prices, price_test, pairs = analyze_paid_prices(games)
+    coop, coop_test = analyze_coop(games)
+    odds = adjusted_odds(games)
+    tests = pd.DataFrame([price_test, coop_test])
+    market, market_by_year = market_opportunities(games)
+    gems = hidden_gems(games)
+    gems_50 = hidden_gems(games, min_reviews=50)
+
+    tables = {
+        "year_by_tier": coverage,
+        "price_by_tier": prices,
+        "coop_by_tier": coop,
+        "statistical_tests": tests,
+        "price_posthoc": pairs,
+        "adjusted_odds": odds,
+        "market_by_genre": market,
+        "market_by_genre_year": market_by_year,
+        "hidden_gems": gems,
+        "hidden_gems_50_reviews": gems_50,
+    }
+    return tables
+
+
+def save_analysis_tables(tables, output):
+    indexed = {"year_by_tier", "price_by_tier", "coop_by_tier", "adjusted_odds"}
+    for name, table in tables.items():
+        table.to_csv(output / f"{name}.csv", index=name in indexed, encoding="utf-8-sig")
 
 
 def write_summary(games, tables, model_metrics, best, output):

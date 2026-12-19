@@ -23,14 +23,16 @@ def replace_with_retry(source, target):
         except PermissionError:
             if attempt == 19:
                 raise
-            time.sleep(min(0.05 * 2 ** attempt, 0.5))
+            time.sleep(min(0.05 * 2**attempt, 0.5))
 
 
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temp.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+        temp.write_text(
+            json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8"
+        )
         replace_with_retry(temp, path)
     finally:
         try:
@@ -66,19 +68,38 @@ def export_table(rows, stem):
     # Parquet list columns become numpy arrays when read by pandas.
     # Convert back before CSV encoding, or lists silently become Python reprs.
     for col in [c for c in frame if pd.api.types.is_object_dtype(frame[c].dtype)]:
-        frame[col] = frame[col].map(lambda value: value.tolist() if isinstance(value, np.ndarray) else value)
-    for col in ("appid", "release_year", "game_age_days", "owners_min", "owners_max",
-                "positive_reviews", "negative_reviews", "total_reviews", "peak_ccu_yesterday",
-                "discount_pct", "metacritic_score", "stratum_population_size", "stratum_sample_size", "random_seed"):
+        frame[col] = frame[col].map(
+            lambda value: value.tolist() if isinstance(value, np.ndarray) else value
+        )
+    for col in (
+        "appid",
+        "release_year",
+        "game_age_days",
+        "owners_min",
+        "owners_max",
+        "positive_reviews",
+        "negative_reviews",
+        "total_reviews",
+        "peak_ccu_yesterday",
+        "discount_pct",
+        "metacritic_score",
+        "stratum_population_size",
+        "stratum_sample_size",
+        "random_seed",
+    ):
         if col in frame:
             frame[col] = pd.to_numeric(frame[col], errors="raise").astype("Int64")
     stem.parent.mkdir(parents=True, exist_ok=True)
     csv_frame = frame.copy()
     for col in frame:
         if frame[col].map(lambda v: isinstance(v, (list, dict))).any():
-            csv_frame[col] = frame[col].map(lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v)
-    for suffix, action in [(".csv", lambda p: csv_frame.to_csv(p, index=False, encoding="utf-8-sig")),
-                           (".parquet", lambda p: frame.to_parquet(p, index=False))]:
+            csv_frame[col] = frame[col].map(
+                lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v
+            )
+    for suffix, action in [
+        (".csv", lambda p: csv_frame.to_csv(p, index=False, encoding="utf-8-sig")),
+        (".parquet", lambda p: frame.to_parquet(p, index=False)),
+    ]:
         target = stem.with_suffix(suffix)
         temp = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
         action(temp)
