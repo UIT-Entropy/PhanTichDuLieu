@@ -9,7 +9,7 @@
 <link href="assets/analysis.css" rel="stylesheet"/>
 <script defer="" onerror="window.addEventListener('DOMContentLoaded', () =&gt; document.getElementById('data-error').hidden = false)" src="data.js"></script>
 <script defer="" src="assets/shared.js"></script>
-<script defer="" src="assets/dashboard.js"></script>
+<script defer="" src="assets/models.js"></script>
 </head>
 <body>
 <header class="appbar"><div class="app-inner">
@@ -33,7 +33,6 @@
 </div>
 <div class="decision-line"><span id="model-limit"></span><a class="continue" href="studio.html">Thử cấu hình game →</a></div>
 <details class="model-details"><summary>Cách chọn và kết quả từng năm</summary><p>Mỗi năm 2020–2023 có trọng số ngang nhau. Chọn F1-macro trung bình cao nhất, nếu bằng nhau ưu tiên độ lệch chuẩn nhỏ hơn. Tham số được chọn trên năm cuối của tập huấn luyện từng lượt.</p><div id="cv-details"></div></details>
-<details class="model-details"><summary>Thí nghiệm ban đầu · Train 2016–2022</summary><p>Validation 2023, test 2024–2025. Bảng này dùng các mô hình trước khi huấn luyện lại. Điểm test đã được xem ở thí nghiệm này.</p><div id="models"></div><p id="knn-note"></p></details>
 <details class="model-details">
 <summary id="cluster-heading">K-Means · Khám phá phân khúc game</summary>
 <p class="note">Phân cụm theo giá, Co-op, Multiplayer và số ngôn ngữ. Tỷ lệ owners cao được tính sau khi chia cụm.</p>

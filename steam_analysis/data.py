@@ -11,7 +11,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = ROOT / "data" / "processed" / "Data.csv"
 DEFAULT_OUTPUT = ROOT / "outputs" / "steam_analysis"
 FIRST_YEAR, LAST_YEAR = 2016, 2025
-VALIDATION_YEAR = 2023
 MARKET_START_YEAR = 2022
 MIN_GENRE_GAMES = 100
 
@@ -122,11 +121,3 @@ def add_analysis_columns(games):
         + adjustment / 2
         - z * np.sqrt(rate * (1 - rate) / review_count + z**2 / (4 * review_count**2))
     ) / (1 + adjustment)
-
-
-def split_by_year(games):
-    return (
-        games.loc[games.release_year < VALIDATION_YEAR],
-        games.loc[games.release_year == VALIDATION_YEAR],
-        games.loc[games.release_year > VALIDATION_YEAR],
-    )

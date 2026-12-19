@@ -77,8 +77,6 @@ def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFA
         "cv": load_table(results, "cv_summary"),
         "folds": load_table(results, "cv_folds"),
         "studio": load_table(results, "studio_metrics")[0],
-        "models": load_table(results, "model_metrics"),
-        "knn": load_table(results, "knn_scores"),
         "clusters": load_table(results, "cluster_profiles"),
         "log_clusters": load_table(results / "kmeans_log", "cluster_profiles"),
         "silhouettes": load_table(results, "cluster_scores"),

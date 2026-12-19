@@ -37,7 +37,7 @@ Chạy `python -m crawler.main --help` để xem các bước thu thập từ St
 
 ## Dashboard dùng khi thuyết trình
 
-[Tổng quan EDA](dashboard/index.html) → [Ba insight](dashboard/insights.html) → [Đánh giá ML/DL](dashboard/models.html). Mỗi trang mở độc lập bằng trình duyệt. Các bộ lọc năm, giá và thể loại đi theo liên kết điều hướng. Điểm mô hình được tính trên tập validation và test cố định.
+[Tổng quan EDA](dashboard/index.html) → [Ba insight](dashboard/insights.html) → [Đánh giá ML/DL](dashboard/models.html). Mỗi trang mở độc lập bằng trình duyệt. Các bộ lọc năm, giá và thể loại đi theo liên kết điều hướng. Điểm CV và test giữ nguyên khi lọc.
 
 Mỗi trang tập trung vào một câu hỏi theo [hướng dẫn thiết kế của Tableau](https://help.tableau.com/current/pro/desktop/en-us/dashboards_best_practices.htm). Biểu đồ phân bố owners dùng ba thanh ngang có cùng gốc và cùng thang 0–100% để so sánh trực tiếp, kèm cỡ mẫu. Cách mã hóa này dựa trên [nghiên cứu nhận thức biểu đồ của Heer và Bostock](https://idl.uw.edu/papers/crowdsourcing-graphical-perception) và [hướng dẫn biểu đồ của Microsoft](https://learn.microsoft.com/en-us/power-bi/create-reports/service-dashboards-design-tips).
 

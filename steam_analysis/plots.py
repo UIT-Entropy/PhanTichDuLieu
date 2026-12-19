@@ -86,13 +86,13 @@ def plot_insights(games, coop, market, gems, folder):
     save(fig, folder, "insight_3_gems")
 
 
-def plot_models(predictions, best, history, folder):
-    matrix = confusion_matrix(predictions.tier, predictions[best], labels=TIERS, normalize="true")
+def plot_models(predictions, history, folder):
+    matrix = confusion_matrix(predictions.tier, predictions.predicted, labels=TIERS, normalize="true")
     fig, ax = plt.subplots(figsize=(5, 4), layout="constrained")
     ConfusionMatrixDisplay(matrix, display_labels=TIERS).plot(
         ax=ax, values_format=".0%", colorbar=False, cmap="Blues"
     )
-    ax.set(title=f"{best} trên tập test", xlabel="Nhãn dự đoán", ylabel="Nhãn thật")
+    ax.set(title="MLP Studio trên tập test", xlabel="Nhãn dự đoán", ylabel="Nhãn thật")
     save(fig, folder, "confusion_matrix")
 
     fig, ax = plt.subplots(figsize=(7, 4), layout="constrained")

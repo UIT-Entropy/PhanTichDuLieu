@@ -22,7 +22,7 @@ data/processed/Data.csv
 | 2. Hiểu dữ liệu | Giới thiệu nguồn và đơn vị AppID. Xem phân bố năm, giá, review và tỷ lệ 72,3% game nhóm thấp. |
 | 3. Chuẩn bị | Chuẩn hóa CSV, tạo nhãn owners, log giá và Wilson. Chia theo năm trước khi học bộ biến đổi cho mô hình. |
 | 4. Phân tích và huấn luyện | Insight 1 dùng các kiểm định cho giá và Co-op. Insight 2 so thể loại. Insight 3 đối chiếu Wilson. Baseline, CatBoost và MLP cùng học trên cách chia đã chốt. |
-| 5. Đánh giá | Kiểm tra thể loại theo từng năm và chạy lại hidden gems ở hai ngưỡng review. Chọn theo validation rồi báo cáo macro-F1, recall và ma trận nhầm lẫn trên test. |
+| 5. Đánh giá | Kiểm tra thể loại theo từng năm và chạy lại hidden gems ở hai ngưỡng review. Chọn theo CV rồi báo cáo macro-F1, recall và ma trận nhầm lẫn trên test. |
 | 6. Trình bày | Dashboard dùng để đọc các phân bố và kết quả phân tích. Báo cáo đi từ câu hỏi đến số liệu và giới hạn diễn giải. |
 
 Chạy từ thư mục gốc:
@@ -46,7 +46,7 @@ Tham số `--output` ở lệnh dashboard là đường dẫn tới file JavaScr
 
 ### [data.py](../steam_analysis/data.py)
 
-Các đường dẫn dùng chung là `ROOT`, `DEFAULT_DATA`, `DEFAULT_OUTPUT`. `FIRST_YEAR` và `LAST_YEAR` đặt phạm vi 2016–2025. `VALIDATION_YEAR = 2023`, `MARKET_START_YEAR = 2022` và `MIN_GENRE_GAMES = 100` dùng cho cách chia và biểu đồ thể loại. `TIERS` giữ thứ tự Low, Medium, High. `CONTENT_GENRES` là các nhóm dùng để so sánh. Các danh sách tên cột chỉ định trường nào phải có và cần được chuyển sang số, trạng thái hoặc danh sách.
+Các đường dẫn dùng chung là `ROOT`, `DEFAULT_DATA`, `DEFAULT_OUTPUT`. `FIRST_YEAR` và `LAST_YEAR` đặt phạm vi 2016–2025. `MARKET_START_YEAR = 2022` và `MIN_GENRE_GAMES = 100` dùng cho cách chia và biểu đồ thể loại. `TIERS` giữ thứ tự Low, Medium, High. `CONTENT_GENRES` là các nhóm dùng để so sánh. Các danh sách tên cột chỉ định trường nào phải có và cần được chuyển sang số, trạng thái hoặc danh sách.
 
 | Hàm | Tham số và cách chạy |
 |---|---|
@@ -55,7 +55,6 @@ Các đường dẫn dùng chung là `ROOT`, `DEFAULT_DATA`, `DEFAULT_OUTPUT`. `
 | `load_games(path)` | Đọc bằng `pd.read_csv(path, encoding="utf-8-sig", low_memory=False)`. Encoding xử lý CSV có BOM. Gọi hai hàm xử lý bên dưới rồi trả DataFrame. |
 | `validate_and_convert(games)` | Kiểm tra cột bắt buộc, AppID duy nhất, ngày và cận owners. `pd.to_datetime(..., format="%Y-%m-%d", errors="coerce")` chuyển ngày sai thành giá trị thiếu để báo lỗi rõ. `pd.to_numeric(..., errors="raise")` chuyển các cột số. `map` chuyển True/False sang 1/0 và đọc các danh sách bằng `parse_list`. Hàm sửa bảng nhận vào. |
 | `add_analysis_columns(games)` | Thêm cột phục vụ EDA, insight và mô hình vào DataFrame đã chuẩn hóa. Hàm sửa bảng nhận vào. |
-| `split_by_year(games)` | Trả ba DataFrame theo thứ tự train, validation, test bằng lọc `loc`. Train 2016–2022 có 13.005 game, validation 2023 có 2.556, test 2024–2025 có 4.854 game. |
 
 Các cột cần nhớ:
 
@@ -85,7 +84,6 @@ Các cột cần nhớ:
 - **Insight thể loại** dùng cả tử số và mẫu số. Massively Multiplayer có 21 game nhóm cao trên 155 game. Một game nhiều thể loại xuất hiện trong nhiều nhóm mô tả, còn hồi quy giữ mỗi game một dòng.
 - **Hidden gems** xếp theo phần vượt mốc đối chiếu, nên một game có Wilson rất cao vẫn có thể đứng dưới game khác nếu nhóm tham chiếu của nó cũng mạnh. Chạy ngưỡng 20 và 50 review cho hai top 10 trùng 5 game. Đây là ví dụ quay lại chuẩn bị dữ liệu rồi đánh giá độ nhạy.
 
-
 ## 4. Huấn luyện và đánh giá mô hình
 
 ### [models.py](../steam_analysis/modeling/models.py)
@@ -104,12 +102,12 @@ Code dùng hai class có trạng thái rõ ràng. `StoreFeatures` giữ thông t
 | `StoreFeatures.transform(games)` | Dùng bộ đã học để chuẩn hóa số và mã hóa từng nhãn thành 0/1. Với danh sách, một game có thể có nhiều cột bằng 1. Nhãn chưa thấy ở train được bỏ khỏi vector. Nền tảng chưa rõ có mã −1. `np.column_stack` ghép các khối cột và `astype(np.float32)` đưa sang kiểu dùng chung với PyTorch. |
 | `PopularityMLP(input_size)` và `forward(features)` | `input_size` là số cột sau mã hóa. Mạng dùng `Linear(input_size, 64)`, ReLU, dropout 0,15, `Linear(64, 32)`, ReLU và lớp ra có ba điểm số. `forward` nhận tensor, trả ba logits mỗi game. |
 | `macro_f1(labels, predictions)` | Nhận nhãn thật và nhãn mô hình. `f1_score(..., labels=range(3), average="macro", zero_division=0)` tính F1 của từng lớp với trọng số bằng nhau. Tham số cuối quy ước điểm 0 khi cách tính bị chia cho 0. |
-| `fit_mlp(x_train, y_train, x_val, y_val, weights)` | `x` là ma trận đầu vào, `y` là mã lớp, `weights` là ba trọng số lớp. Dùng `TensorDataset` ghép X và y, `DataLoader(..., batch_size=256, shuffle=True)` chia và trộn batch train. Trả mạng có checkpoint tốt nhất và bảng lịch sử epoch. |
-| `make_ml_pipeline(classifier)` | Tạo `sklearn.pipeline.Pipeline` có bước `features` là `StoreFeatures()` và bước `classifier` là mô hình truyền vào. Dùng cùng hàm cho DummyClassifier và CatBoostClassifier. |
-| `evaluate_models(games, dashboard_model_path=None)` | Chia theo năm, mã hóa X, chuyển Low/Medium/High thành 0/1/2. Huấn luyện cả sáu mô hình, tính điểm trên validation và test. Trả bảng metrics, bảng dự đoán từng game test, lịch sử MLP và tên mô hình đứng đầu validation. Nếu có đường dẫn xuất, ghi thông tin để trình duyệt chạy MLP. |
+| `fit_mlp(x_train, y_train, x_val, y_val, weights, epochs=None)` | `x` là ma trận đầu vào, `y` là mã lớp, `weights` là ba trọng số lớp. Dùng `TensorDataset` ghép X và y, `DataLoader(..., batch_size=256, shuffle=True)` chia và trộn batch train. Trả mạng có checkpoint tốt nhất và bảng lịch sử epoch. |
+| `ml_pipelines(weights, trees, neighbors)` | Trả về năm Pipeline, mỗi Pipeline gồm StoreFeatures và một bộ phân loại. Tham số lần lượt là trọng số lớp, số cây CatBoost và k của KNN. |
+| `select_knn(x, y, val, target)` | Thử bốn giá trị k trên dữ liệu đã mã hóa một lần, trả về k có macro-F1 cao nhất. |
 | `save_mlp_for_dashboard(model, features, val_logits, val_labels, test_logits, test_labels, path)` | Nhận mạng, bộ mã hóa, logits và nhãn thật của hai tập. `validation_loss(temperature)` tính log loss validation sau khi chia logits cho nhiệt độ rồi dùng `softmax`. `minimize_scalar(..., bounds=(0.1, 10), method="bounded")` chọn nhiệt độ từ validation. Test chỉ đo log loss trước và sau. Xuất thứ tự đặc trưng, mean/scale, nhãn mã hóa và trọng số các lớp Linear thành JSON. |
 
-**Cách đọc Pipeline ML.** Khi gọi `pipeline.fit(train, y_train)`, bước `features` học và chuyển X train thành ma trận, sau đó bước `classifier` học từ ma trận đó. `pipeline.predict(test)` dùng lại bộ biến đổi đã học. CatBoost nhận validation qua `classifier__eval_set=(x_val, y_val)`, nên `x_val` được chuyển trước bằng một bộ `StoreFeatures` học theo cùng quy tắc từ train. Bước phân loại nhận `classifier__early_stopping_rounds=35` qua tiền tố tên bước. MLP nhận ma trận từ `StoreFeatures` để chạy vòng lặp PyTorch. [Tài liệu Pipeline](https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html) · [Tài liệu CatBoost fit](https://catboost.ai/docs/en/concepts/python-reference_catboostclassifier_fit)
+**Cách đọc Pipeline ML.** Khi gọi `pipeline.fit(train, y_train)`, bước `features` học và chuyển X train thành ma trận, sau đó bước `classifier` học từ ma trận đó. `pipeline.predict(test)` dùng lại bộ biến đổi đã học. Khi chọn số cây, CatBoost nhận trực tiếp ma trận đã mã hóa qua `eval_set`. MLP dùng cùng quy tắc mã hóa.
 
 **Đầu vào của mô hình** là log giá, năm, miễn phí/trả phí, Windows/macOS/Linux, thể loại, tính năng và ngôn ngữ. Owners dùng để tạo nhãn. Tổng review, CCU và playtime dùng cho các mục phân tích mô tả. Việc dùng cùng train, validation và test giúp sáu mô hình được so trên cùng điều kiện.
 
@@ -118,9 +116,9 @@ Code dùng hai class có trạng thái rõ ràng. `StoreFeatures` giữ thông t
 | Seed và trọng số | `SEED = 42` để lặp lại lần chạy trong cùng môi trường. Trọng số mỗi lớp là căn bậc hai của số game lớp đông nhất chia số game lớp đó, tính từ train. Lớp hiếm có trọng số lớn hơn. |
 | Baseline | `DummyClassifier(strategy="most_frequent")` luôn chọn lớp đông nhất train. Mốc này giúp thấy vì sao accuracy cao vẫn có thể bỏ sót lớp hiếm. |
 | Logistic Regression | Học một điểm tuyến tính cho từng nhóm owners. Dùng trọng số lớp tính từ train và tối đa 1.000 vòng để hội tụ. |
-| KNN | `select_knn` thử 5, 15, 31 và 61 láng giềng. `weights="distance"` tăng ảnh hưởng của game ở gần. K được chốt theo F1-macro trên năm 2023 trước khi chấm test. |
+| KNN | `select_knn` thử 5, 15, 31 và 61 láng giềng. `weights="distance"` tăng ảnh hưởng của game ở gần. Mỗi lượt chọn k trên năm cuối của tập học. |
 | Random Forest | Kết hợp 150 cây, mỗi lá có ít nhất 5 game. Mỗi cây học các quy tắc chia dữ liệu. Rừng tổng hợp xác suất của các cây để chọn nhóm. |
-| CatBoost | `iterations=400` là số vòng tối đa, `depth=5` giới hạn độ sâu cây, `learning_rate=0.08` là bước cập nhật. `class_weights` đưa trọng số lớp vào học. `eval_set` là dữ liệu 2023 và `early_stopping_rounds=35` dừng khi điểm validation chưa cải thiện đủ lâu. Macro-F1 dùng để theo dõi với `use_weights=false` để mỗi lớp được đọc ngang nhau. `thread_count=4` giới hạn số luồng, `verbose=False` giảm log, `allow_writing_files=False` chỉ tắt các file log riêng của CatBoost. |
+| CatBoost | `iterations=400` là số vòng tối đa, `depth=5` giới hạn độ sâu cây, `learning_rate=0.08` là bước cập nhật. `class_weights` đưa trọng số lớp vào học. `eval_set` là năm cuối của tập học và `early_stopping_rounds=35` dừng khi điểm validation chưa cải thiện đủ lâu. Macro-F1 dùng để theo dõi với `use_weights=false` để mỗi lớp được đọc ngang nhau. `thread_count=4` giới hạn số luồng, `verbose=False` giảm log, `allow_writing_files=False` chỉ tắt các file log riêng của CatBoost. |
 | MLP | Adam dùng `lr=0.001`. `CrossEntropyLoss(weight=...)` nhận logits và nhãn 0/1/2. Mỗi batch gọi `zero_grad` để xóa gradient cũ, `loss.backward` để tính gradient và `optimizer.step` để cập nhật. Tối đa 60 epoch, đợi 8 epoch khi điểm validation chưa tăng. `eval()` tắt dropout, `no_grad()` bỏ tính gradient khi chấm. `deepcopy(state_dict())` giữ lại checkpoint tốt nhất. |
 | Báo cáo so sánh | `accuracy_score` đo tỷ lệ đoán đúng toàn test. `recall_score(..., average=None)` trả recall riêng từng lớp. `argmax` chọn lớp có logit lớn nhất. Nhiệt độ dương đổi độ tập trung của tỷ lệ softmax và giữ thứ tự logits. |
 
@@ -134,8 +132,6 @@ Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ ri�
 
 **Sau khi học lại** F1-macro test đạt 0,455. Recall thấp, trung bình và cao lần lượt là 91,7%, 11,9% và 37,1%. Mô hình bỏ sót nhiều game trung bình và cao.
 
-**Thí nghiệm ban đầu** chọn MLP theo validation 2023. Trên test, Logistic Regression đạt macro-F1 0,457, Random Forest đạt 0,437 và CatBoost có macro-F1 0,454 so với MLP 0,442 và baseline 0,303. Cứ trình bày cả hai kết quả theo đúng tập. MLP nhận ra 86 trong 213 game nhóm cao. Nhãn vẫn đo khoảng owners tại lần thu thập, trong khi game các năm có thời gian tích lũy khác nhau.
-
 ## 5. Lưu kết quả, biểu đồ và dữ liệu cho browser
 
 ### [pipeline.py](../steam_analysis/pipeline.py)
@@ -143,7 +139,7 @@ Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ ri�
 | Hàm | Việc làm và tham số |
 |---|---|
 | `run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT)` | `data_path` là CSV, `output` là thư mục kết quả. Đọc và xử lý, vẽ EDA, gọi từng phân tích, lưu bảng CSV, huấn luyện mô hình rồi vẽ kết quả. Sau khi hoàn tất, ghi `run_info.json` với SHA-256 của CSV để nhận diện lần chạy. |
-| `write_summary(games, tables, model_metrics, best, output)` | `games` là bảng game. `tables` chứa các bảng đã tính. `model_metrics` là bảng điểm theo tên mô hình, `best` là tên chọn theo validation. Tóm tắt các kết quả từ bảng vào `summary.md` trong `output`. |
+| `write_summary(games, tables, output)` | Ghi kết quả ba insight và điểm Studio vào summary.md. |
 | `main()` | `argparse` nhận `--data` và `--output`, rồi gọi `run`. Chế độ `python -m` chạy hàm này. |
 
 ### [plots.py](../steam_analysis/plots.py)
@@ -153,9 +149,9 @@ Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ ri�
 | `save(fig, folder, name)` | Nhận figure Matplotlib và lưu `folder/name.png` với 150 DPI. `plt.close(fig)` giải phóng hình sau khi xuất. |
 | `plot_eda(games, folder)` | Vẽ 4 hình nhỏ cho năm, nhóm owners, log giá và log review. Vẽ thêm tỷ lệ thiếu của các trường bổ sung trong hình khác. |
 | `plot_insights(games, coop, market, gems, folder)` | `coop` là bảng chéo, `market` là tổng hợp thể loại, `gems` là danh sách ứng viên. Vẽ boxplot giá, cột chồng Co-op, scatter của thể loại và scatter Wilson. |
-| `plot_models(predictions, best, history, folder)` | `predictions` có nhãn thật và các dự đoán, `best` chọn cột mô hình, `history` có điểm theo epoch. `confusion_matrix(..., normalize="true")` chuẩn hóa theo nhãn thật. Vẽ thêm đường macro-F1 validation của MLP. |
+| `plot_models(predictions, history, folder)` | Vẽ ma trận nhầm lẫn của Studio và đường F1 khi chọn số epoch trên 2023. |
 
-Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv` có thống kê kiểm định và p-value. `price_posthoc.csv` ghi từng cặp giá. `adjusted_odds.csv` ghi hồi quy. `market_by_genre_year.csv` hỗ trợ so thể loại theo năm. Các phiên bản `hidden_gems*.csv` dùng hai ngưỡng review. `model_metrics.csv` và `test_predictions.csv` phục vụ đánh giá ngoài mẫu.
+Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv` có thống kê kiểm định và p-value. `price_posthoc.csv` ghi từng cặp giá. `adjusted_odds.csv` ghi hồi quy. `market_by_genre_year.csv` hỗ trợ so thể loại theo năm. Các phiên bản `hidden_gems*.csv` dùng hai ngưỡng review. Xem cv_summary.csv để so sánh, studio_metrics.csv để đọc kết quả test và test_predictions.csv để tìm ví dụ.
 
 ### [dashboard.py](../steam_analysis/dashboard.py)
 
@@ -165,7 +161,6 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 | `dashboard_games(games)` | Lấy các trường browser cần, xuất object với tên như `id`, `year`, `tier`, `usd`, `reviews`, `ownersMin`, `ownersMax`. `tier` và `genres` dùng chỉ số từ danh mục dùng chung. Ô Co-op, Multiplayer hay tỷ lệ review chưa biết được xuất null. |
 | `export_dashboard(data_path, results, output)` | Đọc CSV, kiểm tra khớp mã SHA-256 với kết quả, ghép bảng, dữ liệu game, cấu hình và model vào `const steamData`. `output` là file JS cần ghi, mặc định `dashboard/data.js`. Trình duyệt tải được bằng script ở máy. |
 | `main()` | Đọc `--data`, `--results`, `--output` rồi gọi `export_dashboard`. |
-
 
 ## 6. JavaScript và hai trang HTML
 
@@ -181,12 +176,14 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 | `table(id, headers, rows)` | `id` chỉ vùng đặt bảng, `headers` là tên cột, `rows` là mảng các dòng. Tạo bảng bằng DOM và hiển thị thông báo khi bộ lọc rỗng. |
 | `years`, `games`, `tierNames` | Danh sách năm từ cấu hình xuất bởi Python, các object game từ `steamData.games` và tên tiếng Việt của ba lớp theo thứ tự đã huấn luyện. |
 
-### [dashboard.js](../dashboard/assets/dashboard.js) chỉ phục vụ dashboard phân tích
+### Dashboard phân tích
+
+`filters.js` lọc mẫu và gọi hàm vẽ của từng trang. `overview.js` hiển thị EDA, `insights.js` hiển thị ba insight, `models.js` đọc kết quả CV và K-Means.
 
 | Hàm | Tham số và việc làm |
 |---|---|
 | `drawYearChart(yearCounts, visibleYears)` | `yearCounts` là mảng đếm ba nhóm cho mỗi năm. Tạo cột chồng từ số game. Hàm nhỏ `shape(tag, attributes, label)` tạo từng thành phần SVG của hình. |
-| `drawOwnerMix(counts, total)` | `counts` là số game theo ba lớp. Tính tỷ lệ trên `total` và vẽ donut, ghi số lượng cạnh tỷ lệ. |
+| `drawOwnerMix(counts, total)` | `counts` là số game theo ba lớp. Tính tỷ lệ trên `total` và vẽ ba thanh ngang kèm cỡ mẫu. |
 | `drawRanking(rows)` | `rows` có tên thể loại, tử số và mẫu số. Vẽ thanh xếp hạng theo tỷ lệ nhóm cao và ghi trị số phần trăm. |
 | `render()` | Đọc bộ lọc HTML, lọc mảng game, cập nhật KPI, biểu đồ và bảng insight. Mốc Wilson và danh sách đủ chuẩn đến từ Python. Khi đổi ngưỡng 20/50, chọn danh sách tương ứng rồi lọc hiển thị. |
 | Khởi tạo và sự kiện | Điền menu năm/thể loại, hiện ANOVA và điểm test từ file xuất. Bộ lọc gọi lại `render()` ngay khi đổi. Nút đặt lại gán cụ thể năm, thể loại, loại giá và ngưỡng review mặc định. `URLSearchParams` đọc bộ lọc nếu mở trang từ demo studio. |

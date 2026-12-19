@@ -16,7 +16,6 @@ from .data import (
     TIERS,
     dataset_hash,
     load_games,
-    split_by_year,
 )
 from .insights import (
     adjusted_odds,
@@ -26,7 +25,6 @@ from .insights import (
     market_opportunities,
 )
 from .modeling.clustering import cluster_games
-from .modeling.models import evaluate_models
 from .modeling.temporal_cv import run_cv
 from .plots import plot_eda, plot_insights, plot_models
 
@@ -52,19 +50,10 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
     cluster_games(games, output)
     cluster_games(games, output / "kmeans_log", log_languages=True)
     print("Comparing classifiers", flush=True)
-    model_metrics, predictions, history, best = evaluate_models(
-        games, dashboard_model_path=output / "dashboard_mlp.json",
-        knn_scores_path=output / "knn_scores.csv",
-    )
-    model_metrics.to_csv(output / "model_metrics.csv")
-    predictions.to_csv(output / "test_predictions.csv", index=False, encoding="utf-8-sig")
-    history.to_csv(output / "mlp_history.csv", index=False)
-    plot_models(predictions, best, history, figures)
-
-    run_cv(games, output)
-    write_summary(games, tables, model_metrics, best, output)
+    predictions, history = run_cv(games, output)
+    plot_models(predictions, history, figures)
+    write_summary(games, tables, output)
     run_info.write_text(json.dumps({"data_sha256": input_hash}, indent=2), encoding="utf-8")
-    print(model_metrics.round(3).to_string(), flush=True)
     print(f"Results: {output.resolve()}", flush=True)
 
 
@@ -101,14 +90,13 @@ def save_analysis_tables(tables, output):
         table.to_csv(output / f"{name}.csv", index=name in indexed, encoding="utf-8-sig")
 
 
-def write_summary(games, tables, model_metrics, best, output):
+def write_summary(games, tables, output):
     coop = tables["coop_by_tier"]
     tests = tables["statistical_tests"]
     odds = tables["adjusted_odds"]
     market = tables["market_by_genre"]
     gems = tables["hidden_gems"]
     gems_50 = tables["hidden_gems_50_reviews"]
-    train, validation, test = split_by_year(games)
     coop_percent = coop.High.div(coop.sum(axis=1)).mul(100)
     wilson_overlap = len(set(gems.head(10).appid) & set(gems_50.head(10).appid))
     coop_or = odds.loc["has_coop"]
@@ -124,7 +112,7 @@ def write_summary(games, tables, model_metrics, best, output):
     studio = pd.read_csv(output / "studio_metrics.csv").iloc[0]
     summary = (
         f"# Kết quả phân tích Steam\n\n"
-        f"- {len(games):,} game. Train {len(train):,}, validation {len(validation):,}, test {len(test):,}.\n"
+        f"- {len(games):,} game. Train {studio.train:,}, test {studio.test:,}.\n"
         f"- Welch ANOVA trên log giá niêm yết của game trả phí: F = {tests.iloc[0].statistic:.3f}, "
         f"p = {tests.iloc[0].p_value:.3g}. Bảng hậu kiểm nằm trong `price_posthoc.csv`.\n"
         f"- Tỷ lệ nhóm owners cao là {coop_percent.loc[1]:.2f}% ở game có Co-op và "
@@ -133,9 +121,6 @@ def write_summary(games, tables, model_metrics, best, output):
         f"{market_note}"
         f"- Có {len(gems):,} ứng viên hidden gems ở ngưỡng 20 review, "
         f"{len(gems_50):,} ở ngưỡng 50. Hai danh sách đầu có {wilson_overlap}/10 AppID trùng nhau.\n"
-        f"- Thí nghiệm ban đầu chọn theo macro-F1 validation là {best}. "
-        f"Macro-F1 trên test = {model_metrics.loc[best, 'test_macro_f1']:.3f}. "
-        f"Recall lớp cao = {model_metrics.loc[best, 'recall_high']:.3f}.\n\n"
         f"- Studio chọn {studio.model} theo CV 2020–2023. Sau khi học lại đến 2023, "
         f"F1-macro test = {studio.test_macro_f1:.3f}, recall cao = {studio.recall_high:.3f}.\n"
         "Các tỷ lệ và liên hệ mô tả mẫu đã thu thập. Nhãn mô hình dựa trên khoảng owners tại lần thu thập.\n"

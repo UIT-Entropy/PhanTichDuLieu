@@ -23,7 +23,7 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 | --- | --- |
 | `steam_analysis/data.py` | Đọc và kiểm tra CSV, tạo nhãn owners, log giá, review, Wilson và cách chia theo năm. |
 | `steam_analysis/insights.py` | Phân tích ba insight bằng các hàm nhận bảng game và trả bảng kết quả. |
-| `steam_analysis/modeling/models.py` | Class `StoreFeatures` lưu bộ chuẩn hóa và mã hóa từ train. Class `PopularityMLP` khai báo mạng hai lớp ẩn. CatBoost và baseline chạy qua `sklearn.pipeline.Pipeline` gồm tiền xử lý và phân loại. |
+| `steam_analysis/modeling/` | Class `StoreFeatures` lưu bộ chuẩn hóa và mã hóa từ train. Class `PopularityMLP` khai báo mạng hai lớp ẩn. CatBoost và baseline chạy qua `sklearn.pipeline.Pipeline` gồm tiền xử lý và phân loại. |
 | `steam_analysis/plots.py` | Tạo các biểu đồ EDA, insight và đánh giá mô hình. |
 | `steam_analysis/pipeline.py` | Nối các bước và lưu kết quả. |
 
@@ -34,7 +34,7 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 - `market_by_genre.csv` và `market_by_genre_year.csv` cho thấy độ phủ thể loại trong mẫu 2022–2025. Biểu đồ chính giới hạn ở thể loại có ít nhất 100 game.
 - `hidden_gems.csv` so Wilson với trung vị của ít nhất 30 game khác cùng thể loại và năm. Với game có nhiều thể loại đủ dữ liệu, dùng trung vị các mốc.
 - Studio dùng kết quả kiểm định theo thời gian trong cv_folds.csv và cv_summary.csv. Sau khi học lại, MLP đạt F1-macro 0,455 trên test và nhận ra 79/213 game nhóm cao (studio_metrics.csv).
-- `model_metrics.csv` so baseline, Logistic Regression, Random Forest, KNN, CatBoost và MLP. Bốn mô hình học từ metadata Store và dùng trọng số lớp từ train. Train gồm 2016–2022, validation là 2023, test là 2024–2025. `test_predictions.csv` có các dự đoán để demo.
+- `test_predictions.csv` gồm nhãn thật tier và nhãn predicted của Studio trên từng game test.
 
 ## Tài liệu phương pháp
 
@@ -63,7 +63,7 @@ Mở [studio.html](../dashboard/studio.html). Điền cấu hình A, chọn bậ
 
 Các game tham khảo có cùng thể loại chính, loại giá và giai đoạn. Trong từng nhóm owners, danh sách ưu tiên game gần về log giá, Co-op, Multiplayer và năm. Mỗi game đi kèm khoảng owners gốc và link Steam để đọc review. Nút mở dashboard đưa theo bộ lọc của nhóm tham khảo.
 
-Khi chạy pipeline, bộ chuẩn hóa, nhãn mã hóa, trọng số và tham số hiệu chỉnh được ghi vào `outputs/steam_analysis/dashboard_mlp.json`. Lệnh `python -m steam_analysis.dashboard` xuất dữ liệu cho cả hai trang.
+Khi chạy pipeline, bộ chuẩn hóa, nhãn mã hóa, trọng số và tham số hiệu chỉnh được ghi vào `outputs/steam_analysis/studio_model.json`. Lệnh `python -m steam_analysis.dashboard` xuất dữ liệu cho bốn trang.
 
 
 ### Thử nhiều mức giá

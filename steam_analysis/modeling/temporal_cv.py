@@ -2,16 +2,11 @@
 import numpy as np
 import pandas as pd
 import torch
-from catboost import CatBoostClassifier
-from sklearn.dummy import DummyClassifier
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import recall_score
 
-from ..data import DEFAULT_DATA, DEFAULT_OUTPUT, TIERS, load_games
-from .models import make_ml_pipeline, select_knn
-from .neural_network import SEED, fit_mlp, macro_f1, save_mlp_for_dashboard
+from ..data import TIERS
+from .models import boosting, ml_pipelines, select_knn
+from .neural_network import fit_mlp, macro_f1, save_mlp_for_dashboard
 from .store_features import StoreFeatures
 
 
@@ -24,15 +19,7 @@ def class_weights(y):
     return np.sqrt(counts.max() / counts)
 
 
-def boosting(weights, iterations):
-    return CatBoostClassifier(
-        iterations=iterations, depth=5, learning_rate=0.08, class_weights=weights.tolist(),
-        eval_metric="TotalF1:average=Macro;use_weights=false", random_seed=SEED,
-        thread_count=4, verbose=False, allow_writing_files=False,
-    )
-
-
-def tune(train):
+def tuning_data(train):
     year = train.release_year.max()
     earlier = train[train.release_year < year]
     validation = train[train.release_year == year]
@@ -40,35 +27,39 @@ def tune(train):
     weights = class_weights(y)
     features = StoreFeatures().fit(earlier)
     x, val = features.transform(earlier), features.transform(validation)
+    return x, y, val, target, weights
+
+
+def tune(train):
+    x, y, val, target, weights = tuning_data(train)
     cat = boosting(weights, 400)
     cat.fit(x, y, eval_set=(val, target), early_stopping_rounds=35)
     _, history = fit_mlp(x, y, val, target, weights)
-    epoch = int(history.loc[history.validation_macro_f1.idxmax(), "epoch"])
-    knn, _ = select_knn(earlier, y, validation, target)
-    return cat.tree_count_, epoch, knn.named_steps["classifier"].n_neighbors
+    return cat.tree_count_, best_epoch(history), select_knn(x, y, val, target)
+
+
+def best_epoch(history):
+    return int(history.loc[history.validation_macro_f1.idxmax(), "epoch"])
+
+
+def train_mlp(train, validation, epochs):
+    features = StoreFeatures().fit(train)
+    y = labels(train)
+    network, _ = fit_mlp(features.transform(train), y, None, None, class_weights(y), epochs=epochs)
+    with torch.no_grad():
+        logits = network(torch.from_numpy(features.transform(validation))).numpy()
+    return network, features, logits
 
 
 def evaluate_fold(train, validation):
     trees, epochs, neighbors = tune(train)
     y, target = labels(train), labels(validation)
     weights = class_weights(y)
-    estimators = {
-        "Baseline": DummyClassifier(strategy="most_frequent"),
-        "Logistic Regression": LogisticRegression(max_iter=1000, class_weight=dict(enumerate(weights))),
-        "Random Forest": RandomForestClassifier(n_estimators=150, min_samples_leaf=5,
-            class_weight=dict(enumerate(weights)), random_state=SEED, n_jobs=4),
-        "CatBoost": boosting(weights, trees),
-        "KNN": KNeighborsClassifier(n_neighbors=neighbors, weights="distance"),
-    }
     predictions = {}
-    for name, estimator in estimators.items():
-        pipeline = make_ml_pipeline(estimator)
+    for name, pipeline in ml_pipelines(weights, trees, neighbors).items():
         pipeline.fit(train, y)
         predictions[name] = pipeline.predict(validation).ravel().astype(int)
-    features = StoreFeatures().fit(train)
-    network, _ = fit_mlp(features.transform(train), y, None, None, weights, epochs=epochs)
-    with torch.no_grad():
-        logits = network(torch.from_numpy(features.transform(validation))).numpy()
+    _, _, logits = train_mlp(train, validation, epochs)
     predictions["MLP"] = logits.argmax(axis=1)
     rows = []
     for name, pred in predictions.items():
@@ -100,18 +91,15 @@ def run_cv(games, output):
     print(summary)
     if summary.index[0] != "MLP":
         raise ValueError("Studio supports MLP only. Review the new CV winner before exporting.")
-    refit_studio(games, output, np.vstack(validation_logits), np.concatenate(validation_labels))
+    return refit_studio(games, output, np.vstack(validation_logits), np.concatenate(validation_labels))
 
 
 def refit_studio(games, output, val_logits, val_labels):
     train = games[games.release_year <= 2023]
     test = games[games.release_year.between(2024, 2025)]
-    _, epochs, _ = tune(train)
-    features = StoreFeatures().fit(train)
-    y = labels(train)
-    network, _ = fit_mlp(features.transform(train), y, None, None, class_weights(y), epochs=epochs)
-    with torch.no_grad():
-        logits = network(torch.from_numpy(features.transform(test))).numpy()
+    _, history = fit_mlp(*tuning_data(train))
+    epochs = best_epoch(history)
+    network, features, logits = train_mlp(train, test, epochs)
     target = labels(test)
     pred = logits.argmax(axis=1)
     recall = recall_score(target, pred, labels=[0, 1, 2], average=None, zero_division=0)
@@ -122,8 +110,7 @@ def refit_studio(games, output, val_logits, val_labels):
     pd.DataFrame([metrics]).to_csv(output / "studio_metrics.csv", index=False)
     save_mlp_for_dashboard(network, features, val_logits, val_labels, logits, target,
                            output / "studio_model.json")
-    pd.DataFrame(logits, columns=TIERS, index=test.appid).to_csv(output / "studio_logits.csv")
-
-
-if __name__ == "__main__":
-    run_cv(load_games(DEFAULT_DATA), DEFAULT_OUTPUT)
+    predictions = test[["appid", "name", "release_year", "tier"]].copy()
+    predictions["predicted"] = np.array(TIERS)[pred]
+    predictions.to_csv(output / "test_predictions.csv", index=False, encoding="utf-8-sig")
+    return predictions, history
