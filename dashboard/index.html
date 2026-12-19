@@ -6,27 +6,20 @@
   <title>Steam · Phân tích độ phổ biến</title>
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/analysis.css">
-  <script src="assets/chapters.js" defer></script>
-  <script src="data.js" defer></script>
+  <script src="data.js" defer onerror="window.addEventListener('DOMContentLoaded', () => document.getElementById('data-error').hidden = false)"></script>
   <script src="assets/shared.js" defer></script>
   <script src="assets/dashboard.js" defer></script>
 </head>
 <body>
-  <aside class="rail">
-    <a class="identity" href="#overview"><i aria-hidden="true">S</i> Steam<span>Phân tích dữ liệu</span></a>
-    <nav id="chapters" aria-label="Nội dung trình bày">
-      <a href="#overview"><small>EDA</small>Khám phá dữ liệu</a>
-      <a href="#findings-price"><small>Insight 1</small>Giá và Co-op</a>
-      <a href="#findings-genre"><small>Insight 2</small>Cơ hội theo thể loại</a>
-      <a href="#findings-gems"><small>Insight 3</small>Hidden gems</a>
-      <a href="#evaluation"><small>ML / DL</small>Đánh giá mô hình</a>
-    </nav>
-    <div class="resources"><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a><a href="studio.html">Mở studio dự đoán ↗</a></div>
-  </aside>
+  <header class="appbar"><div class="app-inner">
+    <a class="brand-mark" href="#overview"><b aria-hidden="true">S</b> Steam Analytics</a>
+    <nav aria-label="Điều hướng dashboard"><a href="#overview">Tổng quan</a><a href="#findings-price">Insight</a><a href="#evaluation">ML / DL</a></nav>
+    <a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
+  </div></header>
   <main>
     <noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript>
     <p id="data-error" hidden role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p>
-    <header><div class="eyebrow" id="stage"></div><h1 id="heading"></h1><p id="question"></p></header>
+    <div class="title-row"><div><h1>Độ phổ biến của game Steam</h1><p>Steam Store · SteamSpy · Steam User Reviews</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div>
     <div id="scope">
     <form id="filters" class="filters panel">
       <label>Từ năm<select id="start"></select></label>
@@ -39,17 +32,17 @@
     </form>
     <p id="sample-scope" class="sample-scope"></p>
     </div>
-    <section id="overview">
+    <section id="overview" aria-label="Tổng quan mẫu">
     <div class="kpis" aria-live="polite">
-      <div><span>Số game</span><strong id="count"></strong></div>
-      <div><span>Owners cao</span><strong id="high"></strong></div>
+      <div><span>Game trong mẫu</span><strong id="count"></strong></div>
+      <div><span>Tỷ lệ owners cao</span><strong id="high"></strong></div>
       <div><span>Giá niêm yết trung vị</span><strong id="price"></strong><small>Trong nhóm trả phí</small></div>
       <div><span>Review trung vị</span><strong id="reviews"></strong></div>
     </div>
 
     <div class="overview overview-charts">
       <section class="panel">
-        <h2>Phát hành theo năm</h2>
+        <div class="chart-head"><h2>Phát hành theo năm</h2><label class="mode">Hiển thị <select id="year-mode"><option value="count">Số game</option><option value="share">Tỷ trọng (%)</option></select></label></div>
         <p class="note">Số game theo từng nhóm owners.</p>
         <div id="years"></div>
         <div class="chart-legend"><span>Thấp</span><span>Trung bình</span><span>Cao</span></div>
@@ -62,8 +55,8 @@
     </div>
 
     </section>
-    <section class="panel" id="findings-price">
-      <h2>So sánh trong mẫu đang chọn</h2>
+    <div class="insight-grid"><section class="panel" id="findings-price">
+      <small class="section-id">Insight 1</small><h2>Giá và tính năng Co-op</h2>
       <div class="overview">
         <div><h3>Giá niêm yết trung vị · game trả phí</h3><div id="prices"></div></div>
         <div><h3>Tỷ lệ owners cao theo Co-op</h3><div id="coop"></div></div>
@@ -72,15 +65,15 @@
     </section>
 
     <section class="panel" id="findings-genre">
-      <h2>Tỷ lệ game thuộc nhóm owners cao</h2>
+      <small class="section-id">Insight 2</small><h2>Owners cao theo thể loại</h2>
       <p class="note">Giao giữa bộ lọc năm và 2022–2025. Chỉ hiển thị thể loại có ít nhất 100 game. Một game có thể thuộc nhiều thể loại.</p>
       <p id="genre-lead"></p><ol id="market-chart" class="rank-chart"></ol>
       <details><summary>Xem số game của từng thể loại</summary><div id="market"></div></details>
     </section>
 
-    <section class="panel" id="findings-gems">
+    </div><section class="panel" id="findings-gems"><small class="section-id">Insight 3</small>
       <div class="section-heading">
-        <h2><span id="gem-count"></span> ứng viên</h2>
+        <h2>Hidden gems <small id="gem-count"></small></h2>
         <label>Review tối thiểu <select id="min-reviews"><option>20</option><option>50</option></select></label>
       </div>
       <p class="note">Top 10 game owners thấp có điểm Wilson vượt trung vị nhóm cùng thể loại và năm (ít nhất 30 game đối chiếu). Bộ lọc chọn game từ danh sách đã tính, với mốc cùng thể loại và năm giữ nguyên.</p>
@@ -88,13 +81,13 @@
     </section>
 
     <section class="panel" id="evaluation">
-      <h2>F1-macro theo mô hình</h2><div id="model-bars"></div>
+      <small class="section-id">ML / DL</small><h2>So sánh khả năng phân loại owners</h2><div id="model-bars"></div>
       <p class="note">Train 2016–2022 · Validation 2023 · Test 2024–2025. Điểm tính trên các tập cố định.</p>
       <details><summary>Xem accuracy và recall từng nhóm owners</summary><div id="models"></div></details>
       <p id="model-note" class="note"></p>
       <p class="note"><a href="studio.html">Demo bổ sung: nhập cấu hình để xem phản hồi của MLP ↗</a></p>
     </section>
-    <footer><a id="back">← Phần trước</a><span id="position"></span><a id="next"></a></footer>
+
   </main>
 </body>
 </html>

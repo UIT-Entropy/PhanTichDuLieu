@@ -1,9 +1,11 @@
-"""Compare three classifiers using the same chronological train, validation and test sets."""
+"""Compare classifiers using the same chronological train, validation and test sets."""
 
 import numpy as np
 import pandas as pd
 import torch
 from catboost import CatBoostClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.dummy import DummyClassifier
 from sklearn.metrics import accuracy_score, recall_score
 from sklearn.pipeline import Pipeline
@@ -70,6 +72,19 @@ def evaluate_models(games, dashboard_model_path=None):
         ),
         "MLP": (mlp_val, mlp_test),
     }
+    class_weights = dict(enumerate(weights))
+    alternatives = {
+        "Logistic Regression": LogisticRegression(max_iter=1000, class_weight=class_weights),
+        "Random Forest": RandomForestClassifier(
+            n_estimators=150, min_samples_leaf=5, class_weight=class_weights,
+            random_state=SEED, n_jobs=4,
+        ),
+    }
+    for name, estimator in alternatives.items():
+        pipeline = make_ml_pipeline(estimator)
+        pipeline.fit(train, y_train)
+        predictions[name] = (pipeline.predict(val), pipeline.predict(test))
+
     results = []
     output = test[["appid", "name", "release_year", "tier"]].copy()
     for name, (val_pred, test_pred) in predictions.items():

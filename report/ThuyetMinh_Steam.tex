@@ -52,9 +52,9 @@
 
 \begin{document}
 \section*{Tóm tắt}
-Đồ án khảo sát mức độ phổ biến của game trên Steam từ 20.415 game phát hành giai đoạn 2016--2025. Số người sở hữu ước lượng từ SteamSpy được dùng để chia game thành ba nhóm độ phổ biến. Phần phân tích so sánh giá và tính năng giữa các nhóm, khảo sát mức cạnh tranh theo thể loại và tìm game được đánh giá tốt dù còn ít người sở hữu. Phần dự đoán so sánh CatBoost và MLP với một mô hình cơ sở trên cùng tập kiểm tra tách theo năm phát hành.
+Đồ án khảo sát mức độ phổ biến của game trên Steam từ 20.415 game phát hành giai đoạn 2016--2025. Số người sở hữu ước lượng từ SteamSpy được dùng để chia game thành ba nhóm độ phổ biến. Phần phân tích so sánh giá và tính năng giữa các nhóm, khảo sát mức cạnh tranh theo thể loại và tìm game được đánh giá tốt dù còn ít người sở hữu. Phần dự đoán so sánh Logistic Regression, Random Forest, CatBoost và MLP với một mô hình cơ sở trên cùng tập kiểm tra tách theo năm phát hành.
 
-Game trả phí thuộc nhóm owners cao có giá niêm yết trung vị 14,99 USD, so với 4,99 USD ở nhóm thấp. Phân tích xác định 2.573 ứng viên hidden gems ở ngưỡng 20 review. Trên tập test, macro-F1 của CatBoost và MLP lần lượt là 0,454 và 0,442, so với 0,303 của baseline. Dashboard hỗ trợ khám phá dữ liệu theo năm, thể loại và giá bán.
+Game trả phí thuộc nhóm owners cao có giá niêm yết trung vị 14,99 USD, so với 4,99 USD ở nhóm thấp. Phân tích xác định 2.573 ứng viên hidden gems ở ngưỡng 20 review. MLP dẫn đầu validation với macro-F1 0,529. Trên test, Logistic Regression đạt 0,457, CatBoost 0,454 và baseline 0,303. Dashboard hỗ trợ khám phá dữ liệu theo năm, thể loại và giá bán.
 
 \vspace{5mm}
 \tableofcontents
@@ -73,7 +73,7 @@ Một studio indie có thể dùng dữ liệu về game đã phát hành để 
 Insight 1 & Giá, Co-op và Multiplayer liên quan thế nào đến nhóm owners? & Chênh lệch giá, tỷ lệ theo nhóm và kết quả kiểm định.\\
 Insight 2 & Thể loại nào có số game quan sát được tương đối ít nhưng tỷ lệ owners cao đáng chú ý? & Biểu đồ so sánh số game và tỷ lệ nhóm cao theo thể loại.\\
 Insight 3 & Game nào có đánh giá tốt dù ít người sở hữu? & Danh sách game kèm điểm Wilson và mốc so sánh.\\
-ML và DL & Thông tin Store giúp dự đoán nhóm owners đến đâu? & So sánh baseline, CatBoost và MLP bằng macro-F1 và recall từng lớp.\\
+ML và DL & Thông tin Store giúp dự đoán nhóm owners đến đâu? & So sánh baseline, Logistic Regression, Random Forest, CatBoost và MLP bằng macro-F1 và recall từng lớp.\\
 \bottomrule
 \end{tabularx}
 \end{reporttable}
@@ -151,7 +151,7 @@ Test & 2024--2025 & 4.854 & Đánh giá sau khi đã chốt cấu hình.\\
 \end{tabularx}
 \end{reporttable}
 
-Học tham số chuẩn hóa, từ điển mã hóa và trọng số lớp từ train. Giá trị nền tảng chưa biết được biểu diễn bằng mã riêng. Dùng cùng cách chia cho baseline, CatBoost và MLP. Số game trong bảng là quy mô trước khi áp dụng các bước xử lý đầu vào~\cite{leakage}.
+Học tham số chuẩn hóa, từ điển mã hóa và trọng số lớp từ train. Giá trị nền tảng chưa biết được biểu diễn bằng mã riêng. Dùng cùng cách chia cho baseline, Logistic Regression, Random Forest, CatBoost và MLP. Số game trong bảng là quy mô trước khi áp dụng các bước xử lý đầu vào~\cite{leakage}.
 
 \newpage
 \section{Modeling - Phân tích và huấn luyện}
@@ -279,13 +279,15 @@ Khi tăng ngưỡng từ 20 lên 50 review và tính lại các mốc, số ứn
 \textbf{Mô hình} & \textbf{Cách huấn luyện}\\
 \midrule
 Baseline & DummyClassifier dự đoán lớp đông nhất trong train.\\
+Logistic Regression & Hồi quy logistic đa lớp với trọng số lớp tính từ train.\\
+Random Forest & 150 cây quyết định, mỗi lá chứa ít nhất 5 game.\\
 CatBoost (ML) & Cây tăng cường độ sâu 5, tối đa 400 vòng. Dừng sớm theo macro-F1 trên validation.\\
 MLP (DL) & Hai lớp ẩn 64 và 32 nút, ReLU, dropout 0,15. Huấn luyện với Adam và cross-entropy có trọng số. Điểm validation cao nhất ở epoch 26.\\
 \bottomrule
 \end{tabularx}
 \end{reporttable}
 
-Cả CatBoost và MLP dùng trọng số theo căn bậc hai của tỷ số giữa cỡ lớp đông nhất và cỡ từng lớp trong train. Trọng số giúp lớp ít mẫu có ảnh hưởng lớn hơn khi học.
+Bốn mô hình học dùng trọng số theo căn bậc hai của tỷ số giữa cỡ lớp đông nhất và cỡ từng lớp trong train. Trọng số giúp lớp ít mẫu có ảnh hưởng lớn hơn khi học.
 
 \section{Evaluation - Đánh giá kết quả}
 \subsection{So sánh trên cùng tập test}
@@ -300,13 +302,15 @@ Tập test có 4.854 game, gồm 4.043 game nhóm thấp, 598 nhóm trung bình 
 \textbf{Mô hình} & \textbf{Val.} & \textbf{Test} & \textbf{Accuracy} & \textbf{Recall thấp} & \textbf{Recall TB} & \textbf{Recall cao}\\
 \midrule
 Baseline & 0,289 & 0,303 & 83,3\% & 100,0\% & 0,0\% & 0,0\%\\
-CatBoost & 0,482 & \textbf{0,454} & 78,7\% & 90,6\% & 12,7\% & 39,0\%\\
-MLP & \textbf{0,529} & 0,442 & 64,0\% & 69,0\% & 38,6\% & \textbf{40,4\%}\\
+Logistic Regression & 0,500 & \textbf{0,457} & 75,1\% & 85,2\% & 16,4\% & 47,4\%\\
+Random Forest & 0,480 & 0,437 & 78,1\% & 89,8\% & 7,5\% & \textbf{53,1\%}\\
+CatBoost & 0,482 & 0,454 & 78,7\% & 90,6\% & 12,7\% & 39,0\%\\
+MLP & \textbf{0,529} & 0,442 & 64,0\% & 69,0\% & 38,6\% & 40,4\%\\
 \bottomrule
 \end{tabularx}
 \end{reporttable}
 
-MLP được chọn theo macro-F1 validation. Trên test, CatBoost đạt macro-F1 cao hơn 0,0126 điểm, còn MLP nhận diện được nhiều game nhóm trung bình và cao hơn. Baseline đúng 83,3\% vì luôn đoán nhóm thấp. Recall của hai lớp còn lại bằng 0, cho thấy accuracy chung phản ánh mạnh tỷ trọng lớp thấp.
+MLP được chọn theo macro-F1 validation. Trên test, Logistic Regression có macro-F1 cao nhất (0,457), sát CatBoost (0,454). Random Forest nhận diện được 53,1\% game nhóm cao nhưng chỉ 7,5\% game nhóm trung bình. Baseline đúng 83,3\% vì luôn đoán nhóm thấp. Recall của hai lớp còn lại bằng 0, cho thấy accuracy chung phản ánh mạnh tỷ trọng lớp thấp.
 
 \newpage
 \subsection{Đọc ma trận nhầm lẫn}

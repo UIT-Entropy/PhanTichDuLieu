@@ -33,7 +33,7 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 - `statistical_tests.csv`, `price_posthoc.csv` và `adjusted_odds.csv` phục vụ Insight 1. Hồi quy logistic điều chỉnh theo năm, giá, miễn phí, Multiplayer và các cờ thể loại. Các dòng `genre_i` theo thứ tự `CONTENT_GENRES` trong `data.py`.
 - `market_by_genre.csv` và `market_by_genre_year.csv` cho thấy độ phủ thể loại trong mẫu 2022–2025. Biểu đồ chính giới hạn ở thể loại có ít nhất 100 game.
 - `hidden_gems.csv` so Wilson với trung vị của ít nhất 30 game khác cùng thể loại và năm. Với game có nhiều thể loại đủ dữ liệu, dùng trung vị các mốc.
-- `model_metrics.csv` so baseline, CatBoost và MLP. Cả hai mô hình học từ metadata Store và dùng trọng số lớp từ train. Train gồm 2016–2022, validation là 2023, test là 2024–2025. `test_predictions.csv` có các dự đoán để demo.
+- `model_metrics.csv` so baseline, Logistic Regression, Random Forest, CatBoost và MLP. Bốn mô hình học từ metadata Store và dùng trọng số lớp từ train. Train gồm 2016–2022, validation là 2023, test là 2024–2025. `test_predictions.csv` có các dự đoán để demo.
 
 ## Tài liệu phương pháp
 

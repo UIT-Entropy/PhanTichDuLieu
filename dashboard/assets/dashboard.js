@@ -1,4 +1,4 @@
-const tierColors = ["#a7bacd", "#527392", "#007e71"];
+const tierColors = ["#a5c2d4", "#497f9a", "#116753"];
 
 function drawYearChart(yearCounts, visibleYears) {
   const ns = "http://www.w3.org/2000/svg";
@@ -14,18 +14,21 @@ function drawYearChart(yearCounts, visibleYears) {
     return node;
   }
   const max = Math.max(1, ...yearCounts.map(counts => counts.reduce((a, b) => a + b, 0)));
-  const step = Math.ceil(max / 4);
+  const share = el("year-mode").value === "share";
+  const step = share ? 25 : Math.ceil(max / 4);
   for (let i = 0; i <= 4; i++) {
     const y = 213 - i * 46;
     shape("line", {x1: 52, x2: 612, y1: y, y2: y, stroke:"#e4e8ee"});
-    shape("text", {x: 44, y: y+4, "text-anchor": "end"}, number(step*i));
+    shape("text", {x: 44, y: y+4, "text-anchor": "end"}, number(step*i) + (share ? "%" : ""));
   }
   for (const [index, counts] of yearCounts.entries()) {
+    const total = counts.reduce((sum, count) => sum + count, 0);
     let top = 213;
     const stepX = 550 / visibleYears.length;
     const x = 52 + (index + 0.5) * stepX - 15;
     for (const [tier, count] of counts.entries()) {
-      const height = count / (step*4) * 184;
+      const value = share && total ? 100 * count / total : count;
+      const height = value / (step*4) * 184;
       top -= height;
       const bar = shape("rect", {x, y:top, width:30, height, fill:tierColors[tier]});
       const label = document.createElementNS(ns,"title");
@@ -192,6 +195,7 @@ for (const model of steamData.models) {
   el("model-bars").append(group);
 }
 
+el("year-mode").addEventListener("change", render);
 el("filters").addEventListener("change", event => {
   if (Number(el("start").value) > Number(el("end").value)) {
     if (event.target.id === "start") el("end").value = el("start").value;
@@ -206,6 +210,7 @@ el("filters").addEventListener("reset", event => {
   el("genre").value = "";
   el("pricing").value = "";
   el("min-reviews").value = "20";
+  el("year-mode").value = "count";
   render();
 });
 el("min-reviews").addEventListener("change", render);
