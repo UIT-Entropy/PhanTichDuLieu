@@ -1,12 +1,11 @@
 """Expanding-window evaluation. Tune only on years before each scoring year."""
 import numpy as np
 import pandas as pd
-import torch
 from sklearn.metrics import recall_score
 
 from ..data import TIERS
-from .models import boosting, ml_pipelines, select_knn
-from .neural_network import fit_mlp, macro_f1, save_mlp_for_dashboard
+from .models import boosting, classification_pipeline, ml_pipelines, select_knn
+from .neural_network import TorchClassifier, macro_f1, save_mlp_for_dashboard
 from .store_features import StoreFeatures
 
 
@@ -25,30 +24,28 @@ def tuning_data(train):
     validation = train[train.release_year == year]
     y, target = labels(earlier), labels(validation)
     weights = class_weights(y)
-    features = StoreFeatures().fit(earlier)
-    x, val = features.transform(earlier), features.transform(validation)
-    return x, y, val, target, weights
+    # sklearn không tự biến đổi eval_set. Chỉ học bộ mã hóa từ các năm trước.
+    val_features = StoreFeatures().fit(earlier).transform(validation)
+    return earlier, y, validation, (val_features, target), weights
+
+
+def tune_mlp(train, y, eval_set, weights):
+    model = classification_pipeline(TorchClassifier(weights))
+    model.fit(train, y, classifier__eval_set=eval_set)
+    return model.named_steps["classifier"].history_
 
 
 def tune(train):
-    x, y, val, target, weights = tuning_data(train)
-    cat = boosting(weights, 400)
-    cat.fit(x, y, eval_set=(val, target), early_stopping_rounds=35)
-    _, history = fit_mlp(x, y, val, target, weights)
-    return cat.tree_count_, best_epoch(history), select_knn(x, y, val, target)
+    earlier, y, validation, eval_set, weights = tuning_data(train)
+    cat = classification_pipeline(boosting(weights, 400))
+    cat.fit(earlier, y, classifier__eval_set=eval_set, classifier__early_stopping_rounds=35)
+    history = tune_mlp(earlier, y, eval_set, weights)
+    neighbors = select_knn(earlier, y, validation, labels(validation))
+    return cat.named_steps["classifier"].tree_count_, best_epoch(history), neighbors
 
 
 def best_epoch(history):
     return int(history.loc[history.validation_macro_f1.idxmax(), "epoch"])
-
-
-def train_mlp(train, validation, epochs):
-    features = StoreFeatures().fit(train)
-    y = labels(train)
-    network, _ = fit_mlp(features.transform(train), y, None, None, class_weights(y), epochs=epochs)
-    with torch.no_grad():
-        logits = network(torch.from_numpy(features.transform(validation))).numpy()
-    return network, features, logits
 
 
 def evaluate_fold(train, validation):
@@ -56,11 +53,11 @@ def evaluate_fold(train, validation):
     y, target = labels(train), labels(validation)
     weights = class_weights(y)
     predictions = {}
-    for name, pipeline in ml_pipelines(weights, trees, neighbors).items():
+    models = ml_pipelines(weights, trees, neighbors, epochs)
+    for name, pipeline in models.items():
         pipeline.fit(train, y)
         predictions[name] = pipeline.predict(validation).ravel().astype(int)
-    _, _, logits = train_mlp(train, validation, epochs)
-    predictions["MLP"] = logits.argmax(axis=1)
+    logits = models["MLP"].decision_function(validation)
     rows = []
     for name, pred in predictions.items():
         rows.append(dict(model=name, year=int(validation.release_year.min()), train=len(train),
@@ -97,9 +94,15 @@ def run_cv(games, output):
 def refit_studio(games, output, val_logits, val_labels):
     train = games[games.release_year <= 2023]
     test = games[games.release_year.between(2024, 2025)]
-    _, history = fit_mlp(*tuning_data(train))
+    earlier, inner_y, _, eval_set, weights = tuning_data(train)
+    history = tune_mlp(earlier, inner_y, eval_set, weights)
     epochs = best_epoch(history)
-    network, features, logits = train_mlp(train, test, epochs)
+    y = labels(train)
+    model = classification_pipeline(TorchClassifier(class_weights(y), epochs))
+    model.fit(train, y)
+    logits = model.decision_function(test)
+    network = model.named_steps["classifier"].network_
+    features = model.named_steps["features"]
     target = labels(test)
     pred = logits.argmax(axis=1)
     recall = recall_score(target, pred, labels=[0, 1, 2], average=None, zero_division=0)

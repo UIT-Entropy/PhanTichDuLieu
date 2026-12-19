@@ -7,14 +7,21 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 
-from .neural_network import SEED, macro_f1
+from .neural_network import SEED, TorchClassifier, macro_f1
 from .store_features import StoreFeatures
+
+
+def classification_pipeline(estimator):
+    return Pipeline(steps=[
+        ("features", StoreFeatures()),
+        ("classifier", estimator),
+    ])
 
 
 def select_knn(x, y, val, target):
     best_score = -1
     for k in (5, 15, 31, 61):
-        model = KNeighborsClassifier(n_neighbors=k, weights="distance")
+        model = classification_pipeline(KNeighborsClassifier(n_neighbors=k, weights="distance"))
         model.fit(x, y)
         score = macro_f1(target, model.predict(val))
         if score > best_score:
@@ -31,8 +38,9 @@ def boosting(weights, iterations):
     )
 
 
-def ml_pipelines(weights, trees, neighbors):
+def ml_pipelines(weights, trees, neighbors, epochs):
     estimators = {
+        "MLP": TorchClassifier(weights, epochs),
         "Baseline": DummyClassifier(strategy="most_frequent"),
         "Logistic Regression": LogisticRegression(max_iter=1000, class_weight=dict(enumerate(weights))),
         "Random Forest": RandomForestClassifier(n_estimators=150, min_samples_leaf=5,
@@ -42,5 +50,5 @@ def ml_pipelines(weights, trees, neighbors):
     }
     pipelines = {}
     for name, estimator in estimators.items():
-        pipelines[name] = Pipeline([("features", StoreFeatures()), ("classifier", estimator)])
+        pipelines[name] = classification_pipeline(estimator)
     return pipelines

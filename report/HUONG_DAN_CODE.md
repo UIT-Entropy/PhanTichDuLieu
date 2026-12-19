@@ -113,10 +113,10 @@ Mỗi class đóng gói dữ liệu và cách xử lý của một insight. Tron
 Đọc theo thứ tự sau để theo dõi một dòng dữ liệu.
 
 1. [store_features.py](../steam_analysis/modeling/store_features.py) chuẩn hóa số và mã hóa danh sách nhãn.
-2. [models.py](../steam_analysis/modeling/models.py) tạo năm Pipeline sklearn. [temporal_cv.py](../steam_analysis/modeling/temporal_cv.py) chia tập theo năm và so sánh cả sáu mô hình.
+2. [models.py](../steam_analysis/modeling/models.py) tạo sáu Pipeline sklearn. [temporal_cv.py](../steam_analysis/modeling/temporal_cv.py) chia tập theo năm và so sánh cả sáu mô hình.
 3. [neural_network.py](../steam_analysis/modeling/neural_network.py) chứa mạng PyTorch, vòng lặp huấn luyện và phần xuất trọng số. Trong trình duyệt, `encodeGame` tạo lại vector đầu vào theo đúng thứ tự cột đã lưu.
 
-Phần mô hình có hai class chính. `StoreFeatures` giữ thông tin đã học để biến đổi các tập sau nhất quán. `PopularityMLP` giữ các lớp và trọng số học được.
+Phần phân loại có ba class chính. `StoreFeatures` giữ thông tin đã học để biến đổi các tập sau nhất quán. `PopularityMLP` giữ các lớp và trọng số học được. `TorchClassifier` đưa mạng PyTorch vào Pipeline của sklearn.
 
 | Class hoặc hàm | Tham số và vì sao dùng |
 |---|---|
@@ -125,11 +125,31 @@ Phần mô hình có hai class chính. `StoreFeatures` giữ thông tin đã h�
 | `PopularityMLP(input_size)` và `forward(features)` | `input_size` là số cột sau mã hóa. Mạng dùng `Linear(input_size, 64)`, ReLU, dropout 0,15, `Linear(64, 32)`, ReLU và lớp ra có ba điểm số. `forward` nhận tensor, trả ba logits mỗi game. |
 | `macro_f1(labels, predictions)` | Nhận nhãn thật và nhãn mô hình. `f1_score(..., labels=range(3), average="macro", zero_division=0)` tính F1 của từng lớp với trọng số bằng nhau. Tham số cuối quy ước điểm 0 khi cách tính bị chia cho 0. |
 | `fit_mlp(x_train, y_train, x_val, y_val, weights, epochs=None)` | `x` là ma trận đầu vào, `y` là mã lớp, `weights` là ba trọng số lớp. Dùng `TensorDataset` ghép X và y, `DataLoader(..., batch_size=256, shuffle=True)` chia và trộn batch train. Trả mạng có checkpoint tốt nhất và bảng lịch sử epoch. |
-| `ml_pipelines(weights, trees, neighbors)` | Trả về năm Pipeline, mỗi Pipeline gồm StoreFeatures và một bộ phân loại. Tham số lần lượt là trọng số lớp, số cây CatBoost và k của KNN. |
-| `select_knn(x, y, val, target)` | Thử bốn giá trị k trên dữ liệu đã mã hóa một lần, trả về k có macro-F1 cao nhất. |
+| `ml_pipelines(weights, trees, neighbors, epochs)` | Trả về sáu Pipeline, mỗi Pipeline gồm StoreFeatures và một bộ phân loại. Tham số lần lượt là trọng số lớp, số cây CatBoost, k của KNN và số epoch MLP. |
+| `select_knn(x, y, val, target)` | Tạo Pipeline cho từng giá trị k, học trên x và dự đoán trên val, trả về k có macro-F1 cao nhất. |
 | `save_mlp_for_dashboard(model, features, val_logits, val_labels, test_logits, test_labels, path)` | Nhận mạng, bộ mã hóa, logits và nhãn thật của hai tập. `validation_loss(temperature)` tính log loss validation sau khi chia logits cho nhiệt độ rồi dùng `softmax`. `minimize_scalar(..., bounds=(0.1, 10), method="bounded")` chọn nhiệt độ từ validation. Test chỉ đo log loss trước và sau. Xuất thứ tự đặc trưng, mean/scale, nhãn mã hóa và trọng số các lớp Linear thành JSON. |
 
-**Cách đọc Pipeline ML.** Khi gọi `pipeline.fit(train, y_train)`, bước `features` học và chuyển X train thành ma trận, sau đó bước `classifier` học từ ma trận đó. `pipeline.predict(test)` dùng lại bộ biến đổi đã học. Khi chọn số cây, CatBoost nhận trực tiếp ma trận đã mã hóa qua `eval_set`. MLP dùng cùng quy tắc mã hóa.
+### Pipeline theo Bài 05, slide 35–37
+
+Ví dụ trong slide dự đoán giá thuê bằng hồi quy. Bài Steam dự đoán ba nhóm owners nên dùng bộ phân loại ở bước cuối. Trong [models.py](../steam_analysis/modeling/models.py), hàm sau dùng chung cho cả sáu bộ phân loại.
+
+```python
+def classification_pipeline(estimator):
+    return Pipeline(steps=[
+        ("features", StoreFeatures()),
+        ("classifier", estimator),
+    ])
+```
+
+1. `model.fit(train, y)` học cách chuẩn hóa và từ điển nhãn trên train. Pipeline chuyển bảng train thành ma trận rồi đưa vào `classifier.fit()`.
+2. `model.predict(validation)` dùng lại bộ biến đổi đã học. Mỗi lượt CV khởi tạo Pipeline mới nên dữ liệu các năm sau chưa tham gia học.
+3. `model.named_steps["classifier"]` lấy bộ phân loại đã học. Với CatBoost có thể đọc `tree_count_`. Với MLP, `history_` lưu lịch sử khi chọn epoch và `network_` giữ mạng để xuất sang Studio.
+4. `TorchClassifier.decision_function(X)` trả ba điểm trước softmax cho mỗi game. Studio dùng chúng để hiệu chỉnh xác suất. `predict(X)` chọn lớp có điểm lớn nhất.
+
+**Vì sao còn mã hóa riêng tập validation?** Khi chọn số cây và số epoch, `classifier__eval_set` chuyển đối số `eval_set` thẳng đến bộ phân loại. Pipeline hiện tại chỉ tự biến đổi X. Vì vậy `tuning_data` tạo ma trận validation bằng một `StoreFeatures` học trên cùng các năm train nội bộ. Tập test không tham gia bước này.
+
+**K-Means** dùng Pipeline riêng trong [clustering.py](../steam_analysis/modeling/clustering.py). `StandardScaler` chuẩn hóa bốn biến số, sau đó `fit_predict` gán cụm. Nhãn owners chỉ dùng để mô tả kết quả phân cụm.
+
 
 **Đầu vào của mô hình** là log giá, năm, miễn phí/trả phí, Windows/macOS/Linux, thể loại, tính năng và ngôn ngữ. Owners dùng để tạo nhãn. Tổng review, CCU và playtime dùng cho các mục phân tích mô tả. Việc dùng cùng train, validation và test giúp sáu mô hình được so trên cùng điều kiện.
 

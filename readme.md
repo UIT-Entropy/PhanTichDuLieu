@@ -29,7 +29,7 @@ Xem [tài liệu giải thích code và luồng thuyết trình](report/HUONG_DA
 
 1. Mở `crawler/collection/research_pipeline.py` để xem cách lập danh sách game. Hàm `sample_and_export` gọi các bước chọn mẫu và xuất dữ liệu trong `crawler/processing/sampling.py`.
 2. Trong `steam_analysis/pipeline.py`, đọc `run` từ trên xuống. Hàm `analyze_games` gọi `run()` của từng class trong `insights/`. Module [reporting.py](steam_analysis/reporting.py) ghi CSV và tóm tắt kết quả.
-3. Mở [temporal_cv.py](steam_analysis/modeling/temporal_cv.py) để xem cách chia tập và so sánh sáu mô hình. Theo `StoreFeatures` sang `store_features.py` để giải thích đầu vào. Theo `fit_mlp` sang `neural_network.py` để giải thích vòng huấn luyện.
+3. Mở [temporal_cv.py](steam_analysis/modeling/temporal_cv.py) để xem cách chia tập và so sánh sáu mô hình. [models.py](steam_analysis/modeling/models.py) ghép `StoreFeatures` và từng bộ phân loại bằng `Pipeline(steps=...)` theo Bài 05, slide 37. Theo `StoreFeatures` sang `store_features.py` để giải thích đầu vào. Theo `fit_mlp` sang `neural_network.py` để giải thích vòng huấn luyện.
 4. Mở `dashboard/index.html` để trình bày kết quả. Trang `dashboard/studio.html` dùng các script trong `dashboard/studio/` để thử cấu hình game.
 
 ## Thu thập dữ liệu Steam

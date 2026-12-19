@@ -3,12 +3,14 @@
 import json
 from copy import deepcopy
 
+import numpy as np
 import pandas as pd
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 from scipy.optimize import minimize_scalar
 from scipy.special import softmax
+from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.metrics import f1_score, log_loss
 
 from ..data import TIERS
@@ -80,6 +82,29 @@ def fit_mlp(x_train, y_train, x_val, y_val, weights, epochs=None):
     if epochs is None:
         network.load_state_dict(best_weights)
     return network, pd.DataFrame(history)
+
+
+class TorchClassifier(ClassifierMixin, BaseEstimator):
+    """Đưa mạng PyTorch vào Pipeline với giao diện của sklearn."""
+
+    def __init__(self, weights, epochs=None):
+        self.weights = weights
+        self.epochs = epochs
+
+    def fit(self, X, y, eval_set=None):
+        x_val, y_val = eval_set if eval_set is not None else (None, None)
+        self.classes_ = np.unique(y)
+        self.network_, self.history_ = fit_mlp(
+            X, y, x_val, y_val, self.weights, epochs=self.epochs
+        )
+        return self
+
+    def decision_function(self, X):
+        with torch.no_grad():
+            return self.network_(torch.from_numpy(X)).numpy()
+
+    def predict(self, X):
+        return self.classes_[self.decision_function(X).argmax(axis=1)]
 
 
 def save_mlp_for_dashboard(model, features, val_logits, val_labels, test_logits, test_labels, path):

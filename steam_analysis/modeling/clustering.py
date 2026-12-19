@@ -19,7 +19,7 @@ def cluster_games(games, output, log_languages=False):
     scores = []
     best_score = -2
     for k in range(2, 7):
-        pipeline = Pipeline([
+        pipeline = Pipeline(steps=[
             ("scale", StandardScaler()),
             ("cluster", KMeans(n_clusters=k, random_state=42, n_init=10)),
         ])
