@@ -39,7 +39,7 @@ def macro_f1(labels, predictions):
     return f1_score(labels, predictions, labels=range(len(TIERS)), average="macro", zero_division=0)
 
 
-def fit_mlp(x_train, y_train, x_val, y_val, weights):
+def fit_mlp(x_train, y_train, x_val, y_val, weights, epochs=None):
     torch.manual_seed(SEED)
     torch.set_num_threads(2)
     network = PopularityMLP(x_train.shape[1])
@@ -47,10 +47,10 @@ def fit_mlp(x_train, y_train, x_val, y_val, weights):
     batches = DataLoader(batch_data, batch_size=256, shuffle=True)
     optimizer = torch.optim.Adam(network.parameters(), lr=0.001)
     loss_fn = nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32))
-    val = torch.from_numpy(x_val)
+    val = torch.from_numpy(x_val) if epochs is None else None
     best_f1, best_epoch, history = -1, 0, []
     best_weights = None
-    for epoch in range(1, 61):
+    for epoch in range(1, (epochs or 60) + 1):
         network.train()
         train_loss = 0
         for features, labels in batches:
@@ -60,6 +60,8 @@ def fit_mlp(x_train, y_train, x_val, y_val, weights):
             optimizer.step()
             train_loss += loss.item() * len(labels)
         network.eval()
+        if epochs is not None:
+            continue
         with torch.no_grad():
             predictions = network(val).argmax(dim=1).numpy()
         score = macro_f1(y_val, predictions)
@@ -75,7 +77,8 @@ def fit_mlp(x_train, y_train, x_val, y_val, weights):
             best_weights = deepcopy(network.state_dict())
         if epoch - best_epoch >= 8:
             break
-    network.load_state_dict(best_weights)
+    if epochs is None:
+        network.load_state_dict(best_weights)
     return network, pd.DataFrame(history)
 
 

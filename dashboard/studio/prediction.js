@@ -110,7 +110,11 @@ function renderReferenceContext(input, draft, comparables, firstYear, lastYear) 
   el("draft-year-note").textContent = year > years.at(-1)
     ? "Năm " + year + " nằm ngoài dữ liệu 2016–2025. Tỷ lệ là ước lượng tham khảo theo mô hình."
     : "";
-  el("draft-model-note").textContent = "Tỷ lệ MLP được hiệu chỉnh trên validation 2023. Nhãn phản ánh khoảng owners tại lần thu thập.";
+  const metrics = steamData.studio;
+  el("studio-caution").textContent = "Trên test, MLP nhận ra " +
+    (100 * metrics.recall_medium).toFixed(1).replace(".", ",") + "% game nhóm trung bình và " +
+    (100 * metrics.recall_high).toFixed(1).replace(".", ",") + "% game nhóm cao. Dùng kết quả để chọn phương án thử nghiệm.";
+  el("draft-model-note").textContent = "MLP học trên 2016–2023. Xác suất được hiệu chỉnh bằng dự đoán ngoài mẫu 2020–2023. Nhãn phản ánh khoảng owners tại lần thu thập.";
   const query = new URLSearchParams({start:firstYear, end:lastYear, genre:genreId, pricing:input.get("pricing")});
   el("draft-market-link").href = "index.html?" + query;
 }

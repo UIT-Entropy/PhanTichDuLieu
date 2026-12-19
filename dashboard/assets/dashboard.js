@@ -274,28 +274,26 @@ function showModels() {
     steamData.models.map(row => [row.model, score(row.validation_macro_f1), score(row.test_macro_f1),
       percent(row.test_accuracy), percent(row.recall_low), percent(row.recall_medium), percent(row.recall_high)])
   );
-  const bestValidation = steamData.models.reduce((best, row) =>
-    row.validation_macro_f1 > best.validation_macro_f1 ? row : best
-  );
-  const ranked = steamData.models.slice().sort((a, b) => b.test_macro_f1 - a.test_macro_f1);
-  const bestTest = ranked[0];
-  const studio = steamData.models.find(row => row.model === "MLP");
-  const testGames = games.filter(game => game.year >= 2024 && game.year <= 2025);
-  el("test-count").textContent = number(testGames.length);
-  el("winner-test").textContent = bestTest.model;
-  el("score-test").textContent = "F1-macro · " + score(bestTest.test_macro_f1);
-  el("winner-val").textContent = bestValidation.model;
-  el("score-val").textContent = "F1-macro · " + score(bestValidation.validation_macro_f1);
+  const ranked = steamData.cv;
+  const studio = steamData.studio;
+  const yearsCV = [2020, 2021, 2022, 2023];
+  el("winner-test").textContent = ranked[0].model;
+  el("score-test").textContent = score(ranked[0].mean_f1) + " · Độ lệch chuẩn " + score(ranked[0].sd);
+  el("winner-val").textContent = ranked[1].model;
+  el("score-val").textContent = score(ranked[1].mean_f1) + " · Độ lệch chuẩn " + score(ranked[1].sd);
   el("studio-test").textContent = score(studio.test_macro_f1) + " F1-macro";
   el("studio-recall").textContent = "Recall nhóm cao · " + percent(studio.recall_high);
-  el("model-limit").textContent = "Studio dùng MLP · Chọn theo validation trước khi chấm test.";
+  el("model-limit").textContent = studio.model + " học lại trên " + number(studio.train) +
+    " game (2016–2023) · Test trên " + number(studio.test) + " game";
+  table("cv-details", ["Mô hình", "F1 trung bình", "Độ lệch chuẩn", "F1 thấp nhất", "Recall cao TB"],
+    ranked.map(m => [m.model, score(m.mean_f1), score(m.sd), score(m.worst_f1), percent(m.recall_high)]));
   for (const model of ranked) {
     const row = text("div", "");
     row.className = "f1-row";
     row.append(text("strong", model.model));
     const pair = text("div", "");
     pair.className = "f1-pair";
-    for (const [label, field] of [["Validation","validation_macro_f1"],["Test","test_macro_f1"]]) {
+    for (const [label, field] of [["Trung bình","mean_f1"],["Thấp nhất","worst_f1"]]) {
       const bar = text("div", "");
       bar.style.width = (100 * model[field]) + "%";
       bar.append(text("span", score(model[field])));
@@ -305,13 +303,19 @@ function showModels() {
     row.append(pair);
     el("f1-chart").append(row);
   }
-  table("recall-grid", ["Mô hình","Thấp","TB","Cao"], ranked.map(model =>
-    [model.model,percent(model.recall_low),percent(model.recall_medium),percent(model.recall_high)]
+  const matrix = ranked.map(model => yearsCV.map(year =>
+    steamData.folds.find(f => f.model === model.model && f.year === year).macro_f1
+  ));
+  table("recall-grid", ["Mô hình", ...yearsCV], matrix.map((values, i) =>
+    [ranked[i].model, ...values.map(value => score(value))]
   ));
   const rows = el("recall-grid").querySelectorAll("tbody tr");
-  ranked.forEach((model,index) => {
-    ["recall_low","recall_medium","recall_high"].forEach((field,column) => {
-      rows[index].cells[column+1].style.backgroundColor = "rgba(83, 111, 224, " + model[field]*0.42 + ")";
+  yearsCV.forEach((year, column) => {
+    const best = Math.max(...matrix.map(row => row[column]));
+    matrix.forEach((row, i) => {
+      const cell = rows[i].cells[column + 1];
+      cell.style.backgroundColor = "rgba(83,111,224," + Math.max(0, (row[column] - 0.4) * 2.8) + ")";
+      if (row[column] === best) cell.style.fontWeight = "bold";
     });
   });
 }

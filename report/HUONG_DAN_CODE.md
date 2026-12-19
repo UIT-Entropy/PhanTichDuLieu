@@ -124,7 +124,17 @@ Code dùng hai class có trạng thái rõ ràng. `StoreFeatures` giữ thông t
 | MLP | Adam dùng `lr=0.001`. `CrossEntropyLoss(weight=...)` nhận logits và nhãn 0/1/2. Mỗi batch gọi `zero_grad` để xóa gradient cũ, `loss.backward` để tính gradient và `optimizer.step` để cập nhật. Tối đa 60 epoch, đợi 8 epoch khi điểm validation chưa tăng. `eval()` tắt dropout, `no_grad()` bỏ tính gradient khi chấm. `deepcopy(state_dict())` giữ lại checkpoint tốt nhất. |
 | Báo cáo so sánh | `accuracy_score` đo tỷ lệ đoán đúng toàn test. `recall_score(..., average=None)` trả recall riêng từng lớp. `argmax` chọn lớp có logit lớn nhất. Nhiệt độ dương đổi độ tập trung của tỷ lệ softmax và giữ thứ tự logits. |
 
-**Khi vấn đáp:** MLP được chọn vì macro-F1 validation cao nhất. Trên test, Logistic Regression đạt macro-F1 0,457, Random Forest đạt 0,437 và CatBoost có macro-F1 0,454 so với MLP 0,442 và baseline 0,303. Cứ trình bày cả hai kết quả theo đúng tập. MLP nhận ra 86 trong 213 game nhóm cao. Nhãn vẫn đo khoảng owners tại lần thu thập, trong khi game các năm có thời gian tích lũy khác nhau.
+### Chọn mô hình cho Studio qua thời gian
+
+Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ riêng từng năm 2020–2023. Ví dụ khi chấm 2022, `tune(train)` dùng 2016–2020 để học và 2021 để chọn số cây CatBoost, số epoch MLP và k của KNN. Sau đó `evaluate_fold(train, validation)` học lại cả bộ mã hóa và mô hình trên 2016–2021 rồi chấm 2022. Mỗi năm đóng góp một điểm bằng nhau.
+
+`refit_studio` dùng năm 2023 chọn số epoch, rồi truyền `epochs=26` cho `fit_mlp` để học đủ 26 lượt trên 2016–2023. Khi đó không dừng sớm theo test. Hàm xuất mô hình dùng các logits (điểm trước softmax) ngoài mẫu từ bốn lượt để tìm nhiệt độ. Hệ số này thay đổi độ tự tin nhưng giữ nguyên lớp có điểm cao nhất. Studio đọc `studio_model.json` qua `dashboard/data.js`. Trình duyệt hiện chỉ hỗ trợ MLP nên nếu mô hình khác đứng đầu, pipeline dừng trước khi xuất.
+
+**Khi vấn đáp** giải thích MLP có F1 trung bình cao nhất (0,513) và điểm năm kém nhất cao nhất (0,492). CatBoost bám sát và nhận ra nhiều game nhóm cao hơn tính trung bình. Chỉ có bốn lượt nên chưa thể khẳng định khác biệt có ý nghĩa thống kê.
+
+**Sau khi học lại** F1-macro test đạt 0,455. Recall thấp, trung bình và cao lần lượt là 91,7%, 11,9% và 37,1%. Mô hình bỏ sót nhiều game trung bình và cao.
+
+**Thí nghiệm ban đầu** chọn MLP theo validation 2023. Trên test, Logistic Regression đạt macro-F1 0,457, Random Forest đạt 0,437 và CatBoost có macro-F1 0,454 so với MLP 0,442 và baseline 0,303. Cứ trình bày cả hai kết quả theo đúng tập. MLP nhận ra 86 trong 213 game nhóm cao. Nhãn vẫn đo khoảng owners tại lần thu thập, trong khi game các năm có thời gian tích lũy khác nhau.
 
 ## 5. Lưu kết quả, biểu đồ và dữ liệu cho browser
 

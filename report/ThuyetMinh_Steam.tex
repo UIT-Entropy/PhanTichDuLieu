@@ -54,7 +54,7 @@
 \section*{Tóm tắt}
 Đồ án khảo sát mức độ phổ biến của game trên Steam từ 20.415 game phát hành giai đoạn 2016--2025. Số người sở hữu ước lượng từ SteamSpy được dùng để chia game thành ba nhóm độ phổ biến. Phần phân tích so sánh giá và tính năng giữa các nhóm, khảo sát mức cạnh tranh theo thể loại và tìm game được đánh giá tốt dù còn ít người sở hữu. Phần dự đoán so sánh Logistic Regression, Random Forest, KNN, CatBoost và MLP với một mô hình cơ sở trên cùng tập kiểm tra tách theo năm phát hành.
 
-Game trả phí thuộc nhóm owners cao có giá niêm yết trung vị 14,99 USD, so với 4,99 USD ở nhóm thấp. Phân tích xác định 2.573 ứng viên hidden gems ở ngưỡng 20 review. MLP dẫn đầu validation với macro-F1 0,529. Trên test, Logistic Regression đạt 0,457, CatBoost 0,454 và baseline 0,303. Dashboard hỗ trợ khám phá dữ liệu theo năm, thể loại và giá bán.
+Game trả phí thuộc nhóm owners cao có giá niêm yết trung vị 14,99 USD, so với 4,99 USD ở nhóm thấp. Phân tích xác định 2.573 ứng viên hidden gems ở ngưỡng 20 review. Studio chọn MLP với macro-F1 trung bình 0,513 qua bốn năm kiểm định. Sau khi học lại, MLP đạt 0,455 trên tập test. Dashboard hỗ trợ khám phá dữ liệu theo năm, thể loại và giá bán.
 
 \vspace{5mm}
 \tableofcontents
@@ -312,7 +312,7 @@ MLP & \textbf{0,529} & 0,442 & 64,0\% & 69,0\% & 38,6\% & 40,4\%\\
 \end{tabularx}
 \end{reporttable}
 
-MLP được chọn theo macro-F1 validation. Trên test, Logistic Regression có macro-F1 cao nhất (0,457), sát CatBoost (0,454). Random Forest nhận diện được 53,1\% game nhóm cao nhưng chỉ 7,5\% game nhóm trung bình. Baseline đúng 83,3\% vì luôn đoán nhóm thấp. Recall của hai lớp còn lại bằng 0, cho thấy accuracy chung phản ánh mạnh tỷ trọng lớp thấp.
+Trong thí nghiệm ban đầu, MLP được chọn theo macro-F1 validation. Trên test, Logistic Regression có macro-F1 cao nhất (0,457), sát CatBoost (0,454). Random Forest nhận diện được 53,1\% game nhóm cao nhưng chỉ 7,5\% game nhóm trung bình. Baseline đúng 83,3\% vì luôn đoán nhóm thấp. Recall của hai lớp còn lại bằng 0, cho thấy accuracy chung phản ánh mạnh tỷ trọng lớp thấp.
 
 \newpage
 \subsection{Đọc ma trận nhầm lẫn}
@@ -323,6 +323,31 @@ Trong 213 game có owners cao, MLP nhận diện đúng 86 game, dự đoán 67 
 \resultfigure{mlp_validation.png}{Macro-F1 của MLP theo epoch trên validation. Phiên bản được chọn đạt 0,529 ở epoch 26.}{57mm}
 
 Các nhãn owners phản ánh thời điểm thu thập. Với cách chia theo năm phát hành, test đo khả năng áp dụng cho nhóm phát hành mới hơn trong mẫu. Các game có thời gian tích lũy owners khác nhau. Để dự báo owners sau đúng 90 ngày kể từ ngày phát hành, cần thu thập lại nhãn tại mốc thời gian tương ứng.
+
+\newpage
+\subsection{Chọn mô hình cho Studio theo thời gian}
+
+Nếu đổi năm kiểm định, mô hình nào vẫn phân biệt tốt cả ba nhóm owners? Lượt đầu học trên 2016--2019 và chấm năm 2020. Mỗi lượt tiếp theo thêm một năm vào tập học, đến lượt cuối chấm năm 2023. Năm cuối trong mỗi tập học dùng để chọn số cây, số epoch và số láng giềng trước khi học lại trên cả tập đó. Vì vậy điểm MLP năm 2023 khác thí nghiệm dùng chính năm 2023 để dừng sớm.
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}
+\toprule
+Mô hình & 2020 & 2021 & 2022 & 2023 & TB & ĐLC\\
+\midrule
+MLP & 0,531 & 0,492 & 0,522 & 0,506 & 0,513 & 0,017\\
+CatBoost & 0,538 & 0,506 & 0,500 & 0,488 & 0,508 & 0,021\\
+Logistic Regression & 0,510 & 0,475 & 0,492 & 0,500 & 0,494 & 0,015\\
+Random Forest & 0,511 & 0,494 & 0,485 & 0,480 & 0,493 & 0,014\\
+KNN & 0,446 & 0,442 & 0,440 & 0,460 & 0,447 & 0,009\\
+Baseline & 0,274 & 0,269 & 0,277 & 0,289 & 0,277 & 0,008\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+Mỗi cột năm là macro-F1. TB và ĐLC là trung bình và độ lệch chuẩn mẫu qua bốn năm. Mỗi năm có trọng số bằng nhau.
+
+\textbf{Quyết định.} MLP đạt trung bình cao nhất và có mức thấp nhất qua bốn năm là 0,492, nhỉnh hơn CatBoost (0,488). Hai mô hình mỗi bên dẫn đầu hai năm. Chênh lệch trung bình 0,0047 chưa đủ để kết luận MLP vượt trội. Nếu ưu tiên tìm game nhóm cao, recall trung bình của Random Forest đạt 51,9\%, CatBoost 49,3\% và MLP 46,4\%.
+
+\textbf{Triển khai.} Chọn 26 epoch trên validation 2023, học lại MLP trên 15.561 game giai đoạn 2016--2023. Nhiệt độ softmax được ước lượng từ dự đoán ngoài mẫu của bốn lượt. Log loss trên test trước và sau hiệu chỉnh lần lượt là 0,582 và 0,573. Trên 4.854 game phát hành năm 2024--2025, macro-F1 đạt 0,455, nhận diện đúng 79/213 game nhóm cao. Tập test đã xuất hiện trong thí nghiệm ban đầu nên kết quả này là đánh giá hồi cứu. Các tỷ lệ dùng để ưu tiên thử nghiệm, chưa thể coi là xác suất thành công sau một khoảng thời gian cố định.
 
 \newpage
 \subsection{K-Means và các phân khúc game}
@@ -367,7 +392,7 @@ Xem bảng ML/DL & Hai mô hình cải thiện macro-F1 bao nhiêu so với base
 \subsection{Kết luận và hướng kiểm tra tiếp}
 Trong mẫu, game trả phí nhóm owners cao có giá niêm yết trung vị 14,99 USD, so với 4,99 USD ở nhóm thấp. Co-op có liên hệ với nhóm cao sau khi xét năm, giá và thể loại. Massively Multiplayer nổi bật về tỷ lệ trong mẫu 2022--2025, với 21/155 game ở nhóm cao. Danh sách hidden gems giúp chọn game để đọc review, song hai ngưỡng 20 và 50 review chỉ cho 5/10 tựa trùng nhau ở đầu danh sách.
 
-CatBoost và MLP vượt baseline về macro-F1 trên test. MLP nhận diện đúng 86/213 game nhóm cao. Với dữ liệu quan sát hiện tại, studio có thể dùng kết quả để chọn nhóm đối chiếu và đặt giả thuyết cho khảo sát tiếp. Muốn đánh giá tác động của tính năng hoặc giá, cần thiết kế phép thử riêng. Trang \code{dashboard/studio.html} là demo bổ sung để minh họa cách mô hình phản hồi khi đổi đầu vào.
+CatBoost và MLP vượt baseline về macro-F1 trên test. MLP trong Studio nhận diện đúng 79/213 game nhóm cao sau khi học lại. Với dữ liệu quan sát hiện tại, studio có thể dùng kết quả để chọn nhóm đối chiếu và đặt giả thuyết cho khảo sát tiếp. Muốn đánh giá tác động của tính năng hoặc giá, cần thiết kế phép thử riêng. Trang \code{dashboard/studio.html} là demo bổ sung để minh họa cách mô hình phản hồi khi đổi đầu vào.
 
 
 \clearpage

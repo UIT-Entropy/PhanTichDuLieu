@@ -33,6 +33,7 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 - `statistical_tests.csv`, `price_posthoc.csv` và `adjusted_odds.csv` phục vụ Insight 1. Hồi quy logistic điều chỉnh theo năm, giá, miễn phí, Multiplayer và các cờ thể loại. Các dòng `genre_i` theo thứ tự `CONTENT_GENRES` trong `data.py`.
 - `market_by_genre.csv` và `market_by_genre_year.csv` cho thấy độ phủ thể loại trong mẫu 2022–2025. Biểu đồ chính giới hạn ở thể loại có ít nhất 100 game.
 - `hidden_gems.csv` so Wilson với trung vị của ít nhất 30 game khác cùng thể loại và năm. Với game có nhiều thể loại đủ dữ liệu, dùng trung vị các mốc.
+- Studio dùng kết quả kiểm định theo thời gian trong cv_folds.csv và cv_summary.csv. Sau khi học lại, MLP đạt F1-macro 0,455 trên test và nhận ra 79/213 game nhóm cao (studio_metrics.csv).
 - `model_metrics.csv` so baseline, Logistic Regression, Random Forest, KNN, CatBoost và MLP. Bốn mô hình học từ metadata Store và dùng trọng số lớp từ train. Train gồm 2016–2022, validation là 2023, test là 2024–2025. `test_predictions.csv` có các dự đoán để demo.
 
 ## Tài liệu phương pháp
@@ -58,7 +59,7 @@ python -m steam_analysis.dashboard
 
 ### Demo bổ sung: đánh giá ý tưởng game
 
-Mở [studio.html](../dashboard/studio.html). Điền cấu hình A, chọn bật/tắt Co-op hoặc đổi giá cho B, rồi bấm **So sánh phương án A và B**. MLP ước lượng cả ba nhóm owners cho từng cấu hình. Bảng ghi chênh lệch B − A theo điểm phần trăm. Chênh lệch nhóm cao từ 3 điểm trở lên được dùng để ưu tiên thứ tự thử nghiệm. Nhiệt độ softmax được chọn bằng log loss trên validation 2023 và giữ nguyên khi chạy test. Trên test, log loss từ 0,7803 xuống 0,7782 sau hiệu chỉnh. Năm dự kiến sau 2025 nằm ngoài dữ liệu lịch sử.
+Mở [studio.html](../dashboard/studio.html). Điền cấu hình A, chọn bật/tắt Co-op hoặc đổi giá cho B, rồi bấm **So sánh phương án A và B**. MLP ước lượng cả ba nhóm owners cho từng cấu hình. Bảng ghi chênh lệch B − A theo điểm phần trăm. Chênh lệch nhóm cao từ 3 điểm trở lên được dùng để ưu tiên thứ tự thử nghiệm. Nhiệt độ softmax được chọn theo log loss trên dự đoán ngoài mẫu 2020–2023. Log loss trên test trước và sau hiệu chỉnh lần lượt là 0,582 và 0,573. Năm dự kiến sau 2025 nằm ngoài dữ liệu lịch sử.
 
 Các game tham khảo có cùng thể loại chính, loại giá và giai đoạn. Trong từng nhóm owners, danh sách ưu tiên game gần về log giá, Co-op, Multiplayer và năm. Mỗi game đi kèm khoảng owners gốc và link Steam để đọc review. Nút mở dashboard đưa theo bộ lọc của nhóm tham khảo.
 

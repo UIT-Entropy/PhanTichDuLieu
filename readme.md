@@ -40,3 +40,7 @@ Chạy `python -m crawler.main --help` để xem các bước thu thập từ St
 [Tổng quan EDA](dashboard/index.html) → [Ba insight](dashboard/insights.html) → [Đánh giá ML/DL](dashboard/models.html). Mỗi trang mở độc lập bằng trình duyệt. Các bộ lọc năm, giá và thể loại đi theo liên kết điều hướng. Điểm mô hình được tính trên tập validation và test cố định.
 
 Mỗi trang tập trung vào một câu hỏi theo [hướng dẫn thiết kế của Tableau](https://help.tableau.com/current/pro/desktop/en-us/dashboards_best_practices.htm). Biểu đồ phân bố owners dùng ba thanh ngang có cùng gốc và cùng thang 0–100% để so sánh trực tiếp, kèm cỡ mẫu. Cách mã hóa này dựa trên [nghiên cứu nhận thức biểu đồ của Heer và Bostock](https://idl.uw.edu/papers/crowdsourcing-graphical-perception) và [hướng dẫn biểu đồ của Microsoft](https://learn.microsoft.com/en-us/power-bi/create-reports/service-dashboards-design-tips).
+
+### Chọn mô hình cho Studio
+
+[So sánh theo năm](dashboard/models.html) dùng F1-macro trung bình bốn lượt 2020–2023. MLP đạt 0,513 và CatBoost đạt 0,508. Pipeline học lại MLP trên 15.561 game đến hết 2023, rồi xuất trọng số cho [Studio](dashboard/studio.html). Chi tiết cách chọn tham số nằm trong [hướng dẫn code](report/HUONG_DAN_CODE.md).
