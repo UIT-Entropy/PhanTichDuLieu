@@ -1,38 +1,5 @@
-<!DOCTYPE html>
-
-<html lang="vi">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Thể loại · Steam Analytics</title>
-<link href="assets/style.css" rel="stylesheet"/>
-<link href="assets/analysis.css" rel="stylesheet"/>
-<script defer="" onerror="window.addEventListener('DOMContentLoaded', () =&gt; document.getElementById('data-error').hidden = false)" src="data.js"></script>
-<script defer="" src="assets/shared.js"></script>
-<script defer="" src="assets/dashboard.js"></script>
-</head>
-<body>
-<header class="appbar"><div class="app-inner">
-<a class="brand-mark" href="index.html">Steam / Phân tích</a>
-<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="price-coop.html">Giá &amp; Co-op</a><a aria-current="page" href="genres.html">Thể loại</a><a href="hidden-gems.html">Hidden gems</a><a href="models.html">ML / DL</a></nav>
-<a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
-</div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Thể loại nào có tỷ lệ owners cao nhất?</h1><p>Steam Store · SteamSpy · Steam User Reviews</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
-<form class="filters panel" id="filters">
-<label>Từ năm<select id="start"></select></label>
-<label>Đến năm<select id="end"></select></label>
-<label>Thể loại<select id="genre"><option value="">Tất cả</option></select></label>
-<label>Giá bán<select id="pricing">
-<option value="">Tất cả</option><option value="paid">Trả phí</option><option value="free">Miễn phí</option>
-</select></label>
-<button type="reset">Đặt lại</button>
-</form>
-<p class="sample-scope" id="sample-scope"></p>
-</div><section class="panel" id="findings-genre">
-<small class="section-id">Insight 2</small><h2>Owners cao theo thể loại</h2>
-<p class="note">Giao giữa bộ lọc năm và 2022–2025. Chỉ hiển thị thể loại có ít nhất 100 game. Một game có thể thuộc nhiều thể loại.</p>
-<p id="genre-lead"></p><ol class="rank-chart" id="market-chart"></ol>
-<details><summary>Xem số game của từng thể loại</summary><div id="market"></div></details>
-</section></main>
-</body>
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><title>Ba insight</title>
+<a href="insights.html#findings-genre">Mở dashboard insight</a>
+<script>location.replace("insights.html" + location.search + "#findings-genre");</script>
 </html>

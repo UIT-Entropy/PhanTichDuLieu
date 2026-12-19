@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Ba insight · Steam Analytics</title>
+<link href="assets/style.css" rel="stylesheet"/>
+<link href="assets/analysis.css" rel="stylesheet"/>
+<script defer="" onerror="window.addEventListener('DOMContentLoaded', () =&gt; document.getElementById('data-error').hidden = false)" src="data.js"></script>
+<script defer="" src="assets/shared.js"></script>
+<script defer="" src="assets/dashboard.js"></script>
+</head>
+<body>
+<header class="appbar"><div class="app-inner">
+<a class="brand-mark" href="index.html">Steam / Phân tích</a>
+<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html" aria-current="page">Ba insight</a><a href="models.html">ML / DL</a></nav>
+<a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
+</div></header>
+<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Ba insight về độ phổ biến</h1><p>Đặc điểm của game phổ biến, cơ hội theo thể loại và game đáng tìm hiểu.</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
+<form class="filters panel" id="filters">
+<label>Từ năm<select id="start"></select></label>
+<label>Đến năm<select id="end"></select></label>
+<label>Thể loại<select id="genre"><option value="">Tất cả</option></select></label>
+<label>Giá bán<select id="pricing">
+<option value="">Tất cả</option><option value="paid">Trả phí</option><option value="free">Miễn phí</option>
+</select></label>
+<button type="reset">Đặt lại</button>
+</form>
+<p class="sample-scope" id="sample-scope"></p>
+</div><nav class="insight-totals" aria-label="Kết quả trong bộ lọc">
+<a href="#findings-price"><small>Co-op · chênh lệch tỷ lệ owners cao</small><strong id="coop-gap"></strong><span id="coop-base"></span></a>
+<a href="#findings-genre"><small>Thể loại dẫn đầu · từ 2022</small><strong id="genre-rate"></strong><span id="genre-base"></span></a>
+<a href="#findings-gems"><small>Hidden gems · hai ngưỡng review</small><strong id="gem-range"></strong><span>Từ ngưỡng 20 lên 50 review</span></a>
+</nav><div class="insight-workspace"><section class="panel" id="findings-price">
+<small class="section-id">Insight 1</small><h2>Giá và tính năng Co-op</h2>
+<p id="price-reading"></p><div class="overview">
+<div><h3>Giá niêm yết trung vị · game trả phí</h3><div id="prices"></div></div>
+<div><h3>Tỷ lệ owners cao theo Co-op</h3><div id="coop"></div></div>
+</div>
+<p class="note">Studio có thể lấy các mức giá này làm mốc chọn game đối chiếu. Mối liên hệ quan sát được chưa cho biết tăng giá hay thêm Co-op sẽ làm tăng owners.</p><details><summary>Kiểm định trên toàn mẫu · Welch ANOVA và odds ratio</summary><p class="note" id="anova"></p></details>
+</section><section class="panel" id="findings-genre">
+<small class="section-id">Insight 2</small><h2>Owners cao theo thể loại</h2>
+<p class="note">Giao giữa bộ lọc năm và 2022–2025. Chỉ hiển thị thể loại có ít nhất 100 game. Một game có thể thuộc nhiều thể loại.</p>
+<p id="genre-lead"></p><p class="note" id="genre-reference"></p><ol class="rank-chart" id="market-chart"></ol>
+<details><summary>Xem số game của từng thể loại</summary><div id="market"></div></details>
+</section><section class="panel" id="findings-gems"><small class="section-id">Insight 3</small>
+<div class="section-heading">
+<h2>Hidden gems <small id="gem-count"></small></h2>
+<label>Review tối thiểu <select id="min-reviews"><option>20</option><option>50</option></select></label>
+</div>
+<p class="note">Top 10 game owners thấp có điểm Wilson vượt trung vị nhóm cùng thể loại và năm (ít nhất 30 game đối chiếu). Bộ lọc chọn game từ danh sách đã tính, với mốc cùng thể loại và năm giữ nguyên.</p>
+<p id="gem-example"></p><div id="gems"></div>
+</section></div></main></body></html>

@@ -1,40 +1,5 @@
-<!DOCTYPE html>
-
-<html lang="vi">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Hidden gems · Steam Analytics</title>
-<link href="assets/style.css" rel="stylesheet"/>
-<link href="assets/analysis.css" rel="stylesheet"/>
-<script defer="" onerror="window.addEventListener('DOMContentLoaded', () =&gt; document.getElementById('data-error').hidden = false)" src="data.js"></script>
-<script defer="" src="assets/shared.js"></script>
-<script defer="" src="assets/dashboard.js"></script>
-</head>
-<body>
-<header class="appbar"><div class="app-inner">
-<a class="brand-mark" href="index.html">Steam / Phân tích</a>
-<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="price-coop.html">Giá &amp; Co-op</a><a href="genres.html">Thể loại</a><a aria-current="page" href="hidden-gems.html">Hidden gems</a><a href="models.html">ML / DL</a></nav>
-<a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
-</div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Game ít owners nào được đánh giá cao?</h1><p>Steam Store · SteamSpy · Steam User Reviews</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
-<form class="filters panel" id="filters">
-<label>Từ năm<select id="start"></select></label>
-<label>Đến năm<select id="end"></select></label>
-<label>Thể loại<select id="genre"><option value="">Tất cả</option></select></label>
-<label>Giá bán<select id="pricing">
-<option value="">Tất cả</option><option value="paid">Trả phí</option><option value="free">Miễn phí</option>
-</select></label>
-<button type="reset">Đặt lại</button>
-</form>
-<p class="sample-scope" id="sample-scope"></p>
-</div><section class="panel" id="findings-gems"><small class="section-id">Insight 3</small>
-<div class="section-heading">
-<h2>Hidden gems <small id="gem-count"></small></h2>
-<label>Review tối thiểu <select id="min-reviews"><option>20</option><option>50</option></select></label>
-</div>
-<p class="note">Top 10 game owners thấp có điểm Wilson vượt trung vị nhóm cùng thể loại và năm (ít nhất 30 game đối chiếu). Bộ lọc chọn game từ danh sách đã tính, với mốc cùng thể loại và năm giữ nguyên.</p>
-<div id="gems"></div>
-</section></main>
-</body>
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><title>Ba insight</title>
+<a href="insights.html#findings-gems">Mở dashboard insight</a>
+<script>location.replace("insights.html" + location.search + "#findings-gems");</script>
 </html>
