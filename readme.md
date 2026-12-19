@@ -19,14 +19,17 @@ Xem [tài liệu giải thích code và luồng thuyết trình](report/HUONG_DA
 - `crawler/collection/` gọi API, lập danh sách game và bổ sung playtime.
 - `crawler/processing/` chọn mẫu, kiểm tra phạm vi game, xử lý giá trị thiếu và xuất bảng.
 - `crawler/runtime/` đọc ghi cache và theo dõi tiến độ.
+- [price_coop.py](steam_analysis/insights/price_coop.py) kiểm định giá và Co-op theo nhóm owners.
+- [genre_market.py](steam_analysis/insights/genre_market.py) so sánh thể loại theo năm.
+- [hidden_gems.py](steam_analysis/insights/hidden_gems.py) tìm game ít owners được đánh giá cao.
 - `steam_analysis/modeling/` chứa bộ mã hóa dữ liệu, mô hình phân loại và mạng MLP.
 - `dashboard/assets/` chứa CSS và JavaScript của dashboard. Mã riêng của demo dự đoán nằm trong `dashboard/studio/`.
 
 ## Đọc code để trình bày
 
 1. Mở `crawler/collection/research_pipeline.py` để xem cách lập danh sách game. Hàm `sample_and_export` gọi các bước chọn mẫu và xuất dữ liệu trong `crawler/processing/sampling.py`.
-2. Trong `steam_analysis/pipeline.py`, đọc `run` từ trên xuống. Hàm `analyze_games` gọi ba phân tích trong `insights.py`. Hàm `save_analysis_tables` ghi các bảng dùng trong báo cáo.
-3. Mở `steam_analysis/modeling/models.py` để xem cách chia tập và so sánh sáu mô hình. Theo `StoreFeatures` sang `store_features.py` để giải thích đầu vào. Theo `fit_mlp` sang `neural_network.py` để giải thích vòng huấn luyện.
+2. Trong `steam_analysis/pipeline.py`, đọc `run` từ trên xuống. Hàm `analyze_games` gọi `run()` của từng class trong `insights/`. Module [reporting.py](steam_analysis/reporting.py) ghi CSV và tóm tắt kết quả.
+3. Mở [temporal_cv.py](steam_analysis/modeling/temporal_cv.py) để xem cách chia tập và so sánh sáu mô hình. Theo `StoreFeatures` sang `store_features.py` để giải thích đầu vào. Theo `fit_mlp` sang `neural_network.py` để giải thích vòng huấn luyện.
 4. Mở `dashboard/index.html` để trình bày kết quả. Trang `dashboard/studio.html` dùng các script trong `dashboard/studio/` để thử cấu hình game.
 
 ## Thu thập dữ liệu Steam

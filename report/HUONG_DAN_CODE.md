@@ -7,9 +7,9 @@
 ```text
 data/processed/Data.csv
   → data.py: đọc, kiểm tra và tạo các cột phân tích
-  → insights.py: tính bảng và kiểm định cho ba insight
-  → models.py: huấn luyện và chấm các mô hình trên cùng cách chia
-  → pipeline.py + plots.py: lưu bảng, hình và mô hình đã huấn luyện
+  → insights/ → mỗi class xử lý một câu hỏi nghiên cứu
+  → modeling/ → phân cụm, so sánh mô hình theo năm và học lại MLP
+  → reporting.py + plots.py → lưu bảng, tóm tắt và hình
   → dashboard.py: đóng gói dữ liệu cho trình duyệt
   → dashboard/index.html: xem kết quả bằng bộ lọc
 ```
@@ -67,15 +67,37 @@ Các cột cần nhớ:
 
 ## 3. Ba nhóm phân tích
 
-### [insights.py](../steam_analysis/insights.py)
+### Ba class trong [insights/](../steam_analysis/insights/)
+
+| File | Class và dữ liệu giữ lại |
+|---|---|
+| [price_coop.py](../steam_analysis/insights/price_coop.py) | `PriceCoopInsight(games)` giữ bảng gốc để từng phép kiểm định lấy đúng mẫu. Chỉ phép so sánh giá giới hạn ở game trả phí. |
+| [genre_market.py](../steam_analysis/insights/genre_market.py) | `GenreMarketInsight(games, start_year, end_year)` giữ game trong khoảng năm đã chọn, mặc định 2022–2025. `summarize(labels, columns)` là phương thức tĩnh vì chỉ cần bảng nhãn và cột nhóm. |
+| [hidden_gems.py](../steam_analysis/insights/hidden_gems.py) | `HiddenGemsInsight(games, min_peers=30)` giữ các game có Wilson hợp lệ và số game đối chiếu tối thiểu. `run()` gọi `find()` ở ngưỡng 20 và 50 review. |
+
+**Ví dụ chạy riêng insight 3** từ thư mục gốc dự án
+
+```python
+from steam_analysis.data import DEFAULT_DATA, load_games
+from steam_analysis.insights import HiddenGemsInsight
+
+games = load_games(DEFAULT_DATA)
+analysis = HiddenGemsInsight(games, min_peers=30)
+print(analysis.find(min_reviews=50).head())
+```
+
+**Giải thích khi vấn đáp.** Class mô tả cách phân tích. Biến `analysis` là một đối tượng cụ thể. Khi tạo đối tượng, `__init__` lưu dữ liệu và tham số. `self` chỉ đối tượng đang gọi phương thức. Ví dụ `analysis.find(50)` dùng lại `self.min_peers` đã đặt là 30.
+
+Mỗi class đóng gói dữ liệu và cách xử lý của một insight. Trong `analyze_games`, vòng lặp gọi cùng phương thức `insight.run()` nhưng mỗi đối tượng thực hiện phép phân tích riêng. Đây là đa hình trong Python. Ba class cùng trả từ điển có khóa là tên bảng và giá trị là DataFrame. Khi thêm insight, cần đặt tên bảng riêng để `tables.update()` không ghi đè kết quả trước.
+
 
 | Hàm | Tham số, thao tác và đầu ra |
 |---|---|
-| `analyze_paid_prices(games)` | Nhận DataFrame đã xử lý. Lọc game trả phí, `groupby("tier")` rồi `agg` để lấy số game, trung vị, Q1 và Q3 bằng USD. `stats.f_oneway(*samples, equal_var=False)` chạy Welch ANOVA trên log giá. `samples` là ba mảng Low, Medium, High. Nếu p < 0,05, `stats.tukey_hsd(*samples, equal_var=False)` chạy Games–Howell. Trả bảng giá, từ điển kết quả Welch và bảng hậu kiểm từng cặp. |
-| `analyze_coop(games)` | `pd.crosstab(has_coop, tier)` đếm bảng 2 × 3. `reindex` cố định thứ tự hiển thị. `stats.chi2_contingency(coop)` trả thống kê, p-value và tần số kỳ vọng. Cramér’s V với bảng này là căn bậc hai của chi-square chia cho N. Trả bảng đếm và từ điển kiểm định. |
-| `adjusted_odds(games)` | Bỏ các dòng chưa xác định Co-op/Multiplayer. Tạo cờ 0/1 cho các thể loại có biến thiên. `smf.glm(formula, data=model_data, family=Binomial())` hồi quy logistic với biến đích thuộc nhóm cao. `C(release_year)` coi năm là danh mục. `fit(cov_type="HC3")` tính sai số chuẩn điều chỉnh theo cách HC3. Lấy `np.exp` của hệ số và hai cận từ `conf_int()` để trả odds ratio và khoảng tin cậy. |
-| `market_opportunities(games)` | Lọc năm 2022–2025. `explode("content_genres")` đưa mỗi nhãn thể loại lên một dòng để tổng hợp. `groupby` tính số AppID riêng, số thuộc nhóm cao, giá trung vị game trả phí và review trung vị. Trả bảng theo thể loại và bảng thể loại × năm. |
-| `hidden_gems(games, min_reviews=20, min_peers=30)` | Chỉ xét game có Wilson hợp lệ và đủ review. Tạo nhóm cùng thể loại và năm, cần ít nhất 30 game **khác**. `np.delete(scores, index)` bỏ chính game đang xét khỏi mốc. Lấy trung vị mốc nếu game thuộc nhiều nhóm, rồi `merge` vào thông tin game bằng `appid`. Giữ ứng viên owners thấp có Wilson cao hơn mốc. Sắp theo chênh lệch giảm dần, sau đó theo tổng review giảm dần và AppID tăng dần. |
+| `PriceCoopInsight.analyze_paid_prices()` | Nhận DataFrame đã xử lý. Lọc game trả phí, `groupby("tier")` rồi `agg` để lấy số game, trung vị, Q1 và Q3 bằng USD. `stats.f_oneway(*samples, equal_var=False)` chạy Welch ANOVA trên log giá. `samples` là ba mảng Low, Medium, High. Nếu p < 0,05, `stats.tukey_hsd(*samples, equal_var=False)` chạy Games–Howell. Trả bảng giá, từ điển kết quả Welch và bảng hậu kiểm từng cặp. |
+| `PriceCoopInsight.analyze_coop()` | `pd.crosstab(has_coop, tier)` đếm bảng 2 × 3. `reindex` cố định thứ tự hiển thị. `stats.chi2_contingency(coop)` trả thống kê, p-value và tần số kỳ vọng. Cramér’s V với bảng này là căn bậc hai của chi-square chia cho N. Trả bảng đếm và từ điển kiểm định. |
+| `PriceCoopInsight.adjusted_odds()` | Bỏ các dòng chưa xác định Co-op/Multiplayer. Tạo cờ 0/1 cho các thể loại có biến thiên. `smf.glm(formula, data=model_data, family=Binomial())` hồi quy logistic với biến đích thuộc nhóm cao. `C(release_year)` coi năm là danh mục. `fit(cov_type="HC3")` tính sai số chuẩn điều chỉnh theo cách HC3. Lấy `np.exp` của hệ số và hai cận từ `conf_int()` để trả odds ratio và khoảng tin cậy. |
+| `GenreMarketInsight.run()` | Lọc năm 2022–2025. `explode("content_genres")` đưa mỗi nhãn thể loại lên một dòng để tổng hợp. `groupby` tính số AppID riêng, số thuộc nhóm cao, giá trung vị game trả phí và review trung vị. Trả bảng theo thể loại và bảng thể loại × năm. |
+| `HiddenGemsInsight.find(min_reviews)` | Chỉ xét game có Wilson hợp lệ và đủ review. Tạo nhóm cùng thể loại và năm, cần ít nhất 30 game **khác**. `np.delete(scores, index)` bỏ chính game đang xét khỏi mốc. Lấy trung vị mốc nếu game thuộc nhiều nhóm, rồi `merge` vào thông tin game bằng `appid`. Giữ ứng viên owners thấp có Wilson cao hơn mốc. Sắp theo chênh lệch giảm dần, sau đó theo tổng review giảm dần và AppID tăng dần. |
 
 ### Khi thầy hỏi vì sao dùng phép đó
 
@@ -91,10 +113,10 @@ Các cột cần nhớ:
 Đọc theo thứ tự sau để theo dõi một dòng dữ liệu.
 
 1. [store_features.py](../steam_analysis/modeling/store_features.py) chuẩn hóa số và mã hóa danh sách nhãn.
-2. [models.py](../steam_analysis/modeling/models.py) chia tập theo năm, tạo Pipeline cho baseline và CatBoost, rồi so điểm các mô hình.
+2. [models.py](../steam_analysis/modeling/models.py) tạo năm Pipeline sklearn. [temporal_cv.py](../steam_analysis/modeling/temporal_cv.py) chia tập theo năm và so sánh cả sáu mô hình.
 3. [neural_network.py](../steam_analysis/modeling/neural_network.py) chứa mạng PyTorch, vòng lặp huấn luyện và phần xuất trọng số. Trong trình duyệt, `encodeGame` tạo lại vector đầu vào theo đúng thứ tự cột đã lưu.
 
-Code dùng hai class có trạng thái rõ ràng. `StoreFeatures` giữ thông tin đã học để biến đổi các tập sau nhất quán. `PopularityMLP` giữ các lớp và trọng số học được. Các bước thống kê dùng hàm vì nhận dữ liệu rồi trả kết quả.
+Phần mô hình có hai class chính. `StoreFeatures` giữ thông tin đã học để biến đổi các tập sau nhất quán. `PopularityMLP` giữ các lớp và trọng số học được.
 
 | Class hoặc hàm | Tham số và vì sao dùng |
 |---|---|
@@ -139,7 +161,9 @@ Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ ri�
 | Hàm | Việc làm và tham số |
 |---|---|
 | `run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT)` | `data_path` là CSV, `output` là thư mục kết quả. Đọc và xử lý, vẽ EDA, gọi từng phân tích, lưu bảng CSV, huấn luyện mô hình rồi vẽ kết quả. Sau khi hoàn tất, ghi `run_info.json` với SHA-256 của CSV để nhận diện lần chạy. |
-| `write_summary(games, tables, output)` | Ghi kết quả ba insight và điểm Studio vào summary.md. |
+| `analyze_games(games)` | Ghép bảng phân bố theo năm với chín bảng từ ba insight. |
+| [reporting.py](../steam_analysis/reporting.py) và `save_analysis_tables(tables, output)` | Lưu mỗi bảng thành CSV, giữ chỉ mục khi chỉ mục chứa nhãn hàng. |
+| `reporting.write_summary(games, tables, output)` | Ghi kết quả ba insight và điểm Studio vào summary.md. |
 | `main()` | `argparse` nhận `--data` và `--output`, rồi gọi `run`. Chế độ `python -m` chạy hàm này. |
 
 ### [plots.py](../steam_analysis/plots.py)
@@ -240,7 +264,7 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 2. **Tại sao chọn phương pháp đó?** Nối kiểu biến với câu hỏi. Ví dụ, ANOVA xét trung bình log giá giữa ba nhóm, còn Chi-square xét liên hệ của hai biến phân loại.
 3. **Dùng kết quả nào để chốt?** Báo số liệu đúng tập, cỡ mẫu và giới hạn. Tỷ lệ nhóm cao hiện trên dashboard có thể đổi theo bộ lọc. Macro-F1 test dùng tập 2024–2025.
 4. **Nếu cho một game mới thì đi qua đâu?** Form → `readDraft` → `predictOwnerProbabilities` → bảng kết quả. Huấn luyện và suy luận dùng cùng thứ tự đặc trưng qua JSON.
-5. **Vì sao ít class?** Scaler và bộ mã hóa cần giữ tham số đã học. MLP cần giữ lớp và trọng số. Các phép thống kê và vẽ hình chỉ cần hàm gọi theo luồng.
+5. **Vì sao dùng class ở đây?** Mỗi insight có dữ liệu và phương thức riêng nhưng dùng chung cách gọi `run()`. Bộ mã hóa và MLP giữ tham số đã học. Các thao tác xuất bảng và vẽ hình chỉ cần hàm.
 
 Khi ôn, ưu tiên tự chạy notebook và lần theo một dòng ở mỗi mục. Mở phần studio sau khi trình bày xong ba insight và kết quả test.
 

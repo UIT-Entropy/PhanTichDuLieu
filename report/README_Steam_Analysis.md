@@ -22,7 +22,8 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 | File | Vai trò |
 | --- | --- |
 | `steam_analysis/data.py` | Đọc và kiểm tra CSV, tạo nhãn owners, log giá, review, Wilson và cách chia theo năm. |
-| `steam_analysis/insights.py` | Phân tích ba insight bằng các hàm nhận bảng game và trả bảng kết quả. |
+| [insights/](../steam_analysis/insights/) | Ba class phân tích giá và Co-op, thị trường theo thể loại, hidden gems. Mỗi class có phương thức `run()` trả về các bảng. |
+| [reporting.py](../steam_analysis/reporting.py) | Lưu bảng phân tích và tóm tắt kết quả. |
 | `steam_analysis/modeling/` | Class `StoreFeatures` lưu bộ chuẩn hóa và mã hóa từ train. Class `PopularityMLP` khai báo mạng hai lớp ẩn. CatBoost và baseline chạy qua `sklearn.pipeline.Pipeline` gồm tiền xử lý và phân loại. |
 | `steam_analysis/plots.py` | Tạo các biểu đồ EDA, insight và đánh giá mô hình. |
 | `steam_analysis/pipeline.py` | Nối các bước và lưu kết quả. |
