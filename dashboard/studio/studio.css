@@ -1,0 +1,33 @@
+.source, .probability-row small {color:var(--muted);font-size:12px;font-weight:400}
+.assessment {grid-template-columns:minmax(350px, 2fr) minmax(0,3fr);align-items:start}
+.panel {background:white;border:1px solid var(--line);border-radius:10px;padding:20px}
+.studio-link[aria-current]{background:#d7e0ff;color:#192b6a}
+fieldset, .variant-controls, .prediction-flags fieldset {border:none;margin:0;padding:0}
+.variant-controls {padding:12px;background:#f4f6fe;margin:16px 0;border-radius:6px}
+.variant-controls legend{float:left;width:100%;padding:0}
+#variant-help {clear:both}
+#prediction-form label {font-size:13px}
+#prediction-form input,#prediction-form select,#prediction-form textarea{accent-color:var(--accent);border-color:#b7c2d7;border-radius:5px}
+#compare-button{width:100%;background:#303ea9;border:0;padding:12px}
+#compare-button:hover{background:#202d88}
+.variant-labels strong{background:#eef2ff;color:#344780}
+.variant-labels strong+strong{background:#303ea9;color:white}
+.probability-row {display:grid;grid-template-columns:125px minmax(0,1fr) 62px;align-items:center;gap:15px;padding:14px 0;border-bottom:1px solid var(--line)}
+.probability-row small {display:block}
+.probability-row>strong:last-child{text-align:right;color:#303ea9}
+.probability-row>div>div{display:grid;grid-template-columns:15px minmax(0,1fr) 53px;align-items:center;gap:6px;font-size:13px}
+.probability-row b{text-align:right}
+.probability-row>div>div>div {height:11px;background:#eef1fb}
+.probability-row i{display:block;height:100%;background:#91a6eb}
+.probability-row>div>div+div i{background:#303ea9}
+.variant-recommendation{background:#eef2ff;border-color:#303ea9}
+.assessment-output details{margin:10px 0}
+.assessment-output a,summary{font-size:13px}
+#draft-year-note{font-size:12px}
+#price-study-output .chart-legend span:nth-child(1)::before{background:#526b98}
+#price-study-output .chart-legend span:nth-child(2)::before{background:#9e7a39}
+#price-study-output .chart-legend span:nth-child(3)::before{background:#2e8f77}
+.combo-legend span:first-child::before{background:#526b98}
+.combo-legend span:last-child::before{background:#2e8f77}
+@media(max-width:950px){.assessment{grid-template-columns:1fr}}
+@media(max-width:550px){.probability-row{grid-template-columns:minmax(0,1fr) 55px;gap:6px}.probability-row>strong:first-child{grid-column:1/-1}.probability-row small{display:inline;margin-left:4px}.panel{padding:12px}.title-row{display:block}.prediction-fields{gap:8px}.variant-controls .prediction-fields{grid-template-columns:1fr}}

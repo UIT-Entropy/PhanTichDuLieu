@@ -107,7 +107,7 @@ function render() {
 
 function renderOverview(filtered, start, end) {
   const paid = filtered.filter(game => !game.free);
-  el("count").textContent = number(filtered.length);
+
   el("high").textContent = percent(highShare(filtered));
   el("high-base").textContent = number(filtered.filter(game => game.tier === 2).length) + " / " + number(filtered.length) + " game";
   el("price").textContent = price(median(paid.map(game => game.usd)));
@@ -118,6 +118,10 @@ function renderOverview(filtered, start, end) {
   ));
   drawYearChart(yearCounts, visibleYears);
   const totals = tierNames.map((_, tier) => filtered.filter(game => game.tier === tier).length);
+  const largest = Math.max(...totals);
+  const leaders = tierNames.filter((name, index) => totals[index] === largest);
+  el("dominant").textContent = largest ? leaders.join(" / ") : "—";
+  el("dominant-count").textContent = largest ? number(largest) + " game · " + percent(largest / filtered.length) : "Không có game";
   drawOwnerMix(totals, filtered.length);
 
 }
@@ -249,6 +253,9 @@ function showModels() {
   el("score-val").textContent = score(bestValidation.validation_macro_f1) + " F1-macro";
   el("winner-test").textContent = bestTest.model;
   el("score-test").textContent = score(bestTest.test_macro_f1) + " F1-macro";
+  const bestRecall = steamData.models.reduce((best, row) => row.recall_high > best.recall_high ? row : best);
+  el("best-recall").textContent = percent(bestRecall.recall_high);
+  el("recall-name").textContent = bestRecall.model + " · test";
   el("test-count").textContent = number(games.filter(game => game.year >= 2024 && game.year <= 2025).length);
   const ranked = steamData.models.slice().sort((a,b) => b.validation_macro_f1 - a.validation_macro_f1);
   for (const model of ranked) {

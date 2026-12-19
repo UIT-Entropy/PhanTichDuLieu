@@ -140,6 +140,7 @@ function setupPrediction() {
   updateVariantFields(form);
   form.addEventListener("input", () => {
     updateVariantFields(form);
+    el("draft-empty").textContent = "Cấu hình đã thay đổi. Bấm so sánh để cập nhật kết quả.";
     result.hidden = true;
     el("draft-empty").hidden = false;
     el("assessment-details").hidden = true;
@@ -166,6 +167,7 @@ function setupPrediction() {
     el("assessment-details").hidden = false;
     result.hidden = false;
   });
+  form.requestSubmit();
 }
 
 setupPrediction();

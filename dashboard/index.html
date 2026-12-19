@@ -17,7 +17,7 @@
 <nav aria-label="Điều hướng dashboard"><a href="index.html" aria-current="page">EDA</a><a href="insights.html">Ba insight</a><a href="models.html">ML / DL</a></nav>
 <a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
 </div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Phân bố game Steam trong mẫu</h1><p class="page-goal">Khám phá 20.415 game theo năm phát hành, thể loại và nhóm số người sở hữu ước lượng.</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
+<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Nhóm owners nào chiếm tỷ trọng lớn nhất?</h1></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
 <form class="filters panel" id="filters">
 <label>Từ năm<select id="start"></select></label>
 <label>Đến năm<select id="end"></select></label>
@@ -30,9 +30,9 @@
 <p class="sample-scope" id="sample-scope"></p>
 </div><section aria-label="Tổng quan mẫu" id="overview">
 <div aria-live="polite" class="kpis">
-<div><span>Game trong mẫu</span><strong id="count"></strong></div>
+<div><span>Nhóm lớn nhất</span><strong id="dominant"></strong><small id="dominant-count"></small></div>
 <div><span>Tỷ lệ owners cao</span><strong id="high"></strong><small id="high-base"></small></div>
-<div><span>Giá niêm yết trung vị</span><strong id="price"></strong><small>Trong nhóm trả phí</small></div>
+<div><span>Giá niêm yết trung vị</span><strong id="price"></strong><small>Game trả phí</small></div>
 <div><span>Review trung vị</span><strong id="reviews"></strong></div>
 </div>
 <div class="overview overview-charts">
@@ -44,7 +44,7 @@
 <section class="panel">
 <h2>Phân bố nhóm owners</h2>
 <div id="owner-bars"></div>
-<p class="note">Thấp nếu cận trên ≤ 20.000. Cao nếu cận dưới ≥ 100.000. Trung bình gồm các khoảng còn lại.</p>
+<details><summary>Ngưỡng owners</summary><p class="note">Thấp nếu cận trên ≤ 20.000. Cao nếu cận dưới ≥ 100.000. Trung bình gồm các khoảng còn lại.</p></details>
 </section>
 </div>
 </section></main>

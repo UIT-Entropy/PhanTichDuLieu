@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Đánh giá ý tưởng game | Steam</title>
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/analysis.css">
+  <link rel="stylesheet" href="studio/studio.css">
   <script src="data.js" defer></script>
   <script src="assets/shared.js" defer></script>
   <script src="studio/mlp.js" defer></script>
@@ -13,25 +15,17 @@
   <script src="studio/prediction.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap nav">
-      <a class="brand" href="index.html">Steam <span>/</span> Phân tích game</a>
-      <nav aria-label="Điều hướng">
-        <a href="index.html" >Dashboard thị trường</a>
-        <a href="studio.html" aria-current="page">Đánh giá ý tưởng</a>
-        <a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a>
-      </nav>
-    </div>
-  </header>
-  <main class="wrap">
-    <div class="intro">
-      <h1>Đánh giá ý tưởng game</h1>
-      <p>Xem khả năng thuộc từng nhóm owners, tìm game đối chiếu và chọn việc cần thử trước khi đầu tư.</p>
-    </div>
+  <header class="appbar"><div class="app-inner">
+<a class="brand-mark" href="index.html">Steam / Phân tích</a>
+<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html">Ba insight</a><a href="models.html">ML / DL</a></nav>
+<a class="studio-link" aria-current="page" href="studio.html">Studio dự đoán ↗</a>
+</div></header>
+  <main>
+    <div class="title-row"><h1>Phương án nào nên thử trước?</h1><span class="source">Dữ liệu huấn luyện · 2016–2022</span></div>
     <div class="assessment">
     <section class="panel" id="predict" aria-labelledby="predict-title">
-      <h2 id="predict-title">Cấu hình A trên Steam Store</h2>
-      <p class="note">Chọn thông tin dự kiến của game. Thể loại chính và loại giá cũng dùng để tìm game đối chiếu trong mẫu.</p>
+      <h2 id="predict-title">Cấu hình game · A</h2>
+
       <form id="prediction-form">
         <details class="idea-notes">
           <summary>Ghi chú về ý tưởng game</summary>
@@ -60,7 +54,7 @@
           </fieldset>
         </div>
         <details>
-          <summary>Thể loại bổ sung, tính năng Store và ngôn ngữ</summary>
+          <summary>Thể loại, tính năng và ngôn ngữ khác</summary>
           <div class="prediction-fields extra-fields">
             <label>Thể loại bổ sung<select name="genres" id="draft-genres" multiple size="4"></select></label>
             <label>Tính năng Store khác<select name="categories" id="draft-categories" multiple size="4"></select></label>
@@ -73,7 +67,7 @@
           <p id="variant-help" class="note">Các thông tin còn lại lấy từ cấu hình A.</p>
           <div class="prediction-fields">
             <label>Chế độ so sánh<select name="variant" id="draft-variant">
-              <option value="coop">Đảo trạng thái Co-op</option>
+              <option value="coop">Bật / tắt Co-op</option>
               <option value="price">Đổi giá niêm yết</option>
               <option value="price-study">Thử nhiều mức giá</option>
               <option value="price-coop-study">Thử giá × Co-op</option>
@@ -92,7 +86,7 @@
       </form>
     </section>
       <section class="panel assessment-output" aria-labelledby="probability-title">
-        <h2 id="probability-title">Khả năng theo nhóm owners</h2>
+        <h2 id="probability-title">Khả năng theo nhóm owners · MLP</h2>
         <p id="draft-empty" class="note">Điền cấu hình rồi chọn chế độ thử Co-op hoặc giá.</p>
         <div id="draft-result" aria-live="polite" hidden>
           <p id="draft-idea" class="note" hidden></p>
@@ -100,12 +94,14 @@
           <div class="variant-labels">
             <strong id="variant-a-label"></strong><strong id="variant-b-label"></strong>
           </div>
-          <div id="probabilities"></div>
-          <p class="note">đpt = điểm phần trăm. B − A là chênh lệch tỷ lệ theo mô hình.</p>
+          <div id="probability-chart"></div>
+          <details><summary>Số liệu A và B</summary><div id="probabilities"></div>
+          <p class="note">đpt = điểm phần trăm. B − A là chênh lệch tỷ lệ theo mô hình.</p></details>
           <div class="variant-recommendation">
             <h3 id="variant-recommendation-title"></h3>
-            <p id="variant-recommendation"></p>
-            <p class="note">Ngưỡng 3 điểm phần trăm là quy ước ưu tiên thử. Chênh lệch ước lượng cần kiểm tra với người chơi.</p>
+            <p id="variant-reason" class="note"></p>
+            <details><summary>Cách thử với người chơi</summary><p id="variant-recommendation"></p>
+            <p class="note">Ngưỡng 3 điểm phần trăm là quy ước ưu tiên thử. Chênh lệch ước lượng cần kiểm tra với người chơi.</p></details>
           </div>
           </div>
           <section id="price-study-output" aria-labelledby="price-study-title" hidden>
@@ -113,7 +109,7 @@
             <canvas id="price-chart" width="740" height="365" role="img"
               aria-label="Biểu đồ đường của ba nhóm owners theo giá. Bảng bên dưới ghi các tỷ lệ."></canvas>
             <div class="chart-legend"><span>Thấp</span><span>Trung bình</span><span>Cao</span></div>
-            <div id="price-study-table"></div>
+            <details><summary>Chi tiết từng mức giá</summary><div id="price-study-table"></div></details>
             <div class="variant-recommendation">
               <h3 id="price-study-pair"></h3>
               <p id="price-study-reason"></p>
@@ -129,10 +125,10 @@
             </div>
             <a href="#combo-study-title">Xem biểu đồ và bảng các combo ↓</a>
           </section>
-          <p id="draft-comparison"></p>
-          <p id="draft-year-note" class="note"></p>
-          <p id="draft-model-note" class="note"></p>
-          <a href="#studio-title">Xem việc nên thử ↓</a><br>
+          <details><summary>Nhóm tham khảo và mô hình</summary><p id="draft-comparison"></p>
+
+          <p id="draft-model-note" class="note"></p></details><p id="draft-year-note" class="note"></p>
+          <a href="#studio-title">Gợi ý thử nghiệm ↓</a> ·
           <a id="draft-market-link" href="index.html">Mở nhóm tham khảo trên dashboard ↗</a>
         </div>
       </section>
@@ -147,7 +143,7 @@
           <section><h3>Owners trung bình</h3><canvas id="combo-chart-medium" width="460" height="245" role="img" aria-label="Khả năng nhóm owners trung bình theo giá và Co-op"></canvas></section>
           <section><h3>Owners cao</h3><canvas id="combo-chart-high" width="460" height="245" role="img" aria-label="Khả năng nhóm owners cao theo giá và Co-op"></canvas></section>
         </div>
-        <div id="combo-study-table"></div>
+        <details><summary>Chi tiết từng cấu hình</summary><div id="combo-study-table"></div></details>
       </section>
       <section class="panel" aria-labelledby="reference-title">
         <h2 id="reference-title">Game tham khảo theo từng nhóm owners</h2>

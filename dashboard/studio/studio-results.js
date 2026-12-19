@@ -11,9 +11,36 @@ const ownerRanges = [
   "Cận dưới ≥ 100.000",
 ];
 
+function drawProbabilities(shownA, shownB) {
+  const chart = el("probability-chart");
+  chart.replaceChildren();
+  for (const [index, tier] of tierNames.entries()) {
+    const row = text("div", "");
+    row.className = "probability-row";
+    const heading = text("strong", tier);
+    heading.append(text("small", ownerRanges[index]));
+    const pair = text("div", "");
+    for (const [label, values] of [["A", shownA], ["B", shownB]]) {
+      const line = text("div", "");
+      const track = text("div", "");
+      const bar = text("i", "");
+      bar.style.width = values[index] / 10 + "%";
+      track.append(bar);
+      line.append(text("span", label), track, text("b", percent(values[index] / 1000)));
+      pair.append(line);
+    }
+    const delta = (shownB[index] - shownA[index]) / 10;
+    const change = text("strong", (delta > 0 ? "+" : "") + number(delta));
+    change.append(text("small", "điểm %"));
+    row.append(heading, pair, change);
+    chart.append(row);
+  }
+}
+
 function compareConfigurations(first, second, labelA, labelB, mode, aHasCoop) {
   const shownA = roundedShares(first);
   const shownB = roundedShares(second);
+  drawProbabilities(shownA, shownB);
   const difference = index => (shownB[index] - shownA[index]) / 10;
   table("probabilities", ["Nhóm owners", "A", "B", "B − A"], tierNames.map((tier, index) => {
     const change = difference(index);
@@ -33,7 +60,9 @@ function compareConfigurations(first, second, labelA, labelB, mode, aHasCoop) {
     } else {
       action = "Dùng A làm mốc và khảo sát cả hai mức giá với cùng một demo. Chia người tham gia ngẫu nhiên giữa hai mức rồi so tỷ lệ chọn mua.";
     }
-    el("variant-recommendation-title").textContent = "Hai phương án gần nhau theo mô hình";
+    el("variant-recommendation-title").textContent = mode === "coop"
+      ? "Thử bản solo trước · " + (aHasCoop ? "B" : "A")
+      : "Khảo sát cả hai mức giá";
   } else {
     const firstToTest = highDifference > 0 ? "B" : "A";
     el("variant-recommendation-title").textContent = "Ưu tiên kiểm tra phương án " + firstToTest;
@@ -41,6 +70,9 @@ function compareConfigurations(first, second, labelA, labelB, mode, aHasCoop) {
       ? "Dùng " + firstToTest + " làm bản thử đầu tiên. Giữ cùng một màn chơi ở hai bản và so tỷ lệ hoàn thành màn, muốn chơi tiếp."
       : "Đưa giá của " + firstToTest + " vào khảo sát trước. Dùng cùng một demo và so tỷ lệ chọn mua ở cả hai mức giá trước khi chốt.";
   }
+  const magnitude = number(Math.abs(highDifference));
+  el("variant-reason").textContent = "Owners cao · chênh " + magnitude +
+    " điểm % · ngưỡng ưu tiên 3 điểm %";
   el("variant-recommendation").textContent = action;
 }
 

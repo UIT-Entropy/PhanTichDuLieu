@@ -17,21 +17,21 @@
 <nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html">Ba insight</a><a href="models.html" aria-current="page">ML / DL</a></nav>
 <a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
 </div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Khả năng phân loại nhóm owners</h1><p class="page-goal">Chọn mô hình bằng F1-macro trên validation, rồi kiểm tra khả năng nhận diện từng nhóm owners trên các game phát hành sau.</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div>
+<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Mô hình nào có F1-macro cao nhất trên validation?</h1></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div>
 <div class="kpis model-kpis">
-  <div><span>Được chọn trên validation</span><strong id="winner-val"></strong><small id="score-val"></small></div>
+  <div><span>Chọn theo F1-macro · validation</span><strong id="winner-val"></strong><small id="score-val"></small></div>
   <div><span>F1-macro cao nhất trên test</span><strong id="winner-test"></strong><small id="score-test"></small></div>
-  <div><span>Game trong tập test</span><strong id="test-count"></strong><small>Phát hành 2024–2025</small></div>
+  <div><span>Recall cao nhất · owners cao</span><strong id="best-recall"></strong><small id="recall-name"></small></div>
 </div>
 <div class="model-workspace" id="evaluation">
 <section class="panel"><h2>F1-macro của 5 mô hình</h2>
 <p class="model-key"><span>Validation · 2023</span><span>Test · 2024–2025</span></p>
 <div id="f1-chart"></div><div class="f1-axis"><span>0</span><span>0,25</span><span>0,50</span><span>0,75</span><span>1</span></div>
 </section>
-<section class="panel"><h2>Recall theo nhóm owners</h2><p class="note">Tỷ lệ game nhận diện đúng trong từng nhóm · tập test</p>
+<section class="panel"><h2>Recall theo nhóm owners</h2><p class="note">Test · 2024–2025 · <span id="test-count"></span> game</p>
 <div id="recall-grid"></div></section>
 </div>
-<details class="model-details"><summary>Bảng điểm đầy đủ và cách chọn mô hình</summary><p>Train 2016–2022. F1-macro tính trung bình F1 của ba nhóm với trọng số bằng nhau. Các mô hình được xếp theo F1-macro validation.</p><div id="models"></div></details>
+<details class="model-details"><summary>Điểm chi tiết và tiêu chí chọn</summary><p>Train 2016–2022. F1-macro tính trung bình F1 của ba nhóm với trọng số bằng nhau. Các mô hình được xếp theo F1-macro validation.</p><div id="models"></div></details>
 </main>
 </body>
 </html>
