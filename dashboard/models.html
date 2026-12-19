@@ -24,7 +24,7 @@
   <div><span>Studio · MLP trên tập test</span><strong id="studio-test"></strong><small id="studio-recall"></small></div>
 </div>
 <div class="model-workspace" id="evaluation">
-<section class="panel"><h2>F1-macro của 5 mô hình</h2>
+<section class="panel"><h2>F1-macro của 6 mô hình</h2>
 <p class="model-key"><span>Validation · 2023</span><span>Test · 2024–2025</span></p>
 <div id="f1-chart"></div><div class="f1-axis"><span>0</span><span>0,25</span><span>0,50</span><span>0,75</span><span>1</span></div>
 </section>
@@ -32,7 +32,14 @@
 <div id="recall-grid"></div></section>
 </div>
 <div class="decision-line"><span id="model-limit"></span><a class="continue" href="studio.html">Thử cấu hình game →</a></div>
-<details class="model-details"><summary>Điểm chi tiết và tiêu chí chọn</summary><p>Train 2016–2022. F1-macro tính trung bình F1 của ba nhóm với trọng số bằng nhau. Studio chọn mô hình theo F1-macro validation trước khi đánh giá trên test. Biểu đồ xếp theo F1-macro test.</p><div id="models"></div></details>
+<details class="model-details"><summary>Điểm chi tiết và tiêu chí chọn</summary><p>Train 2016–2022. F1-macro tính trung bình F1 của ba nhóm với trọng số bằng nhau. Studio chọn mô hình theo F1-macro validation trước khi đánh giá trên test. Biểu đồ xếp theo F1-macro test.</p><div id="models"></div><p id="knn-note"></p></details>
+<details class="model-details">
+<summary id="cluster-heading">K-Means · Khám phá phân khúc game</summary>
+<p class="note">Phân cụm theo giá, Co-op, Multiplayer và số ngôn ngữ. Tỷ lệ owners cao được tính sau khi chia cụm.</p>
+<div id="clusters"></div>
+<p class="note" id="cluster-scores"></p>
+<p class="note" id="sensitivity"></p>
+</details>
 </main>
 </body>
 </html>

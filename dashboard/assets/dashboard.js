@@ -254,7 +254,22 @@ function showTests() {
     ", khoảng tin cậy 95% [" + score(odds.ci_low) + " đến " + score(odds.ci_high) + "].";
 }
 
+function showClustering() {
+  const best = steamData.silhouettes.reduce((a,b) => a.silhouette > b.silhouette ? a : b);
+  el("cluster-heading").textContent = "K-Means · " + best.k + " cụm game · Silhouette " + score(best.silhouette);
+  table("clusters", ["Cụm", "Số game", "Giá trung vị", "Co-op", "Multiplayer", "Số ngôn ngữ trung vị", "Owners cao"],
+    steamData.clusters.map(row => [row.cluster, number(row.games), price(row.median_price),
+      percent(row.coop_share), percent(row.multiplayer_share), number(row.median_languages), percent(row.high_share)]));
+  el("sensitivity").textContent = "Số cụm khi dùng log(1 + số ngôn ngữ) · " + steamData.log_clusters.length;
+  el("cluster-scores").textContent = "Silhouette trên mẫu 3.000 game · " +
+    steamData.silhouettes.map(row => row.k + " cụm " + score(row.silhouette)).join(" / ");
+}
+
 function showModels() {
+  showClustering();
+  const bestK = steamData.knn.reduce((a,b) => a.validation_macro_f1 > b.validation_macro_f1 ? a : b);
+  el("knn-note").textContent = "KNN · Chọn k = " + bestK.k + " theo F1-macro validation. " +
+    steamData.knn.map(row => "k = " + row.k + " (" + score(row.validation_macro_f1) + ")").join(" · ");
   table("models", ["Mô hình", "F1-macro validation", "F1-macro test", "Accuracy", "Recall thấp", "Recall TB", "Recall cao"],
     steamData.models.map(row => [row.model, score(row.validation_macro_f1), score(row.test_macro_f1),
       percent(row.test_accuracy), percent(row.recall_low), percent(row.recall_medium), percent(row.recall_high)])

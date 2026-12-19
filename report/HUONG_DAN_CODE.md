@@ -106,18 +106,19 @@ Code dùng hai class có trạng thái rõ ràng. `StoreFeatures` giữ thông t
 | `macro_f1(labels, predictions)` | Nhận nhãn thật và nhãn mô hình. `f1_score(..., labels=range(3), average="macro", zero_division=0)` tính F1 của từng lớp với trọng số bằng nhau. Tham số cuối quy ước điểm 0 khi cách tính bị chia cho 0. |
 | `fit_mlp(x_train, y_train, x_val, y_val, weights)` | `x` là ma trận đầu vào, `y` là mã lớp, `weights` là ba trọng số lớp. Dùng `TensorDataset` ghép X và y, `DataLoader(..., batch_size=256, shuffle=True)` chia và trộn batch train. Trả mạng có checkpoint tốt nhất và bảng lịch sử epoch. |
 | `make_ml_pipeline(classifier)` | Tạo `sklearn.pipeline.Pipeline` có bước `features` là `StoreFeatures()` và bước `classifier` là mô hình truyền vào. Dùng cùng hàm cho DummyClassifier và CatBoostClassifier. |
-| `evaluate_models(games, dashboard_model_path=None)` | Chia theo năm, mã hóa X, chuyển Low/Medium/High thành 0/1/2. Huấn luyện cả năm mô hình, tính điểm trên validation và test. Trả bảng metrics, bảng dự đoán từng game test, lịch sử MLP và tên mô hình đứng đầu validation. Nếu có đường dẫn xuất, ghi thông tin để trình duyệt chạy MLP. |
+| `evaluate_models(games, dashboard_model_path=None)` | Chia theo năm, mã hóa X, chuyển Low/Medium/High thành 0/1/2. Huấn luyện cả sáu mô hình, tính điểm trên validation và test. Trả bảng metrics, bảng dự đoán từng game test, lịch sử MLP và tên mô hình đứng đầu validation. Nếu có đường dẫn xuất, ghi thông tin để trình duyệt chạy MLP. |
 | `save_mlp_for_dashboard(model, features, val_logits, val_labels, test_logits, test_labels, path)` | Nhận mạng, bộ mã hóa, logits và nhãn thật của hai tập. `validation_loss(temperature)` tính log loss validation sau khi chia logits cho nhiệt độ rồi dùng `softmax`. `minimize_scalar(..., bounds=(0.1, 10), method="bounded")` chọn nhiệt độ từ validation. Test chỉ đo log loss trước và sau. Xuất thứ tự đặc trưng, mean/scale, nhãn mã hóa và trọng số các lớp Linear thành JSON. |
 
 **Cách đọc Pipeline ML.** Khi gọi `pipeline.fit(train, y_train)`, bước `features` học và chuyển X train thành ma trận, sau đó bước `classifier` học từ ma trận đó. `pipeline.predict(test)` dùng lại bộ biến đổi đã học. CatBoost nhận validation qua `classifier__eval_set=(x_val, y_val)`, nên `x_val` được chuyển trước bằng một bộ `StoreFeatures` học theo cùng quy tắc từ train. Bước phân loại nhận `classifier__early_stopping_rounds=35` qua tiền tố tên bước. MLP nhận ma trận từ `StoreFeatures` để chạy vòng lặp PyTorch. [Tài liệu Pipeline](https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html) · [Tài liệu CatBoost fit](https://catboost.ai/docs/en/concepts/python-reference_catboostclassifier_fit)
 
-**Đầu vào của mô hình** là log giá, năm, miễn phí/trả phí, Windows/macOS/Linux, thể loại, tính năng và ngôn ngữ. Owners dùng để tạo nhãn. Tổng review, CCU và playtime dùng cho các mục phân tích mô tả. Việc dùng cùng train, validation và test giúp năm mô hình được so trên cùng điều kiện.
+**Đầu vào của mô hình** là log giá, năm, miễn phí/trả phí, Windows/macOS/Linux, thể loại, tính năng và ngôn ngữ. Owners dùng để tạo nhãn. Tổng review, CCU và playtime dùng cho các mục phân tích mô tả. Việc dùng cùng train, validation và test giúp sáu mô hình được so trên cùng điều kiện.
 
 | Thiết lập | Giá trị và ý nghĩa |
 |---|---|
 | Seed và trọng số | `SEED = 42` để lặp lại lần chạy trong cùng môi trường. Trọng số mỗi lớp là căn bậc hai của số game lớp đông nhất chia số game lớp đó, tính từ train. Lớp hiếm có trọng số lớn hơn. |
 | Baseline | `DummyClassifier(strategy="most_frequent")` luôn chọn lớp đông nhất train. Mốc này giúp thấy vì sao accuracy cao vẫn có thể bỏ sót lớp hiếm. |
 | Logistic Regression | Học một điểm tuyến tính cho từng nhóm owners. Dùng trọng số lớp tính từ train và tối đa 1.000 vòng để hội tụ. |
+| KNN | `select_knn` thử 5, 15, 31 và 61 láng giềng. `weights="distance"` tăng ảnh hưởng của game ở gần. K được chốt theo F1-macro trên năm 2023 trước khi chấm test. |
 | Random Forest | Kết hợp 150 cây, mỗi lá có ít nhất 5 game. Mỗi cây học các quy tắc chia dữ liệu. Rừng tổng hợp xác suất của các cây để chọn nhóm. |
 | CatBoost | `iterations=400` là số vòng tối đa, `depth=5` giới hạn độ sâu cây, `learning_rate=0.08` là bước cập nhật. `class_weights` đưa trọng số lớp vào học. `eval_set` là dữ liệu 2023 và `early_stopping_rounds=35` dừng khi điểm validation chưa cải thiện đủ lâu. Macro-F1 dùng để theo dõi với `use_weights=false` để mỗi lớp được đọc ngang nhau. `thread_count=4` giới hạn số luồng, `verbose=False` giảm log, `allow_writing_files=False` chỉ tắt các file log riêng của CatBoost. |
 | MLP | Adam dùng `lr=0.001`. `CrossEntropyLoss(weight=...)` nhận logits và nhãn 0/1/2. Mỗi batch gọi `zero_grad` để xóa gradient cũ, `loss.backward` để tính gradient và `optimizer.step` để cập nhật. Tối đa 60 epoch, đợi 8 epoch khi điểm validation chưa tăng. `eval()` tắt dropout, `no_grad()` bỏ tính gradient khi chấm. `deepcopy(state_dict())` giữ lại checkpoint tốt nhất. |
@@ -237,3 +238,11 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 Khi ôn, ưu tiên tự chạy notebook và lần theo một dòng ở mỗi mục. Mở phần studio sau khi trình bày xong ba insight và kết quả test.
 
 Trong crawler, `sample_and_export` đọc trạng thái lần thu thập, sau đó gọi bốn hàm trong [sampling.py](../crawler/processing/sampling.py). `select_games` trả danh sách mẫu và hạn ngạch. `enrich_games` bổ sung dữ liệu SteamSpy. `export_games` ghi bảng game. `write_quality_report` ghi số dòng, tỷ lệ thiếu và tình trạng thu thập.
+
+## Phân cụm game bằng K-Means
+
+[clustering.py](../steam_analysis/modeling/clustering.py) nhận bảng game và thư mục kết quả. Hàm `cluster_games` giữ các game có thông tin Co-op và Multiplayer, chuẩn hóa log giá, hai cờ tính năng và số ngôn ngữ. Mỗi lần chạy thử 2–6 cụm với `n_init=10`, tức mười lần khởi tạo tâm cho mỗi k. Điểm silhouette so sánh khoảng cách trong cụm và giữa các cụm. Chọn k có điểm cao nhất trên cùng mẫu 3.000 game. Đây là phân tích mô tả toàn bộ dữ liệu. Owners dùng để mô tả các cụm sau khi chia. Mã cụm chỉ dùng để nhận diện cụm.
+
+`cluster_profiles.csv` tóm tắt từng cụm, `game_clusters.csv` nối AppID với cụm, `cluster_scores.csv` ghi điểm từng k. K trong KNN là số hàng xóm tham gia bỏ phiếu. K trong K-Means là số cụm cần tìm.
+
+Để thử độ nhạy, gọi `cluster_games(games, output / "kmeans_log", log_languages=True)`. Cách này giảm ảnh hưởng của các giá trị lớn trong cột số ngôn ngữ và lưu riêng kết quả.

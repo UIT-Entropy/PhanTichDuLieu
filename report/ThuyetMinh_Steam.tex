@@ -52,7 +52,7 @@
 
 \begin{document}
 \section*{Tóm tắt}
-Đồ án khảo sát mức độ phổ biến của game trên Steam từ 20.415 game phát hành giai đoạn 2016--2025. Số người sở hữu ước lượng từ SteamSpy được dùng để chia game thành ba nhóm độ phổ biến. Phần phân tích so sánh giá và tính năng giữa các nhóm, khảo sát mức cạnh tranh theo thể loại và tìm game được đánh giá tốt dù còn ít người sở hữu. Phần dự đoán so sánh Logistic Regression, Random Forest, CatBoost và MLP với một mô hình cơ sở trên cùng tập kiểm tra tách theo năm phát hành.
+Đồ án khảo sát mức độ phổ biến của game trên Steam từ 20.415 game phát hành giai đoạn 2016--2025. Số người sở hữu ước lượng từ SteamSpy được dùng để chia game thành ba nhóm độ phổ biến. Phần phân tích so sánh giá và tính năng giữa các nhóm, khảo sát mức cạnh tranh theo thể loại và tìm game được đánh giá tốt dù còn ít người sở hữu. Phần dự đoán so sánh Logistic Regression, Random Forest, KNN, CatBoost và MLP với một mô hình cơ sở trên cùng tập kiểm tra tách theo năm phát hành.
 
 Game trả phí thuộc nhóm owners cao có giá niêm yết trung vị 14,99 USD, so với 4,99 USD ở nhóm thấp. Phân tích xác định 2.573 ứng viên hidden gems ở ngưỡng 20 review. MLP dẫn đầu validation với macro-F1 0,529. Trên test, Logistic Regression đạt 0,457, CatBoost 0,454 và baseline 0,303. Dashboard hỗ trợ khám phá dữ liệu theo năm, thể loại và giá bán.
 
@@ -73,7 +73,7 @@ Một studio indie có thể dùng dữ liệu về game đã phát hành để 
 Insight 1 & Giá, Co-op và Multiplayer liên quan thế nào đến nhóm owners? & Chênh lệch giá, tỷ lệ theo nhóm và kết quả kiểm định.\\
 Insight 2 & Thể loại nào có số game quan sát được tương đối ít nhưng tỷ lệ owners cao đáng chú ý? & Biểu đồ so sánh số game và tỷ lệ nhóm cao theo thể loại.\\
 Insight 3 & Game nào có đánh giá tốt dù ít người sở hữu? & Danh sách game kèm điểm Wilson và mốc so sánh.\\
-ML và DL & Thông tin Store giúp dự đoán nhóm owners đến đâu? & So sánh baseline, Logistic Regression, Random Forest, CatBoost và MLP bằng macro-F1 và recall từng lớp.\\
+ML và DL & Thông tin Store giúp dự đoán nhóm owners đến đâu? & So sánh baseline, Logistic Regression, Random Forest, KNN, CatBoost và MLP bằng macro-F1 và recall từng lớp.\\
 \bottomrule
 \end{tabularx}
 \end{reporttable}
@@ -151,7 +151,7 @@ Test & 2024--2025 & 4.854 & Đánh giá sau khi đã chốt cấu hình.\\
 \end{tabularx}
 \end{reporttable}
 
-Học tham số chuẩn hóa, từ điển mã hóa và trọng số lớp từ train. Giá trị nền tảng chưa biết được biểu diễn bằng mã riêng. Dùng cùng cách chia cho baseline, Logistic Regression, Random Forest, CatBoost và MLP. Số game trong bảng là quy mô trước khi áp dụng các bước xử lý đầu vào~\cite{leakage}.
+Học tham số chuẩn hóa, từ điển mã hóa và trọng số lớp từ train. Giá trị nền tảng chưa biết được biểu diễn bằng mã riêng. Dùng cùng cách chia cho baseline, Logistic Regression, Random Forest, KNN, CatBoost và MLP. Số game trong bảng là quy mô trước khi áp dụng các bước xử lý đầu vào~\cite{leakage}.
 
 \newpage
 \section{Modeling - Phân tích và huấn luyện}
@@ -281,13 +281,14 @@ Khi tăng ngưỡng từ 20 lên 50 review và tính lại các mốc, số ứn
 Baseline & DummyClassifier dự đoán lớp đông nhất trong train.\\
 Logistic Regression & Hồi quy logistic đa lớp với trọng số lớp tính từ train.\\
 Random Forest & 150 cây quyết định, mỗi lá chứa ít nhất 5 game.\\
+KNN & Chọn 5 láng giềng theo validation, bỏ phiếu theo nghịch đảo khoảng cách.\\
 CatBoost (ML) & Cây tăng cường độ sâu 5, tối đa 400 vòng. Dừng sớm theo macro-F1 trên validation.\\
 MLP (DL) & Hai lớp ẩn 64 và 32 nút, ReLU, dropout 0,15. Huấn luyện với Adam và cross-entropy có trọng số. Điểm validation cao nhất ở epoch 26.\\
 \bottomrule
 \end{tabularx}
 \end{reporttable}
 
-Bốn mô hình học dùng trọng số theo căn bậc hai của tỷ số giữa cỡ lớp đông nhất và cỡ từng lớp trong train. Trọng số giúp lớp ít mẫu có ảnh hưởng lớn hơn khi học.
+Logistic Regression, Random Forest, CatBoost và MLP dùng trọng số lớp tính từ train. KNN thử 5, 15, 31 và 61 láng giềng.
 
 \section{Evaluation - Đánh giá kết quả}
 \subsection{So sánh trên cùng tập test}
@@ -304,6 +305,7 @@ Tập test có 4.854 game, gồm 4.043 game nhóm thấp, 598 nhóm trung bình 
 Baseline & 0,289 & 0,303 & 83,3\% & 100,0\% & 0,0\% & 0,0\%\\
 Logistic Regression & 0,500 & \textbf{0,457} & 75,1\% & 85,2\% & 16,4\% & 47,4\%\\
 Random Forest & 0,480 & 0,437 & 78,1\% & 89,8\% & 7,5\% & \textbf{53,1\%}\\
+KNN & 0,479 & 0,425 & 75,5\% & 86,8\% & 17,4\% & 24,9\%\\
 CatBoost & 0,482 & 0,454 & 78,7\% & 90,6\% & 12,7\% & 39,0\%\\
 MLP & \textbf{0,529} & 0,442 & 64,0\% & 69,0\% & 38,6\% & 40,4\%\\
 \bottomrule
@@ -321,6 +323,26 @@ Trong 213 game có owners cao, MLP nhận diện đúng 86 game, dự đoán 67 
 \resultfigure{mlp_validation.png}{Macro-F1 của MLP theo epoch trên validation. Phiên bản được chọn đạt 0,529 ở epoch 26.}{57mm}
 
 Các nhãn owners phản ánh thời điểm thu thập. Với cách chia theo năm phát hành, test đo khả năng áp dụng cho nhóm phát hành mới hơn trong mẫu. Các game có thời gian tích lũy owners khác nhau. Để dự báo owners sau đúng 90 ngày kể từ ngày phát hành, cần thu thập lại nhãn tại mốc thời gian tương ứng.
+
+\newpage
+\subsection{K-Means và các phân khúc game}
+K-Means dùng 20.411 game có thông tin về Co-op và Multiplayer. Bốn đầu vào gồm log giá niêm yết, Co-op, Multiplayer và số ngôn ngữ hỗ trợ. Các biến được chuẩn hóa trước khi tính khoảng cách. Nhóm nghiên cứu thử từ 2 đến 6 cụm với 10 lần khởi tạo tâm cho mỗi phương án. Silhouette đo mức độ gần nhau trong cụm so với cụm lân cận. Trên cùng mẫu 3.000 game, phương án ba cụm có điểm cao nhất (0,652).
+
+\begin{reporttable}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Cụm} & \textbf{Game} & \textbf{Giá trung vị} & \textbf{Ngôn ngữ trung vị} & \textbf{Owners cao}\\
+\midrule
+1 & 2.080 & 7,99 USD & 2 & 18,1\%\\
+2 & 18.147 & 4,99 USD & 1 & 7,3\%\\
+3 & 184 & 3,99 USD & 103 & 11,4\%\\
+\bottomrule
+\end{tabularx}
+\end{reporttable}
+
+Toàn bộ game cụm 1 có Co-op. Cụm 2 gồm game thiếu tính năng này. Cụm 3 tập trung các game có số ngôn ngữ khai báo rất lớn. Khi thay số ngôn ngữ bằng $\log(1+x)$, phương án được chọn còn hai cụm, trùng với hai trạng thái Co-op. Kết quả nhạy với cách biểu diễn ngôn ngữ, nên cần kiểm tra metadata trước khi coi cụm 3 là một phân khúc riêng.
+
+Tỷ lệ owners cao được tính sau phân cụm. Điểm silhouette đánh giá cấu trúc cụm, còn F1-macro đánh giá khả năng dự đoán nhãn owners của các bộ phân loại.
 
 \newpage
 \section{Deployment - Dashboard phân tích và kết luận}

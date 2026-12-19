@@ -75,6 +75,10 @@ def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFA
         },
         "tests": load_table(results, "statistical_tests"),
         "models": load_table(results, "model_metrics"),
+        "knn": load_table(results, "knn_scores"),
+        "clusters": load_table(results, "cluster_profiles"),
+        "log_clusters": load_table(results / "kmeans_log", "cluster_profiles"),
+        "silhouettes": load_table(results, "cluster_scores"),
         "adjusted_coop": pd.read_csv(results / "adjusted_odds.csv", index_col=0)
         .loc["has_coop"]
         .to_dict(),

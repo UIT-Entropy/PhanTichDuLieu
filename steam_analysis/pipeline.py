@@ -25,6 +25,7 @@ from .insights import (
     hidden_gems,
     market_opportunities,
 )
+from .modeling.clustering import cluster_games
 from .modeling.models import evaluate_models
 from .plots import plot_eda, plot_insights, plot_models
 
@@ -46,9 +47,13 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
     )
     save_analysis_tables(tables, output)
 
-    print("Training CatBoost and MLP on CPU", flush=True)
+    print("Exploring Steam game clusters", flush=True)
+    cluster_games(games, output)
+    cluster_games(games, output / "kmeans_log", log_languages=True)
+    print("Comparing classifiers", flush=True)
     model_metrics, predictions, history, best = evaluate_models(
-        games, dashboard_model_path=output / "dashboard_mlp.json"
+        games, dashboard_model_path=output / "dashboard_mlp.json",
+        knn_scores_path=output / "knn_scores.csv",
     )
     model_metrics.to_csv(output / "model_metrics.csv")
     predictions.to_csv(output / "test_predictions.csv", index=False, encoding="utf-8-sig")

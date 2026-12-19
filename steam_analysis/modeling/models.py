@@ -9,6 +9,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.dummy import DummyClassifier
 from sklearn.metrics import accuracy_score, recall_score
 from sklearn.pipeline import Pipeline
+from sklearn.neighbors import KNeighborsClassifier
 
 from ..data import TIERS, split_by_year
 from .store_features import StoreFeatures
@@ -24,7 +25,22 @@ def make_ml_pipeline(classifier):
     )
 
 
-def evaluate_models(games, dashboard_model_path=None):
+def select_knn(train, y_train, val, y_val):
+    scores = []
+    best_score = -1
+    for k in (5, 15, 31, 61):
+        pipeline = make_ml_pipeline(KNeighborsClassifier(n_neighbors=k, weights="distance"))
+        pipeline.fit(train, y_train)
+        predicted = pipeline.predict(val)
+        score = macro_f1(y_val, predicted)
+        scores.append({"k": k, "validation_macro_f1": score})
+        if score > best_score:
+            best_score = score
+            best_pipeline = pipeline
+    return best_pipeline, pd.DataFrame(scores)
+
+
+def evaluate_models(games, dashboard_model_path=None, knn_scores_path=None):
     train, val, test = split_by_year(games)
     for part in (train, val, test):
         if set(part.tier) != set(TIERS):
@@ -84,6 +100,11 @@ def evaluate_models(games, dashboard_model_path=None):
         pipeline = make_ml_pipeline(estimator)
         pipeline.fit(train, y_train)
         predictions[name] = (pipeline.predict(val), pipeline.predict(test))
+
+    knn, scores = select_knn(train, y_train, val, y_val)
+    predictions["KNN"] = (knn.predict(val), knn.predict(test))
+    if knn_scores_path is not None:
+        scores.to_csv(knn_scores_path, index=False)
 
     results = []
     output = test[["appid", "name", "release_year", "tier"]].copy()
