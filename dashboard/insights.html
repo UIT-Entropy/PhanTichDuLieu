@@ -17,7 +17,7 @@
 <nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html" aria-current="page">Ba insight</a><a href="models.html">ML / DL</a></nav>
 <a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
 </div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Ba insight về độ phổ biến</h1><p>Steam Store · SteamSpy · Steam User Reviews</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
+<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Giá, thể loại và những game ít người biết</h1><p class="page-goal">Đối chiếu đặc điểm của game phổ biến và tìm game ít owners được đánh giá cao hơn các game cùng thể loại, cùng năm.</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
 <form class="filters panel" id="filters">
 <label>Từ năm<select id="start"></select></label>
 <label>Đến năm<select id="end"></select></label>
@@ -36,22 +36,22 @@
 <div class="insight-workspace">
   <section class="panel" id="findings-price">
     <small class="section-id">Insight 1</small>
-    <h2>Giá và Co-op</h2>
+    <h2>Co-op và giá niêm yết</h2>
     <h3>Tỷ lệ owners cao theo Co-op</h3><div id="coop"></div>
     <h3>Giá trung vị theo nhóm owners</h3><div id="prices"></div>
     <details><summary>Giá trả phí và kiểm định</summary><p id="price-reading"></p><p class="note" id="anova"></p></details>
   </section>
   <section class="panel" id="findings-genre">
     <small class="section-id">Insight 2</small>
-    <h2>Top 5 thể loại</h2>
-    <p class="chart-caption">Tỷ lệ owners cao · 2022–2025 · ≥ 100 game</p>
+    <h2>Thể loại có tỷ lệ owners cao</h2>
+    <p class="chart-caption">Top 5 · 2022–2025 · ≥ 100 game / thể loại</p>
     <ol class="rank-chart" id="market-chart"></ol>
     <p class="empty-chart" id="genre-empty" hidden>Không đủ 100 game ở mỗi thể loại.</p>
     <details><summary>Tất cả thể loại và cỡ mẫu</summary><p id="genre-lead"></p><p id="genre-reference"></p><div id="market"></div></details>
   </section>
   <section class="panel" id="findings-gems">
     <small class="section-id">Insight 3</small>
-    <h2>Top 5 hidden gems</h2>
+    <h2>Game vượt mốc đánh giá</h2>
     <label class="review-limit">Review tối thiểu <select id="min-reviews"><option>20</option><option>50</option></select></label>
     <p class="dot-key"><span>Mốc cùng thể loại, năm</span><span>Wilson của game</span></p>
     <div id="gem-chart"></div>

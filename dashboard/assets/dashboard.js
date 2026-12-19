@@ -245,23 +245,37 @@ function showModels() {
     row.validation_macro_f1 > best.validation_macro_f1 ? row : best
   );
   const bestTest = steamData.models.reduce((best, row) => row.test_macro_f1 > best.test_macro_f1 ? row : best);
-  el("model-note").textContent = bestValidation.model + " được chọn theo validation (" + score(bestValidation.validation_macro_f1) + "). Trên test, " + bestTest.model + " đạt F1-macro cao nhất (" + score(bestTest.test_macro_f1) + ").";
-  for (const model of steamData.models) {
-    const group = text("div", "");
-    group.append(text("h3", model.model));
-    for (const [label, field] of [["Validation", "validation_macro_f1"], ["Test", "test_macro_f1"]]) {
-      const row = text("div", "");
-      row.className = "metric-row";
-      const bar = document.createElement("meter");
-      bar.min = 0;
-      bar.max = 1;
-      bar.value = model[field];
-      bar.setAttribute("aria-label", label + " · " + model.model);
-      row.append(text("span", label), bar, text("strong", score(model[field])));
-      group.append(row);
+  el("winner-val").textContent = bestValidation.model;
+  el("score-val").textContent = score(bestValidation.validation_macro_f1) + " F1-macro";
+  el("winner-test").textContent = bestTest.model;
+  el("score-test").textContent = score(bestTest.test_macro_f1) + " F1-macro";
+  el("test-count").textContent = number(games.filter(game => game.year >= 2024 && game.year <= 2025).length);
+  const ranked = steamData.models.slice().sort((a,b) => b.validation_macro_f1 - a.validation_macro_f1);
+  for (const model of ranked) {
+    const row = text("div", "");
+    row.className = "f1-row";
+    row.append(text("strong", model.model));
+    const pair = text("div", "");
+    pair.className = "f1-pair";
+    for (const [label, field] of [["Validation","validation_macro_f1"],["Test","test_macro_f1"]]) {
+      const bar = text("div", "");
+      bar.style.width = (100 * model[field]) + "%";
+      bar.append(text("span", score(model[field])));
+      bar.setAttribute("aria-label", label + " " + score(model[field]));
+      pair.append(bar);
     }
-    el("model-bars").append(group);
+    row.append(pair);
+    el("f1-chart").append(row);
   }
+  table("recall-grid", ["Mô hình","Thấp","TB","Cao"], ranked.map(model =>
+    [model.model,percent(model.recall_low),percent(model.recall_medium),percent(model.recall_high)]
+  ));
+  const rows = el("recall-grid").querySelectorAll("tbody tr");
+  ranked.forEach((model,index) => {
+    ["recall_low","recall_medium","recall_high"].forEach((field,column) => {
+      rows[index].cells[column+1].style.backgroundColor = "rgba(83, 111, 224, " + model[field]*0.42 + ")";
+    });
+  });
 }
 
 function setupFilters() {
