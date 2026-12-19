@@ -172,7 +172,7 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 
 | Hàm | Tham số và việc làm |
 |---|---|
-| `drawYearChart(yearCounts)` | `yearCounts` là mảng đếm ba nhóm cho mỗi năm. Tạo cột chồng từ số game. Hàm nhỏ `shape(tag, attributes, label)` tạo từng thành phần SVG của hình. |
+| `drawYearChart(yearCounts, visibleYears)` | `yearCounts` là mảng đếm ba nhóm cho mỗi năm. Tạo cột chồng từ số game. Hàm nhỏ `shape(tag, attributes, label)` tạo từng thành phần SVG của hình. |
 | `drawOwnerMix(counts, total)` | `counts` là số game theo ba lớp. Tính tỷ lệ trên `total` và vẽ donut, ghi số lượng cạnh tỷ lệ. |
 | `drawRanking(rows)` | `rows` có tên thể loại, tử số và mẫu số. Vẽ thanh xếp hạng theo tỷ lệ nhóm cao và ghi trị số phần trăm. |
 | `render()` | Đọc bộ lọc HTML, lọc mảng game, cập nhật KPI, biểu đồ và bảng insight. Mốc Wilson và danh sách đủ chuẩn đến từ Python. Khi đổi ngưỡng 20/50, chọn danh sách tương ứng rồi lọc hiển thị. |

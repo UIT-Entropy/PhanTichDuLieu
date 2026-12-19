@@ -1,6 +1,6 @@
-const tierColors = ["#526b98", "#9e7a39", "#2e8f77"];
+const tierColors = ["#a7bacd", "#527392", "#007e71"];
 
-function drawYearChart(yearCounts) {
+function drawYearChart(yearCounts, visibleYears) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 620 250");
@@ -22,16 +22,17 @@ function drawYearChart(yearCounts) {
   }
   for (const [index, counts] of yearCounts.entries()) {
     let top = 213;
-    const x = 70 + index * 55;
+    const stepX = 550 / visibleYears.length;
+    const x = 52 + (index + 0.5) * stepX - 15;
     for (const [tier, count] of counts.entries()) {
       const height = count / (step*4) * 184;
       top -= height;
       const bar = shape("rect", {x, y:top, width:30, height, fill:tierColors[tier]});
       const label = document.createElementNS(ns,"title");
-      label.textContent = years[index] + " · " + tierNames[tier] + ": " + number(count);
+      label.textContent = visibleYears[index] + " · " + tierNames[tier] + ": " + number(count);
       bar.append(label);
     }
-    shape("text", {x:x+15, y:235, "text-anchor":"middle"}, years[index]);
+    shape("text", {x:x+15, y:235, "text-anchor":"middle"}, visibleYears[index]);
   }
   el("years").replaceChildren(svg);
 }
@@ -51,7 +52,7 @@ function drawOwnerMix(counts, total) {
     const dot = text("span", "");
     dot.className = "legend-dot";
     dot.style.background = tierColors[index];
-    item.append(dot, text("span", name), text("strong", percent(shares[index])),
+    item.append(dot, text("span", name), text("strong", percent(total ? shares[index] : null)),
       text("small", number(counts[index]) + " game"));
     el("tiers").append(item);
   }
@@ -74,6 +75,24 @@ function drawRanking(rows) {
   }
 }
 
+function comparisonBars(id, rows, format) {
+  const target = el(id);
+  target.replaceChildren();
+  const largest = Math.max(0, ...rows.map(row => row.value ?? 0));
+  for (const row of rows) {
+    const item = text("div", "");
+    item.className = "compare-row";
+    const label = text("span", row.label);
+    label.append(text("small", number(row.size) + " game"));
+    const track = text("div", "");
+    const fill = text("i", "");
+    fill.style.width = (largest ? 100 * row.value / largest : 0) + "%";
+    track.append(fill);
+    item.append(label, track, text("strong", format(row.value)));
+    target.append(item);
+  }
+}
+
 function render() {
   const start = Number(el("start").value);
   const end = Number(el("end").value);
@@ -89,22 +108,25 @@ function render() {
   el("high").textContent = percent(highShare(filtered));
   el("price").textContent = price(median(paid.map(game => game.usd)));
   el("reviews").textContent = number(median(filtered.map(game => game.reviews)));
-  const yearCounts = years.map(year => tierNames.map((_, tier) =>
+  const visibleYears = years.filter(year => year >= start && year <= end);
+  const yearCounts = visibleYears.map(year => tierNames.map((_, tier) =>
     filtered.filter(game => game.year === year && game.tier === tier).length
   ));
-  drawYearChart(yearCounts);
+  drawYearChart(yearCounts, visibleYears);
   const totals = tierNames.map((_, tier) => filtered.filter(game => game.tier === tier).length);
   drawOwnerMix(totals, filtered.length);
   el("sample-scope").textContent = start + "–" + end + " · " + number(filtered.length) + " game";
 
-  table("prices", ["Nhóm owners", "Số game", "Trung vị"], tierNames.map((label, index) => {
-    const sample = paid.filter(game => game.tier === index);
-    return [label, number(sample.length), price(median(sample.map(game => game.usd)))];
-  }));
-  table("coop", ["Co-op", "Số game", "Owners cao"], ["Không", "Có"].map((label, index) => {
-    const sample = filtered.filter(game => game.coop === index);
-    return [label, number(sample.length), percent(highShare(sample))];
-  }));
+  const priceRows = tierNames.map((label, index) => {
+    const group = paid.filter(game => game.tier === index);
+    return {label, value: median(group.map(game => game.usd)), size: group.length};
+  });
+  const coopRows = ["Không có Co-op", "Có Co-op"].map((label, index) => {
+    const group = filtered.filter(game => game.coop === index);
+    return {label, value: highShare(group), size: group.length};
+  });
+  comparisonBars("prices", priceRows, price);
+  comparisonBars("coop", coopRows, percent);
 
   const recent = filtered.filter(game => game.year >= marketStartYear);
   const market = steamData.genres.map((label, index) => {
@@ -112,12 +134,16 @@ function render() {
     return {label, total: sample.length, high: sample.filter(game => game.tier === 2).length};
   }).filter(row => row.total >= minGenreGames).sort((a, b) => b.high / b.total - a.high / a.total);
   drawRanking(market);
+  el("genre-lead").textContent = market.length
+    ? market[0].label + " dẫn đầu trong mẫu đang chọn · " + market[0].high + "/" + market[0].total + " game đạt nhóm owners cao."
+    : "Chưa có thể loại đủ 100 game trong giai đoạn đang chọn.";
   table("market", ["Thể loại", "Số game", "Owners cao", "Tỷ lệ"], market.map(row =>
     [row.label, number(row.total), number(row.high), percent(row.high / row.total)]
   ));
 
   const ids = new Set(filtered.map(game => game.id));
   const gems = steamData.gems[el("min-reviews").value].filter(game => ids.has(game.appid));
+  el("gem-count").textContent = number(gems.length);
   table("gems", ["Tựa game", "Năm", "Review", "Wilson", "Mốc", "Chênh lệch"], gems.slice(0, 10).map(game =>
     [game.name, game.release_year, number(game.total_reviews), score(game.wilson),
       score(game.peer_wilson), score(game.wilson_gap)]
@@ -147,7 +173,24 @@ table("models", ["Mô hình", "F1-macro validation", "F1-macro test", "Accuracy"
 const bestValidation = steamData.models.reduce((best, row) =>
   row.validation_macro_f1 > best.validation_macro_f1 ? row : best
 );
-el("model-note").textContent = bestValidation.model + " được chọn theo F1-macro validation.";
+const bestTest = steamData.models.reduce((best, row) => row.test_macro_f1 > best.test_macro_f1 ? row : best);
+el("model-note").textContent = bestValidation.model + " được chọn theo validation (" + score(bestValidation.validation_macro_f1) + "). Trên test, " + bestTest.model + " đạt F1-macro cao nhất (" + score(bestTest.test_macro_f1) + ").";
+for (const model of steamData.models) {
+  const group = text("div", "");
+  group.append(text("h3", model.model));
+  for (const [label, field] of [["Validation", "validation_macro_f1"], ["Test", "test_macro_f1"]]) {
+    const row = text("div", "");
+    row.className = "metric-row";
+    const bar = document.createElement("meter");
+    bar.min = 0;
+    bar.max = 1;
+    bar.value = model[field];
+    bar.setAttribute("aria-label", label + " · " + model.model);
+    row.append(text("span", label), bar, text("strong", score(model[field])));
+    group.append(row);
+  }
+  el("model-bars").append(group);
+}
 
 el("filters").addEventListener("change", event => {
   if (Number(el("start").value) > Number(el("end").value)) {
