@@ -2,9 +2,9 @@ import time
 
 import pandas as pd
 
-from game_record import normalize
-from steam_client import BudgetExpired
-from storage import export_table, read_json, update_status, write_json
+from crawler.collection.game_record import normalize
+from crawler.collection.steam_client import BudgetExpired
+from crawler.runtime.storage import export_table, read_json, update_status, write_json
 
 
 def owner_tier(midpoint, low_limit, medium_limit):
@@ -237,7 +237,7 @@ def export_games(run, config, records, quotas, complete):
     final = export_table(result.to_dict("records"), run / "processed" / prefix)
     summaries = run / "reviewer_playtime" / "summaries.json"
     if summaries.exists():
-        from reviewer_playtime import merge_summaries
+        from crawler.collection.reviewer_playtime import merge_summaries
 
         merged = merge_summaries(final, read_json(summaries))
         export_table(

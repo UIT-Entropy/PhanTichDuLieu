@@ -4,7 +4,7 @@ import numpy as np
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.preprocessing import MultiLabelBinarizer, StandardScaler
 
-from .data import LIST_COLUMNS
+from ..data import LIST_COLUMNS
 
 NUMBER_COLUMNS = ["log_price", "release_year", "is_free", "windows", "mac", "linux"]
 

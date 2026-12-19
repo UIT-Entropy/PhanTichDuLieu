@@ -1,6 +1,6 @@
 # Đồ án phân tích độ phổ biến của game Steam
 
-Dùng bộ dữ liệu 20.415 game phát hành từ 2016 đến 2025. Mỗi dòng trong `data/Data.csv` là một game. Dữ liệu được ghép từ Steam Store, SteamSpy và Steam User Reviews.
+Dùng bộ dữ liệu 20.415 game phát hành từ 2016 đến 2025. Mỗi dòng trong `data/processed/Data.csv` là một game. Dữ liệu được ghép từ Steam Store, SteamSpy và Steam User Reviews.
 
 ## Cách chạy
 
@@ -23,7 +23,7 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 | --- | --- |
 | `steam_analysis/data.py` | Đọc và kiểm tra CSV, tạo nhãn owners, log giá, review, Wilson và cách chia theo năm. |
 | `steam_analysis/insights.py` | Phân tích ba insight bằng các hàm nhận bảng game và trả bảng kết quả. |
-| `steam_analysis/models.py` | Class `StoreFeatures` lưu bộ chuẩn hóa và mã hóa từ train. Class `PopularityMLP` khai báo mạng hai lớp ẩn. CatBoost và baseline chạy qua `sklearn.pipeline.Pipeline` gồm tiền xử lý và phân loại. |
+| `steam_analysis/modeling/models.py` | Class `StoreFeatures` lưu bộ chuẩn hóa và mã hóa từ train. Class `PopularityMLP` khai báo mạng hai lớp ẩn. CatBoost và baseline chạy qua `sklearn.pipeline.Pipeline` gồm tiền xử lý và phân loại. |
 | `steam_analysis/plots.py` | Tạo các biểu đồ EDA, insight và đánh giá mô hình. |
 | `steam_analysis/pipeline.py` | Nối các bước và lưu kết quả. |
 

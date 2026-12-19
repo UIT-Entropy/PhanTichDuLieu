@@ -8,7 +8,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.metrics import accuracy_score, recall_score
 from sklearn.pipeline import Pipeline
 
-from .data import TIERS, split_by_year
+from ..data import TIERS, split_by_year
 from .store_features import StoreFeatures
 from .neural_network import SEED, fit_mlp, macro_f1, save_mlp_for_dashboard
 

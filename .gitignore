@@ -7,6 +7,6 @@ __pycache__/
 .ipynb_checkpoints/
 *.log
 outputs/
-data/research/
-data/final/
-data/SteamGames_insight_ready.csv
+data/raw/runs/
+data/interim/
+data/processed/analysis_features.csv

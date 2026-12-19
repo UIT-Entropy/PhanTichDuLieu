@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from finalize_dataset import finalize
-from steam_client import Collector
-from storage import ROOT, read_json, update_status, write_json, utcnow
-from research_pipeline import keep_awake
-from game_record import normalize
+from crawler.processing.finalize_dataset import finalize
+from crawler.collection.steam_client import Collector
+from crawler.runtime.storage import ROOT, read_json, update_status, write_json, utcnow
+from crawler.collection.research_pipeline import keep_awake
+from crawler.collection.game_record import normalize
 
 
 def store_patch(original, fresh):
@@ -192,8 +192,8 @@ def backfill(run, output, limit=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/research/steam_2016_2025")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "data/final/steam_2016_2025")
+    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/raw/runs/steam_2016_2025")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "data/interim/final/steam_2016_2025")
     parser.add_argument("--limit", type=int)
     args = parser.parse_args()
     work = args.run_dir / "backfill"

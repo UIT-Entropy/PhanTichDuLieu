@@ -11,7 +11,7 @@ from scipy.optimize import minimize_scalar
 from scipy.special import softmax
 from sklearn.metrics import f1_score, log_loss
 
-from .data import TIERS
+from ..data import TIERS
 from .store_features import NUMBER_COLUMNS
 
 SEED = 42

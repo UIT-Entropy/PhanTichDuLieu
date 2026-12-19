@@ -5,7 +5,7 @@
 ## 1. Luồng chạy và luồng thuyết trình
 
 ```text
-data/Data.csv
+data/processed/Data.csv
   → data.py: đọc, kiểm tra và tạo các cột phân tích
   → insights.py: tính bảng và kiểm định cho ba insight
   → models.py: huấn luyện và chấm các mô hình trên cùng cách chia
@@ -36,8 +36,8 @@ python -m steam_analysis.dashboard
 Sau đó mở `dashboard/index.html`. Nếu chỉ cần xem lại kết quả đã xuất, mở HTML trực tiếp. Khi chạy với bộ dữ liệu khác, dùng các đường dẫn tương ứng:
 
 ```powershell
-python -m steam_analysis.pipeline --data data/Data.csv --output outputs/my_run
-python -m steam_analysis.dashboard --data data/Data.csv --results outputs/my_run
+python -m steam_analysis.pipeline --data data/processed/Data.csv --output outputs/my_run
+python -m steam_analysis.dashboard --data data/processed/Data.csv --results outputs/my_run
 ```
 
 Tham số `--output` ở lệnh dashboard là đường dẫn tới file JavaScript sẽ ghi, mặc định `dashboard/data.js`. Trang HTML đọc file mặc định nằm cùng thư mục.
@@ -88,13 +88,13 @@ Các cột cần nhớ:
 
 ## 4. Huấn luyện và đánh giá mô hình
 
-### [models.py](../steam_analysis/models.py)
+### [models.py](../steam_analysis/modeling/models.py)
 
 Đọc theo thứ tự sau để theo dõi một dòng dữ liệu.
 
-1. [store_features.py](../steam_analysis/store_features.py) chuẩn hóa số và mã hóa danh sách nhãn.
-2. [models.py](../steam_analysis/models.py) chia tập theo năm, tạo Pipeline cho baseline và CatBoost, rồi so điểm các mô hình.
-3. [neural_network.py](../steam_analysis/neural_network.py) chứa mạng PyTorch, vòng lặp huấn luyện và phần xuất trọng số. Trong trình duyệt, `encodeGame` tạo lại vector đầu vào theo đúng thứ tự cột đã lưu.
+1. [store_features.py](../steam_analysis/modeling/store_features.py) chuẩn hóa số và mã hóa danh sách nhãn.
+2. [models.py](../steam_analysis/modeling/models.py) chia tập theo năm, tạo Pipeline cho baseline và CatBoost, rồi so điểm các mô hình.
+3. [neural_network.py](../steam_analysis/modeling/neural_network.py) chứa mạng PyTorch, vòng lặp huấn luyện và phần xuất trọng số. Trong trình duyệt, `encodeGame` tạo lại vector đầu vào theo đúng thứ tự cột đã lưu.
 
 Code dùng hai class có trạng thái rõ ràng. `StoreFeatures` giữ thông tin đã học để biến đổi các tập sau nhất quán. `PopularityMLP` giữ các lớp và trọng số học được. Các bước thống kê dùng hàm vì nhận dữ liệu rồi trả kết quả.
 
@@ -158,7 +158,7 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 
 `index.html` là dashboard chính. `studio.html` chứa form demo. Cả hai dùng `style.css` cho bố cục, bảng, màu và cách hiển thị trên điện thoại. Các thẻ script có `defer`, nên tải theo thứ tự khai báo và chạy khi HTML đã được đọc. `data.js` là file xuất tự động. Đọc `dashboard.py` để hiểu file này được tạo ra thế nào.
 
-### [shared.js](../dashboard/shared.js) dùng chung cho hai trang
+### [shared.js](../dashboard/assets/shared.js) dùng chung cho hai trang
 
 | Hàm hoặc biến | Giải thích |
 |---|---|
@@ -168,7 +168,7 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 | `table(id, headers, rows)` | `id` chỉ vùng đặt bảng, `headers` là tên cột, `rows` là mảng các dòng. Tạo bảng bằng DOM và hiển thị thông báo khi bộ lọc rỗng. |
 | `years`, `games`, `tierNames` | Danh sách năm từ cấu hình xuất bởi Python, các object game từ `steamData.games` và tên tiếng Việt của ba lớp theo thứ tự đã huấn luyện. |
 
-### [dashboard.js](../dashboard/dashboard.js) chỉ phục vụ dashboard phân tích
+### [dashboard.js](../dashboard/assets/dashboard.js) chỉ phục vụ dashboard phân tích
 
 | Hàm | Tham số và việc làm |
 |---|---|
@@ -222,7 +222,7 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 
 [Notebook phân tích](../notebooks/steam_analysis.ipynb) đọc `Data.csv`, hiển thị thống kê mô tả, gọi `run` và mở kết quả. `show_table(name, n=12)` đọc CSV kết quả và hiển thị tối đa `n` dòng. `show_figure(name)` mở PNG cùng tên. Cell cuối đọc metrics, lấy tên mô hình có macro-F1 validation cao nhất rồi minh họa dự đoán đúng và sai.
 
-[Hướng dẫn thu thập dữ liệu](../crawler/README.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core, observed, mode="submission")` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/Data.csv`.
+[Hướng dẫn thu thập dữ liệu](../crawler/README.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core, observed, mode="submission")` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/processed/Data.csv`.
 
 ## 8. Cách trả lời nhanh khi thầy chỉ vào code
 
@@ -234,4 +234,4 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 
 Khi ôn, ưu tiên tự chạy notebook và lần theo một dòng ở mỗi mục. Mở phần studio sau khi trình bày xong ba insight và kết quả test.
 
-Trong crawler, `sample_and_export` đọc trạng thái lần thu thập, sau đó gọi bốn hàm trong [sampling.py](../crawler/sampling.py). `select_games` trả danh sách mẫu và hạn ngạch. `enrich_games` bổ sung dữ liệu SteamSpy. `export_games` ghi bảng game. `write_quality_report` ghi số dòng, tỷ lệ thiếu và tình trạng thu thập.
+Trong crawler, `sample_and_export` đọc trạng thái lần thu thập, sau đó gọi bốn hàm trong [sampling.py](../crawler/processing/sampling.py). `select_games` trả danh sách mẫu và hạn ngạch. `enrich_games` bổ sung dữ liệu SteamSpy. `export_games` ghi bảng game. `write_quality_report` ghi số dòng, tỷ lệ thiếu và tình trạng thu thập.

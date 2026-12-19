@@ -7,21 +7,30 @@ Xem [tài liệu giải thích code và luồng thuyết trình](report/HUONG_DA
 | Thư mục | Nội dung |
 | --- | --- |
 | `crawler/` | Thu thập dữ liệu từ Steam, kiểm tra chất lượng và xuất CSV. |
-| `data/` | Bộ dữ liệu 20.415 game dùng trong báo cáo. |
+| `data/raw/` | 87 trang phản hồi JSON của danh mục SteamSpy trong [steamspy_catalog.zip](data/raw/steamspy_catalog.zip). |
+| `data/processed/` | [Data.csv](data/processed/Data.csv) gồm 20.415 game sau khi ghép nguồn, lọc và chọn 31 cột. |
 | `steam_analysis/` | Tiền xử lý, phân tích ba câu hỏi nghiên cứu, kiểm định và huấn luyện mô hình. |
 | `notebooks/` | Notebook trình bày sáu bước CRISP-DM. |
 | `dashboard/` | Mở `index.html` để xem kết quả hoặc `studio.html` để thử cấu hình game. |
 | `report/` | Báo cáo PDF, nguồn LaTeX, hình và hướng dẫn đọc code. |
 
+## Thư mục theo chức năng
+
+- `crawler/collection/` gọi API, lập danh sách game và bổ sung playtime.
+- `crawler/processing/` chọn mẫu, kiểm tra phạm vi game, xử lý giá trị thiếu và xuất bảng.
+- `crawler/runtime/` đọc ghi cache và theo dõi tiến độ.
+- `steam_analysis/modeling/` chứa bộ mã hóa dữ liệu, mô hình phân loại và mạng MLP.
+- `dashboard/assets/` chứa CSS và JavaScript của dashboard. Mã riêng của demo dự đoán nằm trong `dashboard/studio/`.
+
 ## Đọc code để trình bày
 
-1. Mở `crawler/research_pipeline.py` để xem cách lập danh sách game. Hàm `sample_and_export` gọi các bước chọn mẫu và xuất dữ liệu trong `crawler/sampling.py`.
+1. Mở `crawler/collection/research_pipeline.py` để xem cách lập danh sách game. Hàm `sample_and_export` gọi các bước chọn mẫu và xuất dữ liệu trong `crawler/processing/sampling.py`.
 2. Trong `steam_analysis/pipeline.py`, đọc `run` từ trên xuống. Hàm `analyze_games` gọi ba phân tích trong `insights.py`. Hàm `save_analysis_tables` ghi các bảng dùng trong báo cáo.
-3. Mở `steam_analysis/models.py` để xem cách chia tập và so sánh ba mô hình. Theo `StoreFeatures` sang `store_features.py` để giải thích đầu vào. Theo `fit_mlp` sang `neural_network.py` để giải thích vòng huấn luyện.
+3. Mở `steam_analysis/modeling/models.py` để xem cách chia tập và so sánh ba mô hình. Theo `StoreFeatures` sang `store_features.py` để giải thích đầu vào. Theo `fit_mlp` sang `neural_network.py` để giải thích vòng huấn luyện.
 4. Mở `dashboard/index.html` để trình bày kết quả. Trang `dashboard/studio.html` dùng các script trong `dashboard/studio/` để thử cấu hình game.
 
 ## Thu thập dữ liệu Steam
 
-[Mã nguồn crawler](crawler/research_pipeline.py) · [Hướng dẫn chạy và tiếp tục từ cache](crawler/README.md) · [Bộ kiểm thử](crawler/tests)
+[Mã nguồn crawler](crawler/collection/research_pipeline.py) · [Hướng dẫn chạy và tiếp tục từ cache](crawler/README.md)
 
-Chạy `python crawler/main.py --help` để xem các bước thu thập từ SteamSpy và Steam Store. [reviewer_playtime.py](crawler/reviewer_playtime.py) bổ sung thời gian chơi của người viết đánh giá từ Steam User Reviews. [export_single_dataset.py](crawler/export_single_dataset.py) với `--mode submission` xuất 31 cột theo định dạng [Data.csv](data/Data.csv). Có thể dùng ngay bản 20.415 game đã chốt để chạy phân tích. Lần thu thập mới có thể cho số liệu khác.
+Chạy `python -m crawler.main --help` để xem các bước thu thập từ SteamSpy và Steam Store. [reviewer_playtime.py](crawler/collection/reviewer_playtime.py) bổ sung thời gian chơi của người viết đánh giá từ Steam User Reviews. [export_single_dataset.py](crawler/processing/export_single_dataset.py) với `--mode submission` xuất 31 cột theo định dạng [Data.csv](data/processed/Data.csv). Có thể dùng ngay bản 20.415 game đã chốt để chạy phân tích. Lần thu thập mới có thể cho số liệu khác.

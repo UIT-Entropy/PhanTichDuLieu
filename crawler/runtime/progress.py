@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 LOCAL = timezone(timedelta(hours=7))
 
 
@@ -196,8 +196,8 @@ def render(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/research/steam_2016_2025")
-    parser.add_argument("--csv", type=Path, default=ROOT / "data/SteamGames_insight_ready.csv")
+    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/raw/runs/steam_2016_2025")
+    parser.add_argument("--csv", type=Path, default=ROOT / "data/processed/Data.csv")
     parser.add_argument(
         "--watch", action="store_true", help="Refresh continuously; Ctrl+C exits monitor only"
     )

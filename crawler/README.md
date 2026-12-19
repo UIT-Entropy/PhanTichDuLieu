@@ -19,7 +19,7 @@ Từ thư mục gốc repo:
 
 ```powershell
 python -m pip install -r requirements-crawl.txt
-python crawler/main.py --run-dir data/research/steam_2016_2025
+python -m crawler.main --run-dir data/raw/runs/steam_2016_2025
 ```
 
 Chạy lại **đúng lệnh trên** để tiếp tục từ JSON cache sau khi dừng.
@@ -31,9 +31,9 @@ Một lượt crawl có thể kéo dài nhiều giờ hoặc nhiều ngày, khô
 Có thể chạy riêng từng giai đoạn:
 
 ```powershell
-python crawler/main.py --stage discover
-python crawler/main.py --stage metadata
-python crawler/main.py --stage sample
+python -m crawler.main --stage discover
+python -m crawler.main --stage metadata
+python -m crawler.main --stage sample
 ```
 
 `discover` duyệt tất cả trang SteamSpy đến trang rỗng, không dừng sau vài trang đầu.
@@ -80,7 +80,7 @@ Lỗi chi tiết dùng catalog fallback có cờ và log, không thay bằng gam
 ## Chạy tự động qua đêm (8 giờ)
 
 ```powershell
-python -u crawler/main.py --stage overnight --hours 8 --run-dir data/research/steam_2016_2025
+python -u -m crawler.main --stage overnight --hours 8 --run-dir data/raw/runs/steam_2016_2025
 ```
 
 Chế độ này dùng catalog đã lưu, không quay lại trang SteamSpy đang lỗi.
@@ -107,7 +107,7 @@ hoặc một tầng thiếu ứng viên. Kế hoạch và mốc thời gian lưu
 ## Pilot nhỏ
 
 ```powershell
-python crawler/main.py --run-dir data/research/pilot --max-pages 1 --limit 12 --allow-incomplete
+python -m crawler.main --run-dir data/raw/runs/pilot --max-pages 1 --limit 12 --allow-incomplete
 ```
 
 Pilot chỉ kiểm tra khả năng thu thập/xuất file. Trang đầu vẫn thiên về game phổ biến;
@@ -168,7 +168,7 @@ pipeline báo cáo độ đa dạng thay vì tuyên bố trước khi có dữ l
 ## Chạy tiếp toàn bộ ứng viên còn lại
 
 ```powershell
-python -u crawler/main.py --stage continue --run-dir data/research/steam_2016_2025
+python -u -m crawler.main --stage continue --run-dir data/raw/runs/steam_2016_2025
 ```
 
 Đọc lại audit/checkpoint, bỏ qua game đã xử lý thành công, thử lại request lỗi và
@@ -192,7 +192,7 @@ Xem `reports/engagement_metrics_quality.json` để biết số giá trị dùng
 ## Playtime từ người viết review
 
 ```powershell
-python -u crawler/reviewer_playtime.py --run-dir data/research/steam_2016_2025 --follow
+python -u -m crawler.collection.reviewer_playtime --run-dir data/raw/runs/steam_2016_2025 --follow
 ```
 
 Worker riêng dùng API `IUserReviewsService/GetAppReviews/v1/`, không cần API key,
@@ -231,13 +231,13 @@ Nguồn: https://partner.steamgames.com/doc/webapi/IUserReviewsService
 ## Chốt dataset từ cache, không gọi API
 
 ```powershell
-python crawler/finalize_dataset.py
+python -m crawler.processing.finalize_dataset
 ```
 
 Dừng các worker trước khi chốt để giữ snapshot nhất quán. Script không gọi mạng:
 đọc checkpoint mới nhất, khôi phục phản hồi Store còn ngoài checkpoint, ghép chi
 tiết SteamSpy đã cache, khôi phục cohort review từ những trang đã có và xuất vào
-`data/final/steam_2016_2025/`.
+`data/interim/final/steam_2016_2025/`.
 
 - `SteamGames_final_all.csv/.parquet`: toàn bộ game đúng type/ngày/năm trong frame quan sát.
 - `SteamGames_final_core.csv/.parquet`: game đủ tên, ngày, genre, is_free, giá USD,
@@ -253,13 +253,13 @@ tiết SteamSpy đã cache, khôi phục cohort review từ những trang đã c
   `data_dictionary.json` ghi schema/đơn vị; `README.md` ghi cách dùng và giới hạn.
 
 Dataset final này là tập quan sát có hạn chế độ bao phủ, không phải mẫu đại diện
-toàn Steam. Tất cả cache trong `data/research/` được giữ để tiếp tục bổ sung sau.
+toàn Steam. Tất cả cache trong `data/raw/runs/` được giữ để tiếp tục bổ sung sau.
 
 ## Backfill chỉ trên tập final đã chốt
 
 ```powershell
-python -u crawler/backfill_dataset.py
-python -u crawler/reviewer_playtime.py --dataset data/final/steam_2016_2025/SteamGames_final_all.parquet
+python -u -m crawler.collection.backfill_dataset
+python -u -m crawler.collection.reviewer_playtime --dataset data/interim/final/steam_2016_2025/SteamGames_final_all.parquet
 ```
 
 Chạy hai lệnh bằng hai terminal. Không mở rộng tập ứng viên. Lệnh đầu cố định danh
@@ -271,11 +271,11 @@ Store còn thiếu, không tạo giá=0 cho game trả phí không có giá. Kh�
 
 Lượt backfill tự dựng lại final sau mỗi 500 request thành công và khi hết từng phase;
 không có HTTP trong bước dựng final. Source backfill không ghi đè trạng thái của
-review worker. Theo dõi `data/research/steam_2016_2025/backfill/status.json` và worker.log.
+review worker. Theo dõi `data/raw/runs/steam_2016_2025/backfill/status.json` và worker.log.
 
 Review worker chỉ xử lý các game thuộc file --dataset, tái sử dụng summary/cache,
 tiếp tục cohort còn chưa đủ cap nếu lịch sử chưa hết. Bảng ghép review cập nhật dần
-tại `data/final/steam_2016_2025/SteamGames_final_with_reviewer_playtime.*`; bản all/core
+tại `data/interim/final/steam_2016_2025/SteamGames_final_with_reviewer_playtime.*`; bản all/core
 được source backfill cập nhật theo chu kỳ kể trên. Khi cả hai kết thúc có thể chạy
 finalize_dataset.py thêm lần nữa để chốt snapshot đồng bộ cuối cùng.
 
@@ -308,10 +308,10 @@ chạy lại validation. CSV list luôn là JSON array kể cả khi xuất lạ
 ## Output để tìm ba insight
 
 ```powershell
-python crawler/prepare_insight_data.py
+python -m crawler.processing.prepare_insight_data
 ```
 
-Tạo snapshot `data/analysis_ready/steam_2016_2025/` từ bản final, không gọi API.
+Tạo snapshot `data/interim/analysis_ready/steam_2016_2025/` từ bản final, không gọi API.
 `games_analysis` phục vụ Success Factors; `genre_opportunity_input` và bảng genre/năm
 phục vụ Opportunity Matrix trong tập quan sát; `hidden_gems_input` giữ Wilson,
 owners/reviews và benchmark content genre/năm. Có cờ readiness, không tự kết luận
@@ -336,7 +336,7 @@ nguyên bộ lọc/methodology; thay tốc độ không đổi nội dung mẫu.
 ## Xem tiến độ trực tiếp
 
 ```powershell
-python crawler/progress.py --watch
+python -m crawler.runtime.progress --watch
 ```
 
 Mặc định cập nhật mỗi 5 giây; bỏ --watch để xem một lần, thêm --json để lấy JSON.
@@ -348,12 +348,12 @@ ETA, rate limit và thời gian CSV được cập nhật. Ctrl+C chỉ đóng m
 ## Một CSV để nộp, chưa làm feature engineering
 
 ```powershell
-python crawler/export_single_dataset.py --mode submission
+python -m crawler.processing.export_single_dataset --mode submission
 ```
 
-Ghi đúng `data/SteamGames_insight_ready.csv`, 1 game/dòng. Giữ thuộc tính nguồn,
+Ghi đúng `data/processed/Data.csv`, 1 game/dòng. Giữ thuộc tính nguồn,
 giá, owners range (và hai đầu khoảng đã parse), positive/negative reviews, CCU,
-thống kê playtime của mẫu người viết review với tên cột như trong `data/Data.csv`. Bản nộp bỏ timestamp từng nguồn. Bỏ log,
+thống kê playtime của mẫu người viết review với tên cột như trong `data/processed/Data.csv`. Bản nộp bỏ timestamp từng nguồn. Bỏ log,
 score Wilson, tier, percentile, benchmark, cờ mô hình và nhãn success/fail.
 Những biến đó có thể được tính ở bước tiền xử lý/EDA của bài làm.
 Các cột playtime SteamSpy không đáng tin (nguồn trả toàn 0) không dùng trong bản nộp.
@@ -363,9 +363,3 @@ Mode được lưu trong single_csv_export.json để các lần publish tiếp 
 bản nộp. Dùng --mode analysis nếu cần xuất lại bảng feature đầy đủ. Các cache và
 bảng phân tích nội bộ không bị xóa. Game 0/ít review vẫn được giữ; dataset không
 gán trước nhãn thành công/thất bại hoặc doanh thu/lỗ.
-
-## Kiểm thử
-
-```powershell
-python -m pytest crawler/tests -q --basetemp .pytest-research-temp
-```

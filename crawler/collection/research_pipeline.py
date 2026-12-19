@@ -1,4 +1,4 @@
-from sampling import enrich_games, export_games, select_games, stratify, write_quality_report
+from crawler.processing.sampling import enrich_games, export_games, select_games, stratify, write_quality_report
 
 import argparse
 import math
@@ -7,9 +7,9 @@ import time
 from contextlib import contextmanager, redirect_stdout, redirect_stderr
 from datetime import datetime, timezone
 from pathlib import Path
-from game_record import normalize, release_date, sanitize_engagement
-from storage import ROOT, export_table, read_json, update_status, utcnow, write_json
-from steam_client import BudgetExpired, Collector
+from crawler.collection.game_record import normalize, release_date, sanitize_engagement
+from crawler.runtime.storage import ROOT, export_table, read_json, update_status, utcnow, write_json
+from crawler.collection.steam_client import BudgetExpired, Collector
 
 
 @contextmanager
@@ -260,7 +260,7 @@ def main(argv=None):
         "--hours", type=float, default=8, help="Overnight wall-clock budget (default 8h)"
     )
     parser.add_argument(
-        "--run-dir", type=Path, default=ROOT / "data" / "research" / "steam_2016_2025"
+        "--run-dir", type=Path, default=ROOT / "data" / "raw" / "runs" / "steam_2016_2025"
     )
     parser.add_argument(
         "--max-pages", type=int, help="Pilot only: cap discovery; frame stays incomplete"

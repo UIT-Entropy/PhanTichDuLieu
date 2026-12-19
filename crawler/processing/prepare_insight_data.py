@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dataset_quality import validate_dataset
-from storage import ROOT, export_table, read_json, write_json, utcnow
+from crawler.processing.dataset_quality import validate_dataset
+from crawler.runtime.storage import ROOT, export_table, read_json, write_json, utcnow
 
 # Explicit analytical taxonomy. Preserve every original Steam genre separately.
 CONTENT_GENRES = {
@@ -295,7 +295,7 @@ def prepare(source, output):
             ],
             "output_tables": list(tables),
             "network_requests": 0,
-            "refresh_command": "python crawler/prepare_insight_data.py",
+            "refresh_command": "python -m crawler.processing.prepare_insight_data",
         },
     )
     lines = [
@@ -340,9 +340,9 @@ if __name__ == "__main__":
     import json
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-dir", type=Path, default=ROOT / "data/final/steam_2016_2025")
+    parser.add_argument("--source-dir", type=Path, default=ROOT / "data/interim/final/steam_2016_2025")
     parser.add_argument(
-        "--output-dir", type=Path, default=ROOT / "data/analysis_ready/steam_2016_2025"
+        "--output-dir", type=Path, default=ROOT / "data/interim/analysis_ready/steam_2016_2025"
     )
     args = parser.parse_args()
     print(

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DATA = ROOT / "data" / "Data.csv"
+DEFAULT_DATA = ROOT / "data" / "processed" / "Data.csv"
 DEFAULT_OUTPUT = ROOT / "outputs" / "steam_analysis"
 FIRST_YEAR, LAST_YEAR = 2016, 2025
 VALIDATION_YEAR = 2023

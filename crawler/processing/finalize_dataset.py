@@ -9,11 +9,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from storage import ROOT, export_table, read_json, update_status, utcnow, write_json
-from game_record import normalize, release_date, sanitize_engagement
-from reviewer_playtime import aggregate, merge_summaries
-from dataset_quality import engineer_features, validate_dataset, tier_methodology
-from product_scope import filter_game_scope
+from crawler.runtime.storage import ROOT, export_table, read_json, update_status, utcnow, write_json
+from crawler.collection.game_record import normalize, release_date, sanitize_engagement
+from crawler.collection.reviewer_playtime import aggregate, merge_summaries
+from crawler.processing.dataset_quality import engineer_features, validate_dataset, tier_methodology
+from crawler.processing.product_scope import filter_game_scope
 
 
 def recover_review_summaries(run):
@@ -530,8 +530,8 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/research/steam_2016_2025")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "data/final/steam_2016_2025")
+    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/raw/runs/steam_2016_2025")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "data/interim/final/steam_2016_2025")
     args = parser.parse_args()
     print(
         json.dumps(

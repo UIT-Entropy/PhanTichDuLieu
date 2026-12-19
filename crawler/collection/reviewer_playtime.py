@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from steam_client import Collector
-from storage import ROOT, export_table, read_json, update_status, utcnow, write_json
-from research_pipeline import keep_awake
-from game_record import number
+from crawler.collection.steam_client import Collector
+from crawler.runtime.storage import ROOT, export_table, read_json, update_status, utcnow, write_json
+from crawler.collection.research_pipeline import keep_awake
+from crawler.collection.game_record import number
 
 
 def aggregate(appid, reviews, fetched_at, requested, exhausted):
@@ -142,7 +142,7 @@ def publish(run, summaries, dataset=None):
     if base.exists():
         merged = merge_summaries(pd.read_parquet(base), summaries)
         if dataset and "genre_year_popularity_percentile_median" in merged:
-            from dataset_quality import publish_review_snapshot
+            from crawler.processing.dataset_quality import publish_review_snapshot
 
             merged = publish_review_snapshot(merged, base.parent, summaries)
         target = (
@@ -183,7 +183,7 @@ def coverage_order(ids, dataset, summaries):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/research/steam_2016_2025")
+    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/raw/runs/steam_2016_2025")
     parser.add_argument("--max-reviews", type=int, default=200)
     parser.add_argument("--limit", type=int)
     parser.add_argument(

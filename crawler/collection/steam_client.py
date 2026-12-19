@@ -4,8 +4,8 @@ import time
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 import requests
-from game_record import number
-from storage import read_json, update_status, utcnow, write_json
+from crawler.collection.game_record import number
+from crawler.runtime.storage import read_json, update_status, utcnow, write_json
 
 
 SPY = "https://steamspy.com/api.php"

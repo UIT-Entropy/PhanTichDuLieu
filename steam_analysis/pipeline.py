@@ -25,7 +25,7 @@ from .insights import (
     hidden_gems,
     market_opportunities,
 )
-from .models import evaluate_models
+from .modeling.models import evaluate_models
 from .plots import plot_eda, plot_insights, plot_models
 
 

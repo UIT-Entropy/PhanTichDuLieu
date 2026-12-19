@@ -8,11 +8,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dataset_quality import validate_dataset
-from prepare_insight_data import build_tables
-from storage import ROOT, replace_with_retry, write_json
-from game_record import CORE_COLUMNS
-from product_scope import filter_game_scope
+from crawler.processing.dataset_quality import validate_dataset
+from crawler.processing.prepare_insight_data import build_tables
+from crawler.runtime.storage import ROOT, replace_with_retry, write_json
+from crawler.collection.game_record import CORE_COLUMNS
+from crawler.processing.product_scope import filter_game_scope
 
 
 SUBMISSION_COLUMNS = [
@@ -166,8 +166,8 @@ def write_single_csv(core, observed, output, mode="analysis"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-dir", type=Path, default=ROOT / "data/final/steam_2016_2025")
-    parser.add_argument("--output", type=Path, default=ROOT / "data/SteamGames_insight_ready.csv")
+    parser.add_argument("--source-dir", type=Path, default=ROOT / "data/interim/final/steam_2016_2025")
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument(
         "--mode",
         choices=["submission", "analysis"],
@@ -175,6 +175,9 @@ def main():
         help="Submission keeps source data and reviewer aggregates; analysis also exports engineered features",
     )
     args = parser.parse_args()
+    if args.output is None:
+        filename = "Data.csv" if args.mode == "submission" else "analysis_features.csv"
+        args.output = ROOT / "data" / "processed" / filename
     core = pd.read_parquet(args.source_dir / "SteamGames_final_core.parquet")
     observed = pd.read_parquet(args.source_dir / "SteamGames_final_all.parquet")
     core, _ = filter_game_scope(core)

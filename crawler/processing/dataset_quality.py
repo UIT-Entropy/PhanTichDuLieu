@@ -3,8 +3,8 @@
 import numpy as np
 import pandas as pd
 
-from game_record import CORE_COLUMNS, owners_range
-from product_scope import exclusion_reason, filter_game_scope
+from crawler.collection.game_record import CORE_COLUMNS, owners_range
+from crawler.processing.product_scope import exclusion_reason, filter_game_scope
 
 LOW_OWNERS_MAX = 20_000
 HIGH_OWNERS_MIN = 100_000
@@ -187,7 +187,7 @@ def tier_methodology():
 
 def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
     """Refresh the already-validated frozen metadata without replaying raw caches."""
-    from storage import export_table, read_json, write_json, utcnow
+    from crawler.runtime.storage import export_table, read_json, write_json, utcnow
 
     frame = frame.copy()
     frame, _ = filter_game_scope(frame)
@@ -313,7 +313,7 @@ def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
     single_target = output / "single_csv_export.json"
     if single_target.exists():
         from pathlib import Path
-        from export_single_dataset import write_single_csv
+        from crawler.processing.export_single_dataset import write_single_csv
 
         export_config = read_json(single_target)
         target = Path(export_config["path"])
