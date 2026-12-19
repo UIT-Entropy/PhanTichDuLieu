@@ -136,7 +136,7 @@ function renderPrices(filtered) {
   const gap = 100 * (withCoop.value - withoutCoop.value);
   const comparable = withCoop.size > 0 && withoutCoop.size > 0;
   el("coop-gap").textContent = comparable
-    ? (gap > 0 ? "+" : "") + gap.toLocaleString("vi-VN", {maximumFractionDigits: 1}) + " đ. %"
+    ? (gap > 0 ? "+" : "") + gap.toLocaleString("vi-VN", {maximumFractionDigits: 1}) + " điểm %"
     : "Thiếu nhóm đối chiếu";
   el("coop-base").textContent = "Có Co-op " + percent(withCoop.value) + " · Không Co-op " + percent(withoutCoop.value);
   el("price-reading").textContent = priceRows[0].size && priceRows[2].size
@@ -161,7 +161,8 @@ function renderGenres(filtered) {
     ? "Mốc đối chiếu: " + percent(highShare(recent)) + " trong " + number(recent.length) +
       " game cùng giai đoạn và bộ lọc. Mỗi game chỉ được đếm một lần ở mốc này."
     : "Bộ lọc hiện tại không có game phát hành từ 2022.";
-  drawRanking(market);
+  drawRanking(market.slice(0, 5));
+  el("genre-empty").hidden = market.length > 0;
   el("genre-lead").textContent = market.length
     ? market[0].label + " dẫn đầu trong mẫu đang chọn · " + market[0].high + "/" + market[0].total + " game đạt nhóm owners cao."
     : "Chưa có thể loại đủ 100 game trong giai đoạn đang chọn.";
@@ -171,9 +172,42 @@ function renderGenres(filtered) {
 
 }
 
+function drawGemChart(gems) {
+  const chart = el("gem-chart");
+  const rows = gems.slice(0, 5);
+  chart.replaceChildren();
+  if (!rows.length) {
+    chart.append(text("p", "Không có ứng viên ở ngưỡng review đang chọn."));
+    return;
+  }
+  for (const game of rows) {
+    const item = text("div", "");
+    item.className = "gem-row";
+    const header = text("div", "");
+    const link = text("a", game.name);
+    link.href = "https://store.steampowered.com/app/" + Number(game.appid) + "/";
+    header.append(link, text("strong", "+" + score(game.wilson_gap)));
+    const track = text("div", "");
+    track.className = "wilson-track";
+    const interval = text("i", "");
+    interval.style.left = 100 * game.peer_wilson + "%";
+    interval.style.width = 100 * (game.wilson - game.peer_wilson) + "%";
+    track.append(interval);
+    track.title = "Mốc " + score(game.peer_wilson) + " · Game " + score(game.wilson);
+    track.setAttribute("aria-label", track.title);
+    item.append(header, track);
+    chart.append(item);
+  }
+  const axis = text("div", "");
+  axis.className = "wilson-axis";
+  axis.append(text("span", "0"), text("span", "Điểm Wilson"), text("span", "1"));
+  chart.append(axis);
+}
+
 function renderGems(filtered) {
   const ids = new Set(filtered.map(game => game.id));
   const gems = steamData.gems[el("min-reviews").value].filter(game => ids.has(game.appid));
+  drawGemChart(gems);
   const at20 = steamData.gems["20"].filter(game => ids.has(game.appid)).length;
   const at50 = steamData.gems["50"].filter(game => ids.has(game.appid)).length;
   el("gem-range").textContent = number(at20) + " → " + number(at50);
