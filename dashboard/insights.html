@@ -17,7 +17,7 @@
 <nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html" aria-current="page">Ba insight</a><a href="models.html">ML / DL</a></nav>
 <a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
 </div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Studio nên khảo sát giá, Co-op hay thể loại nào?</h1></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
+<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><div class="goal-label">Chọn giả thuyết để thử nghiệm</div><h1>Có nên đưa Co-op vào bản chơi thử?</h1></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
 <form class="filters panel" id="filters">
 <label>Từ năm<select id="start"></select></label>
 <label>Đến năm<select id="end"></select></label>
@@ -29,10 +29,11 @@
 </form>
 <p class="sample-scope" id="sample-scope"></p>
 </div><nav class="insight-totals" aria-label="Kết quả trong bộ lọc">
-<a href="#findings-price"><small>Chênh lệch owners cao · Co-op</small><strong id="coop-gap"></strong><span id="coop-base"></span></a>
-<a href="#findings-genre"><small>Thể loại dẫn đầu · từ 2022</small><strong id="genre-rate"></strong><span id="genre-base"></span></a>
-<a href="#findings-gems"><small>Hidden gems</small><strong id="gem-range"></strong><span>≥ 20 → ≥ 50 review</span></a>
+<a href="#findings-price"><small>Chênh lệch tỷ lệ owners cao</small><strong id="coop-gap"></strong><span id="coop-base"></span></a>
+<a href="#findings-genre"><small>Thể loại để đối chiếu · từ 2022</small><strong id="genre-rate"></strong><span id="genre-base"></span></a>
+<a href="#findings-gems"><small>Game đáng đọc review</small><strong id="gem-range"></strong><span>≥ 20 → ≥ 50 review</span></a>
 </nav>
+<div class="decision-line"><span id="test-idea"></span><a class="continue" href="models.html">Đánh giá mô hình dự đoán →</a></div>
 <div class="insight-workspace">
   <section class="panel" id="findings-price">
     <small class="section-id">Insight 1</small>
@@ -57,4 +58,5 @@
     <div id="gem-chart"></div>
     <details><summary>Top 10 và cách xếp hạng</summary><p><b id="gem-count"></b> ứng viên owners thấp. Xếp theo chênh lệch giữa điểm Wilson và trung vị của nhóm đối chiếu (ít nhất 30 game).</p><p id="gem-example"></p><div id="gems"></div></details>
   </section>
-</div></main></body></html>
+</div>
+</main></body></html>

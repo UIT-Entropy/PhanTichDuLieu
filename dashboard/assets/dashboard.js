@@ -88,7 +88,7 @@ function render() {
   const genre = el("genre").value;
   const pricing = el("pricing").value;
   const params = new URLSearchParams({start, end, genre, pricing});
-  for (const link of document.querySelectorAll(".app-inner nav a")) {
+  for (const link of document.querySelectorAll(".app-inner nav a, .continue")) {
     const target = new URL(link.href);
     target.search = params.toString();
     link.href = target.href;
@@ -118,10 +118,17 @@ function renderOverview(filtered, start, end) {
   ));
   drawYearChart(yearCounts, visibleYears);
   const totals = tierNames.map((_, tier) => filtered.filter(game => game.tier === tier).length);
-  const largest = Math.max(...totals);
-  const leaders = tierNames.filter((name, index) => totals[index] === largest);
-  el("dominant").textContent = largest ? leaders.join(" / ") : "—";
-  el("dominant-count").textContent = largest ? number(largest) + " game · " + percent(largest / filtered.length) : "Không có game";
+  if (filtered.length === games.length) {
+    const largest = Math.max(...totals);
+    el("context-label").textContent = "Nhóm đông nhất";
+    el("dominant").textContent = tierNames[totals.indexOf(largest)];
+    el("dominant-count").textContent = number(largest) + " game · " + percent(largest / games.length);
+  } else {
+    const gap = 100 * (highShare(filtered) - highShare(games));
+    el("context-label").textContent = "Chênh lệch so với toàn mẫu";
+    el("dominant").textContent = filtered.length ? (gap > 0 ? "+" : "") + number(Math.round(gap * 10) / 10) + " điểm %" : "—";
+    el("dominant-count").textContent = "Toàn mẫu · " + percent(highShare(games));
+  }
   drawOwnerMix(totals, filtered.length);
 
 }
@@ -142,6 +149,13 @@ function renderPrices(filtered) {
   el("coop-gap").textContent = comparable
     ? (gap > 0 ? "+" : "") + gap.toLocaleString("vi-VN", {maximumFractionDigits: 1}) + " điểm %"
     : "Thiếu nhóm đối chiếu";
+  if (!comparable) {
+    el("test-idea").textContent = "Mở rộng bộ lọc để có đủ hai nhóm Co-op.";
+  } else if (gap > 0) {
+    el("test-idea").textContent = "Thử cùng một màn solo và Co-op · So tỷ lệ người muốn chơi lại.";
+  } else {
+    el("test-idea").textContent = "Mẫu này chưa cho thấy lợi thế của Co-op · Thử bản solo trước.";
+  }
   el("coop-base").textContent = "Có Co-op " + percent(withCoop.value) + " · Không Co-op " + percent(withoutCoop.value);
   el("price-reading").textContent = priceRows[0].size && priceRows[2].size
     ? "Trong mẫu trả phí, giá niêm yết trung vị của nhóm owners cao là " + price(priceRows[2].value) +
@@ -248,15 +262,19 @@ function showModels() {
   const bestValidation = steamData.models.reduce((best, row) =>
     row.validation_macro_f1 > best.validation_macro_f1 ? row : best
   );
-  const bestTest = steamData.models.reduce((best, row) => row.test_macro_f1 > best.test_macro_f1 ? row : best);
+  const baseline = steamData.models.find(row => row.model === "Baseline");
+  const testGames = games.filter(game => game.year >= 2024 && game.year <= 2025);
+  const highGames = testGames.filter(game => game.tier === 2).length;
+  const detected = Math.round(highGames * bestValidation.recall_high);
   el("winner-val").textContent = bestValidation.model;
-  el("score-val").textContent = score(bestValidation.validation_macro_f1) + " F1-macro";
-  el("winner-test").textContent = bestTest.model;
-  el("score-test").textContent = score(bestTest.test_macro_f1) + " F1-macro";
-  const bestRecall = steamData.models.reduce((best, row) => row.recall_high > best.recall_high ? row : best);
-  el("best-recall").textContent = percent(bestRecall.recall_high);
-  el("recall-name").textContent = bestRecall.model + " · test";
-  el("test-count").textContent = number(games.filter(game => game.year >= 2024 && game.year <= 2025).length);
+  el("score-val").textContent = score(bestValidation.validation_macro_f1) + " · validation 2023";
+  el("selected-test").textContent = score(bestValidation.test_macro_f1);
+  el("test-baseline").textContent = "Baseline · " + score(baseline.test_macro_f1);
+  el("selected-recall").textContent = percent(bestValidation.recall_high);
+  el("recall-count").textContent = number(detected) + " / " + number(highGames) + " game nhóm cao";
+  el("model-limit").textContent = bestValidation.model + " bỏ sót " + number(highGames - detected) +
+    " / " + number(highGames) + " game nhóm cao · Dùng để sàng lọc ý tưởng.";
+  el("test-count").textContent = number(testGames.length);
   const ranked = steamData.models.slice().sort((a,b) => b.validation_macro_f1 - a.validation_macro_f1);
   for (const model of ranked) {
     const row = text("div", "");

@@ -17,7 +17,7 @@
 <nav aria-label="Điều hướng dashboard"><a href="index.html" aria-current="page">EDA</a><a href="insights.html">Ba insight</a><a href="models.html">ML / DL</a></nav>
 <a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
 </div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Nhóm owners nào chiếm tỷ trọng lớn nhất?</h1></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
+<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><div class="goal-label">Xác định mốc so sánh cho studio</div><h1>Bao nhiêu game đạt ít nhất 100.000 owners?</h1></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><div id="scope">
 <form class="filters panel" id="filters">
 <label>Từ năm<select id="start"></select></label>
 <label>Đến năm<select id="end"></select></label>
@@ -29,11 +29,10 @@
 </form>
 <p class="sample-scope" id="sample-scope"></p>
 </div><section aria-label="Tổng quan mẫu" id="overview">
-<div aria-live="polite" class="kpis">
-<div><span>Nhóm lớn nhất</span><strong id="dominant"></strong><small id="dominant-count"></small></div>
-<div><span>Tỷ lệ owners cao</span><strong id="high"></strong><small id="high-base"></small></div>
-<div><span>Giá niêm yết trung vị</span><strong id="price"></strong><small>Game trả phí</small></div>
-<div><span>Review trung vị</span><strong id="reviews"></strong></div>
+<div class="kpis decision-kpis" aria-live="polite">
+  <div class="primary"><span>Đạt ≥ 100.000 owners ước tính</span><strong id="high"></strong><small id="high-base"></small></div>
+  <div><span id="context-label">Nhóm đông nhất</span><strong id="dominant"></strong><small id="dominant-count"></small></div>
+  <div class="next-step"><a class="continue" href="insights.html">Đối chiếu game có và không có Co-op →</a></div>
 </div>
 <div class="overview overview-charts">
 <section class="panel">
@@ -44,7 +43,7 @@
 <section class="panel">
 <h2>Phân bố nhóm owners</h2>
 <div id="owner-bars"></div>
-<details><summary>Ngưỡng owners</summary><p class="note">Thấp nếu cận trên ≤ 20.000. Cao nếu cận dưới ≥ 100.000. Trung bình gồm các khoảng còn lại.</p></details>
+<details><summary>Ngưỡng owners và trung vị mẫu</summary><p>Giá trả phí <b id="price"></b> · Review <b id="reviews"></b></p><p class="note">Thấp nếu cận trên ≤ 20.000. Cao nếu cận dưới ≥ 100.000. Trung bình gồm các khoảng còn lại.</p></details>
 </section>
 </div>
 </section></main>

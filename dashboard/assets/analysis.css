@@ -109,3 +109,17 @@ main>.panel,.overview-charts>.panel{border:1px solid var(--line);border-radius:1
 .insight-workspace .gem-row{padding-block:3px;margin:8px 0 12px}
 .insight-workspace .wilson-track{height:5px;background:#edf0f7;margin-top:9px}
 .insight-workspace details{border-top:1px solid var(--line);padding-top:12px}
+.goal-label {font:600 13px/1.4 "Segoe UI",sans-serif;color:#384ca7;margin-bottom:3px}
+.title-row h1 {font-size:clamp(23px,2.25vw,34px);margin:0}
+.decision-kpis {grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.decision-kpis .primary,.insight-totals a:first-child {background:#243c97;color:white;border-color:#243c97}
+.decision-kpis .primary :is(strong,span,small),.decision-kpis .primary #high,.insight-totals a:first-child strong {color:white}
+.decision-kpis .primary small,.insight-totals a:first-child span {color:#e1e8ff}
+.decision-kpis .next-step,.decision-line {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.decision-line {margin:10px 0 14px;font-size:14px;flex-wrap:wrap}
+.continue {font-weight:600;color:#243c97;text-decoration:none}
+.continue:hover {text-decoration:underline}
+@media(max-width:680px){
+  .decision-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .decision-kpis>div:last-child{grid-column:1/-1}
+}
