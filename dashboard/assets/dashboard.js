@@ -1,4 +1,4 @@
-const tierColors = ["#cdc6b6", "#777368", "#963e24"];
+const tierColors = ["#b9c7ff", "#657ddd", "#303ea9"];
 
 function drawYearChart(yearCounts, visibleYears) {
   const ns = "http://www.w3.org/2000/svg";
@@ -18,7 +18,7 @@ function drawYearChart(yearCounts, visibleYears) {
   const step = share ? 25 : Math.ceil(max / 4);
   for (let i = 0; i <= 4; i++) {
     const y = 213 - i * 46;
-    shape("line", {x1: 52, x2: 612, y1: y, y2: y, stroke:"#d8d1c6"});
+    shape("line", {x1: 52, x2: 612, y1: y, y2: y, stroke:"#dae1ed"});
     shape("text", {x: 44, y: y+4, "text-anchor": "end"}, number(step*i) + (share ? "%" : ""));
   }
   for (const [index, counts] of yearCounts.entries()) {
@@ -41,24 +41,10 @@ function drawYearChart(yearCounts, visibleYears) {
 }
 
 function drawOwnerMix(counts, total) {
-  const shares = counts.map(value => total ? value / total : 0);
-  const first = shares[0] * 100;
-  const second = first + shares[1] * 100;
-  el("owner-ring").style.background = total
-    ? "conic-gradient(" + tierColors[0] + " 0 " + first + "%, " + tierColors[1] + " " +
-      first + "% " + second + "%, " + tierColors[2] + " " + second + "% 100%)"
-    : "#d8d1c6";
-  el("ring-count").textContent = number(total);
-  el("tiers").replaceChildren();
-  for (const [index, name] of tierNames.entries()) {
-    const item = text("li", "");
-    const dot = text("span", "");
-    dot.className = "legend-dot";
-    dot.style.background = tierColors[index];
-    item.append(dot, text("span", name), text("strong", percent(total ? shares[index] : null)),
-      text("small", number(counts[index]) + " game"));
-    el("tiers").append(item);
-  }
+  const rows = tierNames.map((label, index) => ({
+    label, value: total ? counts[index] / total : null, size: counts[index]
+  }));
+  comparisonBars("owner-bars", rows, percent);
 }
 
 function drawRanking(rows) {
@@ -81,7 +67,7 @@ function drawRanking(rows) {
 function comparisonBars(id, rows, format) {
   const target = el(id);
   target.replaceChildren();
-  const largest = Math.max(0, ...rows.map(row => row.value ?? 0));
+  const largest = id === "owner-bars" ? 1 : Math.max(0, ...rows.map(row => row.value ?? 0));
   for (const row of rows) {
     const item = text("div", "");
     item.className = "compare-row";
@@ -101,11 +87,25 @@ function render() {
   const end = Number(el("end").value);
   const genre = el("genre").value;
   const pricing = el("pricing").value;
+  const params = new URLSearchParams({start, end, genre, pricing});
+  for (const link of document.querySelectorAll(".app-inner nav a")) {
+    const target = new URL(link.href);
+    target.search = params.toString();
+    link.href = target.href;
+  }
   const filtered = games.filter(game =>
     game.year >= start && game.year <= end &&
     (genre === "" || game.genres.includes(Number(genre))) &&
     (pricing === "" || game.free === (pricing === "free"))
   );
+  el("sample-scope").textContent = start + "–" + end + " · " + number(filtered.length) + " game";
+  if (el("years")) renderOverview(filtered, start, end);
+  if (el("prices")) renderPrices(filtered);
+  if (el("market")) renderGenres(filtered);
+  if (el("gems")) renderGems(filtered);
+}
+
+function renderOverview(filtered, start, end) {
   const paid = filtered.filter(game => !game.free);
   el("count").textContent = number(filtered.length);
   el("high").textContent = percent(highShare(filtered));
@@ -119,8 +119,11 @@ function render() {
   drawYearChart(yearCounts, visibleYears);
   const totals = tierNames.map((_, tier) => filtered.filter(game => game.tier === tier).length);
   drawOwnerMix(totals, filtered.length);
-  el("sample-scope").textContent = start + "–" + end + " · " + number(filtered.length) + " game";
 
+}
+
+function renderPrices(filtered) {
+  const paid = filtered.filter(game => !game.free);
   const priceRows = tierNames.map((label, index) => {
     const group = paid.filter(game => game.tier === index);
     return {label, value: median(group.map(game => game.usd)), size: group.length};
@@ -132,6 +135,9 @@ function render() {
   comparisonBars("prices", priceRows, price);
   comparisonBars("coop", coopRows, percent);
 
+}
+
+function renderGenres(filtered) {
   const recent = filtered.filter(game => game.year >= marketStartYear);
   const market = steamData.genres.map((label, index) => {
     const sample = recent.filter(game => game.genres.includes(index));
@@ -145,6 +151,9 @@ function render() {
     [row.label, number(row.total), number(row.high), percent(row.high / row.total)]
   ));
 
+}
+
+function renderGems(filtered) {
   const ids = new Set(filtered.map(game => game.id));
   const gems = steamData.gems[el("min-reviews").value].filter(game => ids.has(game.appid));
   el("gem-count").textContent = number(gems.length);
@@ -154,71 +163,93 @@ function render() {
   ));
 }
 
-for (const id of ["start", "end"]) {
-  for (const year of years) {
-    const isDefault = year === (id === "start" ? firstYear : lastYear);
-    const option = new Option(year, year, isDefault, isDefault);
-    el(id).add(option);
-  }
-}
-steamData.genres.forEach((genre, index) => el("genre").add(new Option(genre, index)));
-
-const welch = steamData.tests[0];
-const odds = steamData.adjusted_coop;
-el("anova").textContent = "Kiểm định trên mẫu đầy đủ, cố định khi lọc. Welch ANOVA: F = " +
-  score(welch.statistic) + ", p " + (welch.p_value < 0.001 ? "< 0,001" : "= " + score(welch.p_value)) + ", n = " + number(welch.n) +
-  " game trả phí. Odds ratio Co-op đã điều chỉnh = " + score(odds.odds_ratio) +
-  ", khoảng tin cậy 95% [" + score(odds.ci_low) + " đến " + score(odds.ci_high) + "].";
-
-table("models", ["Mô hình", "F1-macro validation", "F1-macro test", "Accuracy", "Recall thấp", "Recall TB", "Recall cao"],
-  steamData.models.map(row => [row.model, score(row.validation_macro_f1), score(row.test_macro_f1),
-    percent(row.test_accuracy), percent(row.recall_low), percent(row.recall_medium), percent(row.recall_high)])
-);
-const bestValidation = steamData.models.reduce((best, row) =>
-  row.validation_macro_f1 > best.validation_macro_f1 ? row : best
-);
-const bestTest = steamData.models.reduce((best, row) => row.test_macro_f1 > best.test_macro_f1 ? row : best);
-el("model-note").textContent = bestValidation.model + " được chọn theo validation (" + score(bestValidation.validation_macro_f1) + "). Trên test, " + bestTest.model + " đạt F1-macro cao nhất (" + score(bestTest.test_macro_f1) + ").";
-for (const model of steamData.models) {
-  const group = text("div", "");
-  group.append(text("h3", model.model));
-  for (const [label, field] of [["Validation", "validation_macro_f1"], ["Test", "test_macro_f1"]]) {
-    const row = text("div", "");
-    row.className = "metric-row";
-    const bar = document.createElement("meter");
-    bar.min = 0;
-    bar.max = 1;
-    bar.value = model[field];
-    bar.setAttribute("aria-label", label + " · " + model.model);
-    row.append(text("span", label), bar, text("strong", score(model[field])));
-    group.append(row);
-  }
-  el("model-bars").append(group);
+function showTests() {
+  const welch = steamData.tests[0];
+  const odds = steamData.adjusted_coop;
+  el("anova").textContent = "Kiểm định trên mẫu đầy đủ, cố định khi lọc. Welch ANOVA: F = " +
+    score(welch.statistic) + ", p " + (welch.p_value < 0.001 ? "< 0,001" : "= " + score(welch.p_value)) + ", n = " + number(welch.n) +
+    " game trả phí. Odds ratio Co-op đã điều chỉnh = " + score(odds.odds_ratio) +
+    ", khoảng tin cậy 95% [" + score(odds.ci_low) + " đến " + score(odds.ci_high) + "].";
 }
 
-el("year-mode").addEventListener("change", render);
-el("filters").addEventListener("change", event => {
-  if (Number(el("start").value) > Number(el("end").value)) {
-    if (event.target.id === "start") el("end").value = el("start").value;
-    else el("start").value = el("end").value;
+function showModels() {
+  table("models", ["Mô hình", "F1-macro validation", "F1-macro test", "Accuracy", "Recall thấp", "Recall TB", "Recall cao"],
+    steamData.models.map(row => [row.model, score(row.validation_macro_f1), score(row.test_macro_f1),
+      percent(row.test_accuracy), percent(row.recall_low), percent(row.recall_medium), percent(row.recall_high)])
+  );
+  const bestValidation = steamData.models.reduce((best, row) =>
+    row.validation_macro_f1 > best.validation_macro_f1 ? row : best
+  );
+  const bestTest = steamData.models.reduce((best, row) => row.test_macro_f1 > best.test_macro_f1 ? row : best);
+  el("model-note").textContent = bestValidation.model + " được chọn theo validation (" + score(bestValidation.validation_macro_f1) + "). Trên test, " + bestTest.model + " đạt F1-macro cao nhất (" + score(bestTest.test_macro_f1) + ").";
+  for (const model of steamData.models) {
+    const group = text("div", "");
+    group.append(text("h3", model.model));
+    for (const [label, field] of [["Validation", "validation_macro_f1"], ["Test", "test_macro_f1"]]) {
+      const row = text("div", "");
+      row.className = "metric-row";
+      const bar = document.createElement("meter");
+      bar.min = 0;
+      bar.max = 1;
+      bar.value = model[field];
+      bar.setAttribute("aria-label", label + " · " + model.model);
+      row.append(text("span", label), bar, text("strong", score(model[field])));
+      group.append(row);
+    }
+    el("model-bars").append(group);
   }
+}
+
+function setupFilters() {
+  for (const id of ["start", "end"]) {
+    for (const year of years) {
+      const isDefault = year === (id === "start" ? firstYear : lastYear);
+      const option = new Option(year, year, isDefault, isDefault);
+      el(id).add(option);
+    }
+  }
+  steamData.genres.forEach((genre, index) => el("genre").add(new Option(genre, index)));
+
+  el("year-mode")?.addEventListener("change", render);
+  el("filters").addEventListener("change", event => {
+    if (Number(el("start").value) > Number(el("end").value)) {
+      if (event.target.id === "start") el("end").value = el("start").value;
+      else el("start").value = el("end").value;
+    }
+    render();
+  });
+  el("filters").addEventListener("reset", event => {
+    event.preventDefault();
+    el("start").value = firstYear;
+    el("end").value = lastYear;
+    el("genre").value = "";
+    el("pricing").value = "";
+    if (el("min-reviews")) el("min-reviews").value = "20";
+    if (el("year-mode")) el("year-mode").value = "count";
+    render();
+  });
+  el("min-reviews")?.addEventListener("change", render);
+  const search = new URLSearchParams(window.location.search);
+  for (const id of ["start", "end", "genre", "pricing"]) {
+    const value = search.get(id);
+    if (value !== null && Array.from(el(id).options).some(option => option.value === value)) el(id).value = value;
+  }
+  if (Number(el("start").value) > Number(el("end").value)) el("start").value = el("end").value;
   render();
-});
-el("filters").addEventListener("reset", event => {
-  event.preventDefault();
-  el("start").value = firstYear;
-  el("end").value = lastYear;
-  el("genre").value = "";
-  el("pricing").value = "";
-  el("min-reviews").value = "20";
-  el("year-mode").value = "count";
-  render();
-});
-el("min-reviews").addEventListener("change", render);
-const search = new URLSearchParams(window.location.search);
-for (const id of ["start", "end", "genre", "pricing"]) {
-  const value = search.get(id);
-  if (value !== null && Array.from(el(id).options).some(option => option.value === value)) el(id).value = value;
 }
-if (Number(el("start").value) > Number(el("end").value)) el("start").value = el("end").value;
-render();
+
+if (el("anova")) showTests();
+if (el("models")) showModels();
+if (el("filters")) setupFilters();
+if (el("models")) {
+  for (const link of document.querySelectorAll(".app-inner nav a")) {
+    const target = new URL(link.href);
+    target.search = location.search;
+    link.href = target.href;
+  }
+}
+if (el("overview")) {
+  const previousSections = {"#findings-price":"price-coop.html", "#findings-genre":"genres.html",
+    "#findings-gems":"hidden-gems.html", "#evaluation":"models.html"};
+  if (previousSections[location.hash]) location.replace(previousSections[location.hash] + location.search);
+}

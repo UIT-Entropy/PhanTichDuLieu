@@ -34,3 +34,9 @@ Xem [tài liệu giải thích code và luồng thuyết trình](report/HUONG_DA
 [Mã nguồn crawler](crawler/collection/research_pipeline.py) · [Hướng dẫn chạy và tiếp tục từ cache](crawler/README.md)
 
 Chạy `python -m crawler.main --help` để xem các bước thu thập từ SteamSpy và Steam Store. [reviewer_playtime.py](crawler/collection/reviewer_playtime.py) bổ sung thời gian chơi của người viết đánh giá từ Steam User Reviews. [export_single_dataset.py](crawler/processing/export_single_dataset.py) với `--mode submission` xuất 31 cột theo định dạng [Data.csv](data/processed/Data.csv). Có thể dùng ngay bản 20.415 game đã chốt để chạy phân tích. Lần thu thập mới có thể cho số liệu khác.
+
+## Dashboard dùng khi thuyết trình
+
+[Tổng quan EDA](dashboard/index.html) → [Giá và Co-op](dashboard/price-coop.html) → [Thể loại](dashboard/genres.html) → [Hidden gems](dashboard/hidden-gems.html) → [Đánh giá ML/DL](dashboard/models.html). Mỗi trang mở độc lập bằng trình duyệt. Các bộ lọc năm, giá và thể loại đi theo liên kết điều hướng. Điểm mô hình được tính trên tập validation và test cố định.
+
+Mỗi trang tập trung vào một câu hỏi theo [hướng dẫn thiết kế của Tableau](https://help.tableau.com/current/pro/desktop/en-us/dashboards_best_practices.htm). Biểu đồ phân bố owners dùng ba thanh ngang có cùng gốc và cùng thang 0–100% để so sánh trực tiếp, kèm cỡ mẫu. Cách mã hóa này dựa trên [nghiên cứu nhận thức biểu đồ của Heer và Bostock](https://idl.uw.edu/papers/crowdsourcing-graphical-perception) và [hướng dẫn biểu đồ của Microsoft](https://learn.microsoft.com/en-us/power-bi/create-reports/service-dashboards-design-tips).

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>ML / DL · Steam Analytics</title>
+<link href="assets/style.css" rel="stylesheet"/>
+<link href="assets/analysis.css" rel="stylesheet"/>
+<script defer="" onerror="window.addEventListener('DOMContentLoaded', () =&gt; document.getElementById('data-error').hidden = false)" src="data.js"></script>
+<script defer="" src="assets/shared.js"></script>
+<script defer="" src="assets/dashboard.js"></script>
+</head>
+<body>
+<header class="appbar"><div class="app-inner">
+<a class="brand-mark" href="index.html">Steam / Phân tích</a>
+<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="price-coop.html">Giá &amp; Co-op</a><a href="genres.html">Thể loại</a><a href="hidden-gems.html">Hidden gems</a><a aria-current="page" href="models.html">ML / DL</a></nav>
+<a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
+</div></header>
+<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><h1>Mô hình nào phân loại owners tốt nhất?</h1><p>Steam Store · SteamSpy · Steam User Reviews</p></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div><section class="panel" id="evaluation">
+<small class="section-id">ML / DL</small><h2>So sánh khả năng phân loại owners</h2><div id="model-bars"></div>
+<p class="note">Train 2016–2022 · Validation 2023 · Test 2024–2025. Điểm tính trên các tập cố định.</p>
+<details><summary>Xem accuracy và recall từng nhóm owners</summary><div id="models"></div></details>
+<p class="note" id="model-note"></p>
+<p class="note"><a href="studio.html">Demo bổ sung: nhập cấu hình để xem phản hồi của MLP ↗</a></p>
+</section></main>
+</body>
+</html>
