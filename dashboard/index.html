@@ -12,8 +12,8 @@
 </head>
 <body>
   <header class="appbar"><div class="app-inner">
-    <a class="brand-mark" href="#overview"><b aria-hidden="true">S</b> Steam Analytics</a>
-    <nav aria-label="Điều hướng dashboard"><a href="#overview">Tổng quan</a><a href="#findings-price">Insight</a><a href="#evaluation">ML / DL</a></nav>
+    <a class="brand-mark" href="#overview">Steam / Phân tích</a>
+    <nav aria-label="Điều hướng dashboard"><a href="#overview">EDA</a><a href="#findings-price">Ba insight</a><a href="#evaluation">ML / DL</a></nav>
     <a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
   </div></header>
   <main>
@@ -35,7 +35,7 @@
     <section id="overview" aria-label="Tổng quan mẫu">
     <div class="kpis" aria-live="polite">
       <div><span>Game trong mẫu</span><strong id="count"></strong></div>
-      <div><span>Tỷ lệ owners cao</span><strong id="high"></strong></div>
+      <div><span>Tỷ lệ owners cao</span><strong id="high"></strong><small id="high-base"></small></div>
       <div><span>Giá niêm yết trung vị</span><strong id="price"></strong><small>Trong nhóm trả phí</small></div>
       <div><span>Review trung vị</span><strong id="reviews"></strong></div>
     </div>
@@ -43,7 +43,7 @@
     <div class="overview overview-charts">
       <section class="panel">
         <div class="chart-head"><h2>Phát hành theo năm</h2><label class="mode">Hiển thị <select id="year-mode"><option value="count">Số game</option><option value="share">Tỷ trọng (%)</option></select></label></div>
-        <p class="note">Số game theo từng nhóm owners.</p>
+
         <div id="years"></div>
         <div class="chart-legend"><span>Thấp</span><span>Trung bình</span><span>Cao</span></div>
       </section>
@@ -61,7 +61,7 @@
         <div><h3>Giá niêm yết trung vị · game trả phí</h3><div id="prices"></div></div>
         <div><h3>Tỷ lệ owners cao theo Co-op</h3><div id="coop"></div></div>
       </div>
-      <p class="note" id="anova"></p>
+      <details><summary>Kiểm định trên toàn mẫu · Welch ANOVA và odds ratio</summary><p class="note" id="anova"></p></details>
     </section>
 
     <section class="panel" id="findings-genre">

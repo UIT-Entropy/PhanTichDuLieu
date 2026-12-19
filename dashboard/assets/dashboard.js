@@ -1,4 +1,4 @@
-const tierColors = ["#a5c2d4", "#497f9a", "#116753"];
+const tierColors = ["#cdc6b6", "#777368", "#963e24"];
 
 function drawYearChart(yearCounts, visibleYears) {
   const ns = "http://www.w3.org/2000/svg";
@@ -18,7 +18,7 @@ function drawYearChart(yearCounts, visibleYears) {
   const step = share ? 25 : Math.ceil(max / 4);
   for (let i = 0; i <= 4; i++) {
     const y = 213 - i * 46;
-    shape("line", {x1: 52, x2: 612, y1: y, y2: y, stroke:"#e4e8ee"});
+    shape("line", {x1: 52, x2: 612, y1: y, y2: y, stroke:"#d8d1c6"});
     shape("text", {x: 44, y: y+4, "text-anchor": "end"}, number(step*i) + (share ? "%" : ""));
   }
   for (const [index, counts] of yearCounts.entries()) {
@@ -47,7 +47,7 @@ function drawOwnerMix(counts, total) {
   el("owner-ring").style.background = total
     ? "conic-gradient(" + tierColors[0] + " 0 " + first + "%, " + tierColors[1] + " " +
       first + "% " + second + "%, " + tierColors[2] + " " + second + "% 100%)"
-    : "#e4e8ee";
+    : "#d8d1c6";
   el("ring-count").textContent = number(total);
   el("tiers").replaceChildren();
   for (const [index, name] of tierNames.entries()) {
@@ -109,6 +109,7 @@ function render() {
   const paid = filtered.filter(game => !game.free);
   el("count").textContent = number(filtered.length);
   el("high").textContent = percent(highShare(filtered));
+  el("high-base").textContent = number(filtered.filter(game => game.tier === 2).length) + " / " + number(filtered.length) + " game";
   el("price").textContent = price(median(paid.map(game => game.usd)));
   el("reviews").textContent = number(median(filtered.map(game => game.reviews)));
   const visibleYears = years.filter(year => year >= start && year <= end);
