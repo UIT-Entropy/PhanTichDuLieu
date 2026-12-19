@@ -262,20 +262,18 @@ function showModels() {
   const bestValidation = steamData.models.reduce((best, row) =>
     row.validation_macro_f1 > best.validation_macro_f1 ? row : best
   );
-  const baseline = steamData.models.find(row => row.model === "Baseline");
+  const ranked = steamData.models.slice().sort((a, b) => b.test_macro_f1 - a.test_macro_f1);
+  const bestTest = ranked[0];
+  const studio = steamData.models.find(row => row.model === "MLP");
   const testGames = games.filter(game => game.year >= 2024 && game.year <= 2025);
-  const highGames = testGames.filter(game => game.tier === 2).length;
-  const detected = Math.round(highGames * bestValidation.recall_high);
-  el("winner-val").textContent = bestValidation.model;
-  el("score-val").textContent = score(bestValidation.validation_macro_f1) + " · validation 2023";
-  el("selected-test").textContent = score(bestValidation.test_macro_f1);
-  el("test-baseline").textContent = "Baseline · " + score(baseline.test_macro_f1);
-  el("selected-recall").textContent = percent(bestValidation.recall_high);
-  el("recall-count").textContent = number(detected) + " / " + number(highGames) + " game nhóm cao";
-  el("model-limit").textContent = bestValidation.model + " bỏ sót " + number(highGames - detected) +
-    " / " + number(highGames) + " game nhóm cao · Dùng để sàng lọc ý tưởng.";
   el("test-count").textContent = number(testGames.length);
-  const ranked = steamData.models.slice().sort((a,b) => b.validation_macro_f1 - a.validation_macro_f1);
+  el("winner-test").textContent = bestTest.model;
+  el("score-test").textContent = "F1-macro · " + score(bestTest.test_macro_f1);
+  el("winner-val").textContent = bestValidation.model;
+  el("score-val").textContent = "F1-macro · " + score(bestValidation.validation_macro_f1);
+  el("studio-test").textContent = score(studio.test_macro_f1) + " F1-macro";
+  el("studio-recall").textContent = "Recall nhóm cao · " + percent(studio.recall_high);
+  el("model-limit").textContent = "Studio dùng MLP · Chọn theo validation trước khi chấm test.";
   for (const model of ranked) {
     const row = text("div", "");
     row.className = "f1-row";

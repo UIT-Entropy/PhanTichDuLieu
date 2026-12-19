@@ -17,11 +17,11 @@
 <nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html">Ba insight</a><a href="models.html" aria-current="page">ML / DL</a></nav>
 <a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
 </div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><div class="goal-label">Chọn mô hình cho studio</div><h1>Mô hình nào nhận diện tốt cả ba nhóm owners?</h1></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div>
+<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><div class="goal-label">Đánh giá phân loại owners</div><h1>Mô hình nào đạt F1-macro cao nhất trên tập test?</h1></div><a href="../report/ThuyetMinh_Steam.pdf">Báo cáo PDF ↗</a></div>
 <div class="kpis decision-kpis">
-  <div class="primary"><span>Chọn theo F1-macro validation</span><strong id="winner-val"></strong><small id="score-val"></small></div>
-  <div><span>F1-macro test · mô hình đã chọn</span><strong id="selected-test"></strong><small id="test-baseline"></small></div>
-  <div><span>Recall nhóm cao · mô hình đã chọn</span><strong id="selected-recall"></strong><small id="recall-count"></small></div>
+  <div class="primary"><span>Dẫn đầu test · 2024–2025</span><strong id="winner-test"></strong><small id="score-test"></small></div>
+  <div><span>Dẫn đầu validation · 2023</span><strong id="winner-val"></strong><small id="score-val"></small></div>
+  <div><span>Studio · MLP trên tập test</span><strong id="studio-test"></strong><small id="studio-recall"></small></div>
 </div>
 <div class="model-workspace" id="evaluation">
 <section class="panel"><h2>F1-macro của 5 mô hình</h2>
@@ -32,7 +32,7 @@
 <div id="recall-grid"></div></section>
 </div>
 <div class="decision-line"><span id="model-limit"></span><a class="continue" href="studio.html">Thử cấu hình game →</a></div>
-<details class="model-details"><summary>Điểm chi tiết và tiêu chí chọn</summary><p>Train 2016–2022. F1-macro tính trung bình F1 của ba nhóm với trọng số bằng nhau. Các mô hình được xếp theo F1-macro validation.</p><div id="models"></div></details>
+<details class="model-details"><summary>Điểm chi tiết và tiêu chí chọn</summary><p>Train 2016–2022. F1-macro tính trung bình F1 của ba nhóm với trọng số bằng nhau. Studio chọn mô hình theo F1-macro validation trước khi đánh giá trên test. Biểu đồ xếp theo F1-macro test.</p><div id="models"></div></details>
 </main>
 </body>
 </html>
