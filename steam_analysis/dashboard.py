@@ -29,12 +29,14 @@ def load_table(results, name):
 
 def dashboard_games(games):
     rows = []
-    for game in games.itertuples():
+    weekdays = pd.to_datetime(games.release_date).dt.dayofweek
+    for game, weekday in zip(games.itertuples(), weekdays):
         rows.append(
             {
                 "id": game.appid,
                 "name": game.name,
                 "year": game.release_year,
+                "weekday": weekday,
                 "tier": TIERS.index(game.tier),
                 "free": bool(game.is_free),
                 "usd": game.original_price_usd,

@@ -56,7 +56,9 @@ Sau khi chạy lại pipeline, dùng lệnh sau để cập nhật dữ liệu �
 python -m steam_analysis.dashboard
 ```
 
-[Bản PDF thuyết minh](ThuyetMinh_Steam.pdf) có các hình và bảng kết quả từ lần chạy trên 20.415 game. Khi biên dịch lại [nguồn LaTeX](ThuyetMinh_Steam.tex), giữ thư mục `figures/` cùng chỗ với file nguồn. Các số liệu trong LaTeX mô tả lần chạy này và cần đối chiếu nếu thay dataset hoặc cấu hình.
+Bản nộp của Nhóm 27 dùng mẫu [Word](Nhom27_Bao_cao.docx) và [PDF](Nhom27_Bao_cao.pdf). Để cập nhật, sửa bản Word rồi xuất PDF cùng tên. Nếu dữ liệu thay đổi, chạy lại pipeline và đối chiếu các bảng, hình và ví dụ Studio trước khi xuất.
+
+[Bản thuyết minh LaTeX riêng](ThuyetMinh_Steam.pdf) có các hình và bảng kết quả từ lần chạy trên 20.415 game. Khi biên dịch lại [nguồn LaTeX](ThuyetMinh_Steam.tex), giữ thư mục `figures/` cùng chỗ với file nguồn. Các số liệu trong LaTeX mô tả lần chạy này và cần đối chiếu nếu thay dataset hoặc cấu hình.
 
 ### Demo bổ sung: đánh giá ý tưởng game
 

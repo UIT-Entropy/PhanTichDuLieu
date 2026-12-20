@@ -48,6 +48,7 @@ function drawOwnerMix(counts, total) {
 }
 
 function renderOverview(filtered, start, end) {
+  renderMarket(filtered, start, end);
   const paid = filtered.filter(game => !game.free);
 
   el("high").textContent = percent(highShare(filtered));

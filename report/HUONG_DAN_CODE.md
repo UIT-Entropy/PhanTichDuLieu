@@ -14,7 +14,7 @@ data/processed/Data.csv
   → dashboard/index.html: xem kết quả bằng bộ lọc
 ```
 
-[Notebook phân tích](../notebooks/steam_analysis.ipynb) gọi lại module Python. [Báo cáo](ThuyetMinh_Steam.pdf) dùng các bảng và hình của lần chạy. [Trang studio](../dashboard/studio.html) là demo bổ sung của MLP, được mở từ cuối mục đánh giá khi cần.
+[Notebook phân tích](../notebooks/steam_analysis.ipynb) gọi lại module Python. [Báo cáo Nhóm 27](Nhom27_Bao_cao.pdf) dùng các bảng và hình của lần chạy. [Trang studio](../dashboard/studio.html) là demo bổ sung của MLP, được mở từ cuối mục đánh giá khi cần.
 
 | Bước CRISP-DM | Câu hỏi và kết quả nên trình bày |
 |---|---|
@@ -222,7 +222,12 @@ Các bảng chính nằm trong `outputs/steam_analysis`. `statistical_tests.csv`
 
 ### Dashboard phân tích
 
-`filters.js` lọc mẫu và gọi hàm vẽ của từng trang. `overview.js` hiển thị EDA, `insights.js` hiển thị ba insight, `models.js` đọc kết quả CV và K-Means.
+Trang EDA dùng bố cục tổng quan Power BI của Huỳnh Gia Hào. Các biểu đồ được tính lại từ Data.csv trên web. `dashboard.py` chuyển ngày phát hành thành `weekday` từ 0 (thứ Hai) đến 6 (Chủ nhật). Biến này chỉ phục vụ EDA.
+
+Hàm `renderMarket` nhận mẫu sau khi lọc. Biểu đồ phân tán dùng thang log cho số game. Mỗi game có thể mang nhiều nhãn. Hàm `drawPeriods` tính chênh lệch theo điểm phần trăm giữa từng thứ và toàn bộ ngày trong cùng giai đoạn đã lọc. Các biểu đồ dùng chung thang so sánh. Nếu một thứ không có game, ô tương ứng hiển thị dấu gạch ngang.
+
+
+`filters.js` lọc mẫu và gọi hàm vẽ của từng trang. `overview.js` hiển thị phân bố owners, `market.js` hiển thị thị trường, `insights.js` hiển thị ba insight, `models.js` đọc kết quả CV và K-Means.
 
 | Hàm | Tham số và việc làm |
 |---|---|
