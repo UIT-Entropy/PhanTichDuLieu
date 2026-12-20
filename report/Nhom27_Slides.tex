@@ -1,0 +1,334 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[T5]{fontenc}
+\else
+    \usepackage[no-math]{fontspec}
+    \IfFontExistsTF{Latin Modern Sans}
+        {\setsansfont{Latin Modern Sans}}
+        {\setsansfont{Arial}}
+\fi
+\usepackage[vietnamese]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{adjustbox}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\graphicspath{{figures/}{./}}
+\title[Độ phổ biến của game trên Steam]{Phân tích và dự đoán độ phổ biến của game\\trên nền tảng Steam trong giai đoạn 2016--2026}
+\author[Nhóm 27]{Nguyễn Bảo Quân, Huỳnh Gia Hào\\[3pt]{\small DS111 -- Phân tích dữ liệu}}
+\institute[UIT]{Trường Đại học Công nghệ Thông tin, ĐHQG-HCM}
+\date{}
+\newcommand{\cue}[2]{\note{\textbf{Gợi ý trình bày}\begin{itemize}\item #1\end{itemize}\vspace{2em}\textbf{Nguồn}\begin{itemize}\item #2\end{itemize}}}
+\usepackage{array,ragged2e}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.35}
+
+\begin{document}
+\begin{frame}
+\titlepage
+\cue{Một studio có ngân sách giới hạn. Nhóm dùng dữ liệu Steam để xem có đáng thử Co-op cho game nhập vai sắp ra mắt hay không.}{Báo cáo Nhóm 27, mục 1 và 2.}
+\end{frame}
+
+\begin{frame}{Studio có nên thử Co-op cho game nhập vai giá 19,99 USD?}
+\begin{columns}[c,onlytextwidth]
+\column{.50\textwidth}
+\textbf{Tình huống của studio}
+\begin{itemize}
+\item Studio đã có bản chơi đơn và đang cân nhắc chi phí để hai người có thể chơi cùng nhau.
+\item Nhóm so sánh các game nhập vai (RPG) trả phí ra mắt từ 2022 đến 2025.
+\end{itemize}
+\column{.46\textwidth}
+\centering
+\textbf{RPG đạt ít nhất 100.000 owners}\par\medskip
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Tính năng & Số game & Tỷ lệ\\\midrule
+Có Co-op & 39/181 & 21,5\%\\
+Không Co-op & 127/1.683 & 7,5\%\\
+\bottomrule
+\end{tabular}
+\end{columns}
+\medskip
+\begin{block}{Câu hỏi cần kiểm tra}
+Khi gộp mọi mức giá, hai nhóm chênh nhau 14 điểm phần trăm. Nếu chỉ xét những game cùng giá 19,99 USD, chênh lệch còn bao nhiêu?
+\end{block}
+\cue{Giải thích owners là số tài khoản sở hữu game theo ước tính của SteamSpy. Studio cần quyết định có làm bản thử hay không.}{Báo cáo, Bảng 3. Mẫu gồm 1.864 RPG trả phí.}
+\end{frame}
+
+\begin{frame}{Dữ liệu của 20.415 game đến từ đâu?}
+\textbf{Mỗi dòng ứng với một AppID.} Dữ liệu sau khi ghép có 31 thuộc tính.
+\medskip
+\begin{center}
+\begin{tabular}{@{}lL{5.2cm}L{5.4cm}@{}}
+\toprule
+Nguồn & Thông tin thu thập & Mục đích sử dụng\\\midrule
+Steam Store & Ngày phát hành, giá niêm yết, thể loại và tính năng & Chọn game có cùng đặc điểm với dự án của studio.\\
+SteamSpy & Khoảng owners, số review tích cực và tiêu cực & Xác định nhóm owners và so sánh phản hồi của người chơi.\\
+Steam User Reviews & Playtime của người viết review & Mô tả thời gian chơi của người đã đánh giá game.\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{block}{Phạm vi 2016--2026}
+Mẫu gồm game phát hành từ 2016 đến 2025. Nhóm lưu danh mục SteamSpy ngày 04/11/2026.
+\end{block}
+\cue{Ngày lưu danh mục không phải thời điểm cập nhật của mọi cột. Giá hiện tại có thể khác giá lúc ra mắt.}{Báo cáo, mục 2.1 và Phụ lục từ điển dữ liệu.}
+\end{frame}
+
+\begin{frame}{Cách xác định độ phổ biến từ khoảng owners}
+SteamSpy cung cấp một khoảng ước tính. Nhóm dùng hai cận để phân lớp vì chưa biết chính xác mỗi game có bao nhiêu người sở hữu.
+\begin{center}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Nhóm & Điều kiện & Số game & Tỷ lệ\\\midrule
+Thấp & Cận trên $\leq$ 20.000 & 14.767 & 72,3\%\\
+Trung bình & Các khoảng còn lại & 3.921 & 19,2\%\\
+Cao & Cận dưới $\geq$ 100.000 & 1.727 & 8,5\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Một game có 0--20.000 owners thuộc nhóm thấp. Lấy trung điểm 10.000 sẽ làm mất thông tin về độ bất định.
+\item Mốc 100.000 giúp so sánh độ phổ biến. Để tính lợi nhuận, studio còn cần số bản bán, giá thực trả và chi phí.
+\end{itemize}
+\cue{Nếu luôn chọn lớp thấp, mô hình đúng 72,3 phần trăm trên toàn mẫu nhưng bỏ sót mọi game ở hai lớp còn lại.}{Báo cáo, Bảng 2 và mục 4.1.}
+\end{frame}
+
+\begin{frame}{Những quyết định khi làm sạch dữ liệu}
+\begin{center}
+\begin{tabular}{@{}L{3.4cm}L{5cm}L{5cm}@{}}
+\toprule
+Dữ liệu & Cách xử lý & Lý do\\\midrule
+96,8\% game thiếu điểm Metacritic & Bỏ điểm này khỏi đầu vào mô hình. & Nếu xóa dòng thiếu điểm, mẫu chỉ còn 3,2\% số game.\\
+103 game chưa có lượt đánh giá & Giữ khi phân tích giá và owners. & Loại các game này có thể làm mất những game ít người chú ý.\\
+4 game thiếu thông tin tính năng & Loại khỏi phép so sánh Co-op. & Thiếu thông tin chưa đủ để gán nhãn không có Co-op.\\
+1.807 game miễn phí & Tách ra khi so sánh giá của 18.608 game trả phí. & Giá bằng 0 phản ánh cách phát hành khác với game bán theo giá niêm yết.\\
+\bottomrule
+\end{tabular}
+\end{center}
+\cue{Nhấn mạnh mỗi phép phân tích có mẫu số riêng. Có 20.411 game dùng được khi xét Co-op.}{Báo cáo, mục 2.2, Hình 2 và mục 4.2.}
+\end{frame}
+
+\begin{frame}{Năm phát hành ảnh hưởng đến cách đọc số owners}
+\begin{columns}[c,onlytextwidth]
+\column{.59\textwidth}
+\includegraphics[width=\linewidth]{eda.png}
+\column{.38\textwidth}
+\textbf{Tỷ lệ đạt 100.000 owners}
+\begin{itemize}
+\item Năm 2016 có 235/1.055 game đạt ngưỡng (22,3\%).
+\item Năm 2025 có 61/1.595 game đạt ngưỡng (3,8\%).
+\end{itemize}
+\medskip
+Game cũ có nhiều thời gian tích lũy owners hơn. Để chọn game đối chiếu, nhóm tập trung vào bốn năm phát hành gần nhất trong mẫu.
+\end{columns}
+\cue{Hai tỷ lệ đo ở cùng đợt thu thập nhưng tuổi game khác nhau. Không thể kết luận thị trường suy giảm chỉ từ biểu đồ này.}{Báo cáo, Hình 3.}
+\end{frame}
+
+\begin{frame}{Giá khác nhau giữa ba nhóm owners, nhưng tương quan yếu}
+\begin{columns}[c,onlytextwidth]
+\column{.55\textwidth}
+\includegraphics[width=\linewidth]{insight_1_price.png}
+\column{.42\textwidth}
+\textbf{Giá trung vị của game trả phí}
+\begin{itemize}
+\item Nhóm thấp có giá 4,99 USD.
+\item Nhóm trung bình có giá 6,99 USD.
+\item Nhóm cao có giá 14,99 USD.
+\end{itemize}
+Kendall $\tau_b=0{,}166$ cho thấy giá và thứ hạng owners chỉ liên hệ yếu.
+\end{columns}
+\medskip
+\begin{block}{Welch ANOVA trên 18.608 game trả phí}
+Trung bình $\ln(1+\text{giá})$ khác nhau ($F=492{,}00$, $p<0{,}001$). Games--Howell cho thấy cả ba cặp đều khác nhau. Chưa thể kết luận tăng giá sẽ làm tăng số owners.
+\end{block}
+\cue{Biến phụ thuộc là log giá. Biến phân nhóm là ba mức owners. Welch cho phép phương sai khác nhau. Kendall xử lý các cặp đồng hạng.}{Báo cáo, mục 3.2 và Hình 4.}
+\end{frame}
+
+\begin{frame}{Tỷ lệ đạt 100.000 owners cao hơn ở nhóm có Co-op}
+\begin{columns}[c,onlytextwidth]
+\column{.54\textwidth}
+\includegraphics[width=\linewidth]{insight_1_coop.png}
+\column{.43\textwidth}
+\textbf{Trong 20.411 game có thông tin}
+\begin{itemize}
+\item Có Co-op, 376/2.090 game đạt ngưỡng (18,0\%).
+\item Không có Co-op, 1.351/18.321 game đạt ngưỡng (7,4\%).
+\end{itemize}
+Kiểm định $\chi^2$ cho $p<0{,}001$, nhưng Cramér's $V$ chỉ đạt 0,120.
+\end{columns}
+\begin{block}{Sau khi xét thêm các đặc điểm của game}
+Logistic Regression nhị phân cho odds ratio 1,51 (95\% CI từ 1,23 đến 1,84) khi giữ cố định năm, thể loại, giá, trạng thái miễn phí và Multiplayer. Game có thể đã nổi tiếng trước khi bổ sung Co-op.
+\end{block}
+\cue{Odds là p chia cho một trừ p. Odds ratio 1,51 không có nghĩa xác suất tăng 51 điểm phần trăm.}{Báo cáo, Hình 5 và mục 4.2.}
+\end{frame}
+
+\begin{frame}{Thể loại nào phù hợp để studio đối chiếu?}
+\begin{columns}[c,onlytextwidth]
+\column{.59\textwidth}
+\includegraphics[width=\linewidth]{insight_2_market.png}
+\column{.38\textwidth}
+\textbf{Game phát hành năm 2022--2025}
+\begin{itemize}
+\item MMO có tỷ lệ nhóm cao lớn nhất, 21/155 game (13,5\%).
+\item RPG có 174/1.935 game thuộc nhóm cao (9,0\%).
+\item Một game có thể mang nhiều nhãn thể loại.
+\end{itemize}
+\end{columns}
+\begin{block}{Mẫu so sánh cho studio}
+Sau khi tách 71 RPG miễn phí, nhóm còn 1.864 RPG trả phí để so sánh.
+\end{block}
+\cue{Trục ngang biểu diễn số game trong mẫu. Trục dọc biểu diễn tỷ lệ đạt ngưỡng. Chỉ xét thể loại có ít nhất 100 game.}{Báo cáo, Hình 6 và Bảng 3.}
+\end{frame}
+
+\begin{frame}{Ở giá 19,99 USD, hai nhóm chỉ chênh 1,2 điểm phần trăm}
+\centering
+Tỷ lệ RPG trả phí đạt 100.000 owners theo giá niêm yết, 2022--2025
+\par\medskip
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Giá niêm yết & Có Co-op & Không Co-op & Chênh lệch (điểm \%)\\\midrule
+Mọi mức giá & 39/181 (21,5\%) & 127/1.683 (7,5\%) & 14,0\\
+9,99 USD & 2/17 (11,8\%) & 10/180 (5,6\%) & 6,2\\
+\textbf{19,99 USD} & \textbf{5/28 (17,9\%)} & \textbf{20/120 (16,7\%)} & \textbf{1,2}\\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{block}{Một game có thể làm thay đổi kết quả đến đâu?}
+Nếu có 6 thay vì 5 game Co-op đạt ngưỡng trong số 28 game, tỷ lệ sẽ tăng 3,6 điểm phần trăm. Mức thay đổi này lớn hơn chênh lệch quan sát được. Studio chưa có đủ căn cứ để đầu tư Co-op cho toàn bộ game.
+\end{block}
+\cue{Tỷ lệ cho từng dòng dùng đúng mẫu số ở mức giá đó. Hai nhóm là những game khác nhau. Trong 1.683 RPG không ghi Co-op, 54 game vẫn có Multiplayer.}{Báo cáo, Bảng 3. Chênh lệch tính từ phân số trước khi làm tròn.}
+\end{frame}
+
+\begin{frame}{Game ít owners vẫn có thể nhận nhiều review tích cực}
+\begin{columns}[c,onlytextwidth]
+\column{.55\textwidth}
+\includegraphics[width=\linewidth]{insight_3_gems.png}
+\column{.42\textwidth}
+\textbf{Cat Gets Medieval}
+\begin{itemize}
+\item RPG có Co-op, giá 9,99 USD, thuộc khoảng 0--20.000 owners.
+\item 106 trong 113 review tích cực.
+\item Cận dưới Wilson 95\% đạt 87,8\%, cao hơn mốc 77,0\% của các game cùng năm và thể loại.
+\end{itemize}
+\end{columns}
+\begin{block}{Studio có thể học gì từ game này?}
+Studio có thể đọc review để xem người chơi có nhắc đến Co-op hay không. Để ước tính nhu cầu thị trường, studio cần đo thêm phản ứng của người chưa mua game.
+\end{block}
+\cue{Cận dưới Wilson giúp hạn chế trường hợp hai review tốt trên hai lượt đứng đầu bảng. Khi tăng yêu cầu từ 20 lên 50 review, game này vẫn vượt mốc 80 phần trăm.}{Báo cáo, mục 4.4 và Hình 7.}
+\end{frame}
+
+\begin{frame}{Có thể dự đoán nhóm owners trước khi game ra mắt?}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\textbf{Thông tin dự kiến của game}
+\begin{itemize}
+\item Studio nhập giá, năm phát hành, thể loại, tính năng, nền tảng và ngôn ngữ.
+\item Mô hình phân loại game vào nhóm owners thấp, trung bình hoặc cao.
+\item Nhóm loại review, CCU và playtime vì chúng phát sinh sau khi ra mắt.
+\end{itemize}
+\column{.48\textwidth}
+\textbf{Temporal cross-validation}
+\begin{itemize}
+\item Nhóm đánh giá lần lượt từng năm từ 2020 đến 2023. Mỗi lượt chỉ dùng các năm trước đó để train.
+\item Pipeline chỉ học cách mã hóa và chuẩn hóa từ tập train.
+\item Tập test gồm 4.854 game ra mắt năm 2024--2025.
+\end{itemize}
+\end{columns}
+\begin{block}{Giới hạn của dữ liệu}
+Giá và tính năng lúc thu thập có thể khác lúc ra mắt. Chia theo năm giúp kiểm tra trên game mới hơn, nhưng chưa tái hiện đầy đủ thời điểm trước phát hành.
+\end{block}
+\cue{Phân biệt mô hình ba lớp ở đây với Logistic Regression nhị phân dùng để giải thích mối liên hệ của Co-op.}{Báo cáo, mục 5.2. Notebook steam\_analysis, phần Modeling.}
+\end{frame}
+
+\begin{frame}{MLP có F1-macro trung bình cao nhất qua bốn lượt validation}
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Mô hình & F1-macro trung bình & Độ lệch chuẩn & Recall nhóm cao\\\midrule
+\textbf{MLP} & \textbf{0,513} & 0,017 & 46,4\%\\
+CatBoost & 0,508 & 0,021 & 49,3\%\\
+Logistic Regression & 0,494 & 0,015 & 40,4\%\\
+Random Forest & 0,493 & 0,014 & \textbf{51,9\%}\\
+KNN & 0,447 & 0,009 & 26,2\%\\
+Baseline chọn lớp đông nhất & 0,277 & 0,008 & 0,0\%\\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{block}{Vì sao chọn MLP cho bản demo?}
+F1-macro cho ba lớp trọng số bằng nhau. Nhóm chọn MLP theo tiêu chí này. Random Forest nhận ra nhiều game nhóm cao hơn, nhưng F1-macro thấp hơn.
+\end{block}
+\cue{F1 là trung bình điều hòa của precision và recall. Chênh lệch giữa MLP và CatBoost là 0,005, chưa đủ để khẳng định MLP luôn tốt hơn.}{Báo cáo, Bảng 4. Các số liệu là kết quả bốn lượt validation theo năm.}
+\end{frame}
+
+\begin{frame}{Cả hai mô hình bỏ sót hơn nửa số game nhóm cao trên tập test}
+\begin{columns}[c,onlytextwidth]
+\column{.42\textwidth}
+\centering\includegraphics[width=.97\linewidth]{confusion_matrix.png}
+\column{.55\textwidth}
+\textbf{4.854 game phát hành năm 2024--2025}
+\par\medskip
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Mô hình & F1-macro & Đúng nhóm cao\\\midrule
+Logistic Regression & 0,454 & 91/213\\
+MLP & 0,455 & 79/213\\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{itemize}
+\item Logistic Regression nhận ra thêm 12 game nhóm cao dù F1-macro thấp hơn 0,001.
+\item MLP xếp 435/598 game nhóm trung bình vào nhóm thấp. Studio có thể bỏ qua ý tưởng tiềm năng nếu chỉ dựa vào dự đoán này.
+\end{itemize}
+\end{columns}
+\cue{Đọc confusion matrix theo hàng nhãn thật. Nhóm đã xem tập test trong các lần thử trước nên đây là đánh giá hồi cứu.}{Báo cáo, Hình 8 và mục 5.3. Notebook steam\_analysis, phần Evaluation.}
+\end{frame}
+
+\begin{frame}{Dashboard giúp studio chọn game đối chiếu}
+\begin{columns}[c,onlytextwidth]
+\column{.68\textwidth}
+\includegraphics[width=\linewidth]{steam_dashboard.png}
+\column{.29\textwidth}
+\small
+\textbf{Mốc ban đầu}\par
+1.727/20.415 game đạt 100.000 owners (8,5\%).
+\par\medskip
+\textbf{Cách đọc}\par
+Lọc năm phát hành, thể loại và giá. Đọc tỷ lệ cùng số game còn lại.
+\par\medskip
+\textbf{Scatter plot}\par
+Màu nóng chỉ tỷ lệ cao hơn mức chung sau lọc. Màu lạnh chỉ mức bằng hoặc thấp hơn.
+\end{columns}
+\cue{Mở dashboard/index.html. Chọn giai đoạn 2022--2025 và RPG. So sánh với bảng theo giá. Chuyển sang Studio để minh họa xác suất ba nhóm, tránh diễn giải thành doanh số.}{Báo cáo, mục 6 và Hình 9. Python và pandas tổng hợp dữ liệu, JavaScript lọc và vẽ SVG.}
+\end{frame}
+
+\begin{frame}{Đề xuất thử Co-op trên một màn chơi trước khi đầu tư thêm}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\textbf{Cách thử với người chơi RPG}
+\begin{itemize}
+\item Mời người chơi theo cặp rồi chia ngẫu nhiên các cặp vào hai nhóm.
+\item Một nhóm chơi riêng, nhóm kia chơi Co-op trên cùng một màn. Cả hai cùng thấy giá 19,99 USD.
+\item Đo tỷ lệ thêm game vào wishlist trong số người chưa thêm trước khi chơi.
+\end{itemize}
+\column{.48\textwidth}
+\textbf{Tiêu chí ra quyết định}
+\begin{itemize}
+\item Đặt trước giới hạn về lỗi kết nối và mức giảm tỷ lệ hoàn thành màn.
+\item Nếu vượt giới hạn, sửa bản thử và đo lại dù wishlist tăng.
+\item Nếu trải nghiệm đạt yêu cầu, dùng tỷ lệ chuyển đổi từ wishlist sang mua game để ước tính số bản bán thêm.
+\end{itemize}
+\end{columns}
+\begin{block}{Khi nào nên mở rộng Co-op?}
+Chỉ cân nhắc mở rộng khi phần thu thêm dự kiến đủ bù chi phí phát triển và duy trì. Nhóm chưa thực hiện thử nghiệm này.
+\end{block}
+\cue{Quay lại câu hỏi đầu bài. Chênh lệch 1,2 điểm phần trăm ở 19,99 USD chưa cho biết lợi nhuận. Studio có thể kiểm tra một màn trước.}{Báo cáo Nhóm 27, mục 7. Đây là đề xuất kiểm chứng.}
+\end{frame}
+\end{document}
