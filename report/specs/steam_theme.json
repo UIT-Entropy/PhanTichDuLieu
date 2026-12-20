@@ -1,0 +1,27 @@
+{
+  "name": "Steam am-lanh",
+  "dataColors": ["#191919", "#9A9A9A", "#B40426", "#3B4CC0", "#666666"],
+  "background": "#FFFFFF",
+  "foreground": "#191919",
+  "tableAccent": "#B40426",
+  "maximum": "#B40426",
+  "center": "#DDDDDD",
+  "minimum": "#3B4CC0",
+  "good": "#B40426",
+  "neutral": "#DDDDDD",
+  "bad": "#3B4CC0",
+  "textClasses": {
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#191919"},
+    "label": {"fontFace": "Segoe UI", "fontSize": 9, "color": "#666666"},
+    "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 24, "color": "#191919"}
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{"show": true, "color": {"solid": {"color": "#FFFFFF"}}}],
+        "border": [{"show": false}],
+        "dropShadow": [{"show": false}]
+      }
+    }
+  }
+}

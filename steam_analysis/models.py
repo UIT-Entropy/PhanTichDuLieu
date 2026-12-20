@@ -1,4 +1,4 @@
-"""Huấn luyện CatBoost, MLP và baseline trên cùng cách chia theo năm."""
+"""Huấn luyện logistic thứ bậc, CatBoost, MLP và baseline trên cùng cách chia theo năm."""
 
 import json
 from copy import deepcopy
@@ -18,9 +18,22 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from .data import LIST_COLUMNS, TIERS, split_by_year
+from .ordinal import (
+    choose_model, coefficient_table, fit_ordinal, latent_score, model_cutpoints,
+    paired_bootstrap, predict_tiers, tune_cutpoints,
+)
 
 SEED = 42
 NUMBER_COLUMNS = ["log_price", "release_year", "is_free", "windows", "mac", "linux"]
+LABEL_COLUMNS = [*LIST_COLUMNS, "release_weekday"]
+TRADITIONAL = "Ordinal logistic"
+BLACK_BOXES = ["CatBoost", "MLP"]
+
+
+def column_labels(games, column):
+    if column in LIST_COLUMNS:
+        return games[column]
+    return games[column].map(lambda value: [value])
 
 
 class StoreFeatures(TransformerMixin, BaseEstimator):
@@ -29,15 +42,16 @@ class StoreFeatures(TransformerMixin, BaseEstimator):
     def fit(self, train, y=None):
         self.scaler_ = StandardScaler().fit(train[NUMBER_COLUMNS].fillna(-1))
         self.encoders_ = {}
-        for column in LIST_COLUMNS:
-            self.encoders_[column] = MultiLabelBinarizer().fit(train[column])
+        for column in LABEL_COLUMNS:
+            self.encoders_[column] = MultiLabelBinarizer().fit(column_labels(train, column))
         return self
 
     def transform(self, games):
         parts = [self.scaler_.transform(games[NUMBER_COLUMNS].fillna(-1))]
         for column, encoder in self.encoders_.items():
             known = set(encoder.classes_)
-            labels = [[label for label in row if label in known] for row in games[column]]
+            rows = column_labels(games, column)
+            labels = [[label for label in row if label in known] for row in rows]
             parts.append(encoder.transform(labels))
         return np.column_stack(parts).astype(np.float32)
 
@@ -163,8 +177,21 @@ def evaluate_models(games, dashboard_model_path=None):
         test_logits = mlp(torch.from_numpy(x_test)).numpy()
     mlp_val = val_logits.argmax(axis=1)
     mlp_test = test_logits.argmax(axis=1)
+
+    ordinal, ordinal_columns = fit_ordinal(train)
+    val_scores = latent_score(ordinal, ordinal_columns, val)
+    test_scores = latent_score(ordinal, ordinal_columns, test)
+    fitted_cuts = model_cutpoints(ordinal)
+    # Class shares shift across years (High: train 10%, test 4%), so the
+    # decision cutpoints are tuned on validation, like the MLP epoch.
+    tuned_cuts = tune_cutpoints(val_scores, y_val)
+
     predictions = {
         "Baseline": (baseline.predict(val), baseline.predict(test)),
+        "Ordinal (model cutpoints)": (
+            predict_tiers(val_scores, fitted_cuts), predict_tiers(test_scores, fitted_cuts)
+        ),
+        TRADITIONAL: (predict_tiers(val_scores, tuned_cuts), predict_tiers(test_scores, tuned_cuts)),
         "CatBoost": (catboost.predict(val).ravel().astype(int), catboost.predict(test).ravel().astype(int)),
         "MLP": (mlp_val, mlp_test),
     }
@@ -179,7 +206,20 @@ def evaluate_models(games, dashboard_model_path=None):
         })
         output[name] = np.array(TIERS)[test_pred]
     metrics = pd.DataFrame(results).set_index("model")
-    best = metrics.validation_macro_f1.idxmax()
+
+    compared = [TRADITIONAL, *BLACK_BOXES]
+    val_boot = paired_bootstrap(y_val, {m: predictions[m][0] for m in compared}, TRADITIONAL)
+    test_boot = paired_bootstrap(y_test, {m: predictions[m][1] for m in compared}, TRADITIONAL)
+    bootstrap = pd.concat({"validation": val_boot, "test": test_boot}, names=["split"])
+    best = choose_model(val_boot, TRADITIONAL, BLACK_BOXES)
+
+    ordinal_report = {
+        "coefficients": coefficient_table(ordinal, ordinal_columns),
+        "cutpoints": pd.DataFrame(
+            {"model": fitted_cuts, "tuned_on_validation": tuned_cuts},
+            index=["Low|Medium", "Medium|High"],
+        ),
+    }
     if dashboard_model_path is not None:
         save_mlp_for_dashboard(mlp, features, val_logits, y_val, test_logits, y_test, dashboard_model_path)
-    return metrics, output, history, best
+    return metrics, output, history, best, bootstrap, ordinal_report

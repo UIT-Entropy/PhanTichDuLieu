@@ -11,6 +11,7 @@ from .data import (
     DEFAULT_DATA, DEFAULT_OUTPUT, LAST_YEAR, MARKET_START_YEAR, MIN_GENRE_GAMES,
     TIERS, dataset_hash, load_games, split_by_year,
 )
+from .hypotheses import run_hypotheses
 from .insights import adjusted_odds, analyze_coop, analyze_paid_prices, hidden_gems, market_opportunities
 from .models import evaluate_models
 from .plots import plot_eda, plot_insights, plot_models
@@ -48,11 +49,16 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
     for name, table in tables.items():
         table.to_csv(output / f"{name}.csv", index=name in indexed, encoding="utf-8-sig")
 
-    print("Training CatBoost and MLP on CPU", flush=True)
-    model_metrics, predictions, history, best = evaluate_models(
+    run_hypotheses(games, output)
+
+    print("Training ordinal logistic, CatBoost and MLP on CPU", flush=True)
+    model_metrics, predictions, history, best, bootstrap, ordinal = evaluate_models(
         games, dashboard_model_path=output / "dashboard_mlp.json"
     )
     model_metrics.to_csv(output / "model_metrics.csv")
+    bootstrap.to_csv(output / "model_bootstrap.csv")
+    ordinal["coefficients"].to_csv(output / "ordinal_coefficients.csv")
+    ordinal["cutpoints"].to_csv(output / "ordinal_cutpoints.csv")
     predictions.to_csv(output / "test_predictions.csv", index=False, encoding="utf-8-sig")
     history.to_csv(output / "mlp_history.csv", index=False)
     plot_models(predictions, best, history, figures)
@@ -94,7 +100,7 @@ def write_summary(games, tables, model_metrics, best, output):
         f"{market_note}"
         f"- Có {len(gems):,} ứng viên hidden gems ở ngưỡng 20 review, "
         f"{len(gems_50):,} ở ngưỡng 50. Hai danh sách đầu có {wilson_overlap}/10 AppID trùng nhau.\n"
-        f"- Mô hình được chọn theo macro-F1 validation là {best}. "
+        f"- Mô hình được chọn theo quy tắc bootstrap ghép cặp trên validation là {best}. "
         f"Macro-F1 trên test = {model_metrics.loc[best, 'test_macro_f1']:.3f}. "
         f"Recall lớp cao = {model_metrics.loc[best, 'recall_high']:.3f}.\n\n"
         "Các tỷ lệ và liên hệ mô tả mẫu đã thu thập. Nhãn mô hình dựa trên khoảng owners tại lần thu thập.\n"
@@ -112,4 +118,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()

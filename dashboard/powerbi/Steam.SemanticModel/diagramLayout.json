@@ -1,0 +1,178 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 334.24118034950749,
+            "y": 463.67740218192688
+          },
+          "nodeIndex": "bridge_game_genre",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1153.0428102676124,
+            "y": 286.51613368026949
+          },
+          "nodeIndex": "check_values",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 442.96184204586007
+          },
+          "nodeIndex": "dim_genre",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 626.19518164740316,
+            "y": -50
+          },
+          "nodeIndex": "dim_period",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 912.16433519488555,
+            "y": 575.7842913989075
+          },
+          "nodeIndex": "dim_price_band",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 312.08020623309608,
+            "y": 647.032267360539
+          },
+          "nodeIndex": "dim_tier",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 919.04281026761248,
+            "y": 59.210550787892316
+          },
+          "nodeIndex": "dim_weekday",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 626.22002298054667,
+            "y": 220.78505647936208
+          },
+          "nodeIndex": "fact_games",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1437.0428102676124,
+            "y": 312.51613368026949
+          },
+          "nodeIndex": "stat_confusion",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1721.0428102676124,
+            "y": 286.51613368026949
+          },
+          "nodeIndex": "stat_effects",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2005.0428102676124,
+            "y": 348.51613368026949
+          },
+          "nodeIndex": "stat_interactions",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2289.0428102676124,
+            "y": 286.51613368026949
+          },
+          "nodeIndex": "stat_models",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2573.0428102676124,
+            "y": 336.51613368026949
+          },
+          "nodeIndex": "stat_vi_support",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

@@ -1,0 +1,255 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "844a8963e5326a5dcd78",
+  "position": {
+    "x": 32,
+    "y": 114,
+    "z": 1172,
+    "width": 1200,
+    "height": 298,
+    "tabOrder": 1172
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Hồi quy logistic'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#142E42'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_effects"
+                    }
+                  },
+                  "Property": "hypothesis"
+                }
+              },
+              "queryRef": "stat_effects.hypothesis",
+              "nativeQueryRef": "Giả thuyết"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_effects"
+                    }
+                  },
+                  "Property": "label_vi"
+                }
+              },
+              "queryRef": "stat_effects.label_vi",
+              "nativeQueryRef": "So sánh"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_effects"
+                    }
+                  },
+                  "Property": "odds_ratio"
+                }
+              },
+              "queryRef": "stat_effects.odds_ratio",
+              "nativeQueryRef": "OR"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_effects"
+                    }
+                  },
+                  "Property": "ci_low"
+                }
+              },
+              "queryRef": "stat_effects.ci_low",
+              "nativeQueryRef": "KTC 95% dưới"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_effects"
+                    }
+                  },
+                  "Property": "ci_high"
+                }
+              },
+              "queryRef": "stat_effects.ci_high",
+              "nativeQueryRef": "KTC 95% trên"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_effects"
+                    }
+                  },
+                  "Property": "p_value"
+                }
+              },
+              "queryRef": "stat_effects.p_value",
+              "nativeQueryRef": "p Wald"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_effects"
+                    }
+                  },
+                  "Property": "n"
+                }
+              },
+              "queryRef": "stat_effects.n",
+              "nativeQueryRef": "Cỡ mẫu"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_effects"
+                    }
+                  },
+                  "Property": "n_high"
+                }
+              },
+              "queryRef": "stat_effects.n_high",
+              "nativeQueryRef": "Số Cao"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'growToFit'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -3,7 +3,7 @@ function predictOwnerProbabilities(draft, model) {
     Math.fround((draft[column] - model.mean[index]) / model.scale[index])
   );
   for (const [column, labels] of Object.entries(model.labels)) {
-    for (const label of labels) features.push(Number(draft[column].includes(label)));
+    for (const label of labels) features.push(Number((draft[column] || []).includes(label)));
   }
 
   let values = features;

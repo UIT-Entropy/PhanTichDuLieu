@@ -1,0 +1,269 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "0929d953070c8a8793df",
+  "position": {
+    "x": 32,
+    "y": 114,
+    "z": 1172,
+    "width": 1200,
+    "height": 308,
+    "tabOrder": 1172
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Kết quả đánh giá và bootstrap'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#142E42'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "split"
+                }
+              },
+              "queryRef": "stat_models.split",
+              "nativeQueryRef": "Tập dữ liệu"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "model_vi"
+                }
+              },
+              "queryRef": "stat_models.model_vi",
+              "nativeQueryRef": "Mô hình"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "macro_f1"
+                }
+              },
+              "queryRef": "stat_models.macro_f1",
+              "nativeQueryRef": "Macro-F1"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "ci_low"
+                }
+              },
+              "queryRef": "stat_models.ci_low",
+              "nativeQueryRef": "KTC dưới"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "ci_high"
+                }
+              },
+              "queryRef": "stat_models.ci_high",
+              "nativeQueryRef": "KTC trên"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "gap"
+                }
+              },
+              "queryRef": "stat_models.gap",
+              "nativeQueryRef": "Chênh lệch"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "gap_ci_low"
+                }
+              },
+              "queryRef": "stat_models.gap_ci_low",
+              "nativeQueryRef": "Chênh lệch dưới"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "gap_ci_high"
+                }
+              },
+              "queryRef": "stat_models.gap_ci_high",
+              "nativeQueryRef": "Chênh lệch trên"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "stat_models"
+                    }
+                  },
+                  "Property": "is_selected"
+                }
+              },
+              "queryRef": "stat_models.is_selected",
+              "nativeQueryRef": "Được chọn (1)"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'growToFit'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

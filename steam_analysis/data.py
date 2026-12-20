@@ -14,6 +14,8 @@ FIRST_YEAR, LAST_YEAR = 2016, 2025
 VALIDATION_YEAR = 2023
 MARKET_START_YEAR = 2022
 MIN_GENRE_GAMES = 100
+ALL_LANGUAGES_MIN = 100
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 TIERS = ["Low", "Medium", "High"]
 CONTENT_GENRES = [
@@ -85,6 +87,11 @@ def add_analysis_columns(games):
     games["has_multiplayer"] = games.categories.map(
         lambda labels: int("Multi-player" in labels) if labels else np.nan
     )
+    games["release_weekday"] = pd.to_datetime(games.release_date).dt.day_name()
+    games["n_languages"] = games.languages.map(len)
+    # Steam lets developers tick every language; 102-103 declared languages
+    # is the full list, not real localisation.
+    games["all_languages_declared"] = games.n_languages.ge(ALL_LANGUAGES_MIN).astype(int)
     games["tier"] = np.select(
         [games.owners_max <= 20_000, games.owners_min >= 100_000],
         ["Low", "High"], default="Medium",
@@ -107,4 +114,4 @@ def split_by_year(games):
         games.loc[games.release_year < VALIDATION_YEAR],
         games.loc[games.release_year == VALIDATION_YEAR],
         games.loc[games.release_year > VALIDATION_YEAR],
-    )
+    )

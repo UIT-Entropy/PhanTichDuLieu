@@ -1,0 +1,8 @@
+﻿weekday_key,weekday_en,weekday_vi,weekday_short,is_weekend,sort
+1,Monday,Thứ Hai,T2,0,1
+2,Tuesday,Thứ Ba,T3,0,2
+3,Wednesday,Thứ Tư,T4,0,3
+4,Thursday,Thứ Năm,T5,0,4
+5,Friday,Thứ Sáu,T6,0,5
+6,Saturday,Thứ Bảy,T7,1,6
+7,Sunday,Chủ nhật,CN,1,7

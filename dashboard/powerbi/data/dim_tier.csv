@@ -1,0 +1,4 @@
+﻿tier_key,tier_en,tier_vi,rule_vi
+1,Low,Thấp,Cận trên owners <= 20.000
+2,Medium,Trung bình,Các khoảng owners còn lại
+3,High,Cao,Cận dưới owners >= 100.000

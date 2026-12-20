@@ -1,0 +1,43 @@
+EVALUATE
+VAR ChiTiet =
+    SUMMARIZECOLUMNS (
+        'check_values'[scenario],
+        'check_values'[weekday_key],
+        'check_values'[weekday_vi],
+        'check_values'[n],
+        'check_values'[n_high],
+        'check_values'[high_rate],
+        'check_values'[base_rate],
+        'check_values'[gap],
+        "NActual", [Game thực tế],
+        "HighActual", [High thực tế],
+        "RateActual", [Tỷ lệ thực tế],
+        "BaseActual", [Tỷ lệ nền thực tế],
+        "GapActual", [Chênh lệch thực tế]
+    )
+VAR SoSanh =
+    ADDCOLUMNS (
+        ChiTiet,
+        "Lech", IF (
+            ISBLANK ( [NActual] ) || ISBLANK ( [HighActual] ) ||
+            ISBLANK ( [RateActual] ) || ISBLANK ( [BaseActual] ) ||
+            ISBLANK ( [GapActual] ) ||
+            [NActual] <> 'check_values'[n] ||
+            [HighActual] <> 'check_values'[n_high] ||
+            ABS ( [RateActual] - 'check_values'[high_rate] ) > 0.000000000001 ||
+            ABS ( [BaseActual] - 'check_values'[base_rate] ) > 0.000000000001 ||
+            ABS ( [GapActual] - 'check_values'[gap] ) > 0.000000000001,
+            1, 0
+        )
+    )
+RETURN
+    GROUPBY (
+        SoSanh,
+        'check_values'[scenario],
+        "Số thứ", COUNTX ( CURRENTGROUP (), 1 ),
+        "Số game", SUMX ( CURRENTGROUP (), [NActual] ),
+        "Số High", SUMX ( CURRENTGROUP (), [HighActual] ),
+        "Tỷ lệ nền (%)", MAXX ( CURRENTGROUP (), [BaseActual] * 100 ),
+        "Dòng lệch", SUMX ( CURRENTGROUP (), [Lech] )
+    )
+ORDER BY 'check_values'[scenario]

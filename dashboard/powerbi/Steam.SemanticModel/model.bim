@@ -1,0 +1,1198 @@
+{
+  "compatibilityLevel": 1606,
+  "model": {
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"ThuMucCSV\", \"bridge_game_genre\", \"check_values\", \"dim_genre\", \"dim_period\", \"dim_price_band\", \"dim_tier\", \"dim_weekday\", \"fact_games\", \"stat_confusion\", \"stat_effects\", \"stat_interactions\", \"stat_models\", \"stat_vi_support\"]"
+      },
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      },
+      {
+        "name": "PBI_ProTooling",
+        "value": "[\"DaxQueryView_Desktop\",\"DevMode\"]"
+      }
+    ],
+    "culture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": false
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "expressions": [
+      {
+        "name": "ThuMucCSV",
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Text"
+          }
+        ],
+        "expression": "\"C:\\Users\\ASUS\\DS-AI\\Code\\Phân tích dữ liệu\\PhanTichDuLieu\\dashboard\\powerbi\\data\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]",
+        "kind": "m",
+        "lineageTag": "03b95337-9ae1-4008-93fb-49cbc951ef29"
+      }
+    ],
+    "relationships": [
+      {
+        "name": "rel_weekday",
+        "fromColumn": "weekday_key",
+        "fromTable": "fact_games",
+        "toColumn": "weekday_key",
+        "toTable": "dim_weekday"
+      },
+      {
+        "name": "rel_period",
+        "fromColumn": "period_key",
+        "fromTable": "fact_games",
+        "toColumn": "period_key",
+        "toTable": "dim_period"
+      },
+      {
+        "name": "rel_tier",
+        "fromColumn": "tier_key",
+        "fromTable": "fact_games",
+        "toColumn": "tier_key",
+        "toTable": "dim_tier"
+      },
+      {
+        "name": "rel_price_band",
+        "fromColumn": "price_band_key",
+        "fromTable": "fact_games",
+        "toColumn": "price_band_key",
+        "toTable": "dim_price_band"
+      },
+      {
+        "name": "rel_genre",
+        "fromColumn": "genre_key",
+        "fromTable": "bridge_game_genre",
+        "toColumn": "genre_key",
+        "toTable": "dim_genre"
+      },
+      {
+        "name": "rel_game",
+        "crossFilteringBehavior": "bothDirections",
+        "fromColumn": "appid",
+        "fromTable": "bridge_game_genre",
+        "toColumn": "appid",
+        "toTable": "fact_games"
+      }
+    ],
+    "sourceQueryCulture": "en-US",
+    "tables": [
+      {
+        "name": "bridge_game_genre",
+        "columns": [
+          {
+            "name": "appid",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "1098d8ae-94c9-4daf-a015-e90bbefa331a",
+            "sourceColumn": "appid",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "genre_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "0ea630bf-854f-49dd-924f-0ac56ccb790a",
+            "sourceColumn": "genre_key",
+            "summarizeBy": "none"
+          }
+        ],
+        "isHidden": true,
+        "lineageTag": "5dbf3eea-f7ec-4f2e-83e8-f8ab26f4caf5",
+        "partitions": [
+          {
+            "name": "bridge_game_genre",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\bridge_game_genre.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"appid\", \"genre_key\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"appid\", Int64.Type}, {\"genre_key\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "check_values",
+        "columns": [
+          {
+            "name": "scenario",
+            "dataType": "string",
+            "isHidden": true,
+            "lineageTag": "69e1a8ab-4ecb-4ae8-a133-a12b8a1840fb",
+            "sourceColumn": "scenario",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "weekday_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "0318f28e-2bb5-4dd9-940f-0d42a6243584",
+            "sourceColumn": "weekday_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "7a5f956a-e342-40c1-87b5-79d769cb94c8",
+            "sourceColumn": "n",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n_high",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "95692fc7-981a-4e6b-814a-c02874e5c063",
+            "sourceColumn": "n_high",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "high_rate",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "6104aeda-34a9-49c4-b195-d81b64f35f2d",
+            "sourceColumn": "high_rate",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "base_rate",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "c8c7e2a1-8bf6-43d5-9744-fe39014cdd4c",
+            "sourceColumn": "base_rate",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "gap",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "5cee6346-9110-483d-946d-5f85284c813e",
+            "sourceColumn": "gap",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "scenario_vi",
+            "dataType": "string",
+            "lineageTag": "bbbe8e07-6dc3-4f3e-b3c3-b6b78aa06cfd",
+            "sortByColumn": "scenario",
+            "sourceColumn": "scenario_vi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "weekday_vi",
+            "dataType": "string",
+            "lineageTag": "b917ec12-4527-4ec8-876a-84ce62bb8538",
+            "sortByColumn": "weekday_key",
+            "sourceColumn": "weekday_vi",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "86864179-74bd-4a9f-bcb7-926a605bbcd4",
+        "measures": [
+          {
+            "name": "Game thực tế",
+            "expression": [
+              "VAR Scenario = SELECTEDVALUE ( 'check_values'[scenario] )",
+              "VAR Weekdays = TREATAS ( VALUES ( 'check_values'[weekday_key] ), 'dim_weekday'[weekday_key] )",
+              "RETURN",
+              "    SWITCH ( Scenario,",
+              "        \"a\", CALCULATE ( [Số game], Weekdays ),",
+              "        \"b\", CALCULATE ( [Số game], Weekdays, 'dim_period'[period_key] = 3 ),",
+              "        \"c\", CALCULATE ( [Số game], Weekdays, 'dim_genre'[genre_en] = \"Indie\" ),",
+              "        \"d\", CALCULATE ( [Số game], Weekdays, 'fact_games'[is_free] = 0 ),",
+              "        \"e\", CALCULATE ( [Số game], Weekdays, 'dim_period'[period_key] = 3, 'dim_genre'[genre_en] = \"Indie\" )",
+              "    )"
+            ],
+            "formatString": "#,0",
+            "lineageTag": "f518b764-b72b-4e85-97b7-cae88d760eb4"
+          },
+          {
+            "name": "High thực tế",
+            "expression": [
+              "VAR Scenario = SELECTEDVALUE ( 'check_values'[scenario] )",
+              "VAR Weekdays = TREATAS ( VALUES ( 'check_values'[weekday_key] ), 'dim_weekday'[weekday_key] )",
+              "RETURN",
+              "    SWITCH ( Scenario,",
+              "        \"a\", CALCULATE ( [Số game High], Weekdays ),",
+              "        \"b\", CALCULATE ( [Số game High], Weekdays, 'dim_period'[period_key] = 3 ),",
+              "        \"c\", CALCULATE ( [Số game High], Weekdays, 'dim_genre'[genre_en] = \"Indie\" ),",
+              "        \"d\", CALCULATE ( [Số game High], Weekdays, 'fact_games'[is_free] = 0 ),",
+              "        \"e\", CALCULATE ( [Số game High], Weekdays, 'dim_period'[period_key] = 3, 'dim_genre'[genre_en] = \"Indie\" )",
+              "    )"
+            ],
+            "formatString": "#,0",
+            "lineageTag": "b67fb60f-dde6-4fb6-9669-b026253fbc6f"
+          },
+          {
+            "name": "Tỷ lệ thực tế",
+            "expression": "DIVIDE ( [High thực tế], [Game thực tế] )",
+            "formatString": "0.00%",
+            "lineageTag": "71da05a1-0049-47c4-82f2-7d45ef430c07"
+          },
+          {
+            "name": "Tỷ lệ nền thực tế",
+            "expression": [
+              "",
+              "VAR Scenario = SELECTEDVALUE ( 'check_values'[scenario] )",
+              "RETURN",
+              "    IF (",
+              "        NOT ISBLANK ( Scenario ),",
+              "        CALCULATE (",
+              "            [Tỷ lệ thực tế],",
+              "            REMOVEFILTERS ( 'check_values' ),",
+              "            'check_values'[scenario] = Scenario",
+              "        )",
+              "    )"
+            ],
+            "formatString": "0.00%",
+            "lineageTag": "a81783a0-1cc3-48f5-a7ec-b905aa98e507"
+          },
+          {
+            "name": "Chênh lệch thực tế",
+            "expression": "[Tỷ lệ thực tế] - [Tỷ lệ nền thực tế]",
+            "formatString": "0.00%",
+            "lineageTag": "bc8b3657-d58f-4764-ab1e-5ab581b78933"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "check_values",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\check_values.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"weekday_key\", \"n\", \"n_high\", \"high_rate\", \"base_rate\", \"gap\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"scenario\", type text}, {\"weekday_key\", Int64.Type}, {\"n\", Int64.Type}, {\"n_high\", Int64.Type}, {\"high_rate\", type number}, {\"base_rate\", type number}, {\"gap\", type number}}, \"en-US\"),",
+                "    scenario_vi = Table.AddColumn(Types, \"scenario_vi\", each Record.Field([a = \"a. Toàn mẫu\", b = \"b. Giai đoạn 2023-2025\", c = \"c. Indie\", d = \"d. Game trả phí\", e = \"e. Indie, 2023-2025\"], [scenario]), type text),",
+                "    weekday_vi = Table.AddColumn(scenario_vi, \"weekday_vi\", each {\"Thứ Hai\", \"Thứ Ba\", \"Thứ Tư\", \"Thứ Năm\", \"Thứ Sáu\", \"Thứ Bảy\", \"Chủ nhật\"}{[weekday_key] - 1}, type text)",
+                "in",
+                "    weekday_vi"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_genre",
+        "columns": [
+          {
+            "name": "genre_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "2e3c969e-45b3-4f25-a056-c204dae9783d",
+            "sourceColumn": "genre_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "genre_en",
+            "dataType": "string",
+            "lineageTag": "0bdcd2fd-b9b4-4397-82f4-03ce5fafde53",
+            "sortByColumn": "genre_key",
+            "sourceColumn": "genre_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "genre_vi",
+            "dataType": "string",
+            "lineageTag": "c3f8f34c-472c-45eb-9c7d-ee4a0f89c380",
+            "sortByColumn": "genre_key",
+            "sourceColumn": "genre_vi",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "d887102a-4b35-4938-b9c8-515320e20192",
+        "partitions": [
+          {
+            "name": "dim_genre",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\dim_genre.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"genre_key\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"genre_key\", Int64.Type}, {\"genre_en\", type text}, {\"genre_vi\", type text}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_period",
+        "columns": [
+          {
+            "name": "period_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "abfcef5a-c7d5-4c6c-8c4f-0546bd167200",
+            "sourceColumn": "period_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "period_label",
+            "dataType": "string",
+            "lineageTag": "46625aab-983b-4cd8-81fe-df4719159966",
+            "sortByColumn": "period_key",
+            "sourceColumn": "period_label",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "first_year",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "ff3eb41a-a817-41da-b2b1-6ddb69dd6058",
+            "sourceColumn": "first_year",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "last_year",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "df55ba7f-5427-4994-8b48-bcc50a02e06a",
+            "sourceColumn": "last_year",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "163086cd-028b-475f-8b7b-7dcb0b703f71",
+        "partitions": [
+          {
+            "name": "dim_period",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\dim_period.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"period_key\", \"first_year\", \"last_year\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"period_key\", Int64.Type}, {\"period_label\", type text}, {\"first_year\", Int64.Type}, {\"last_year\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_price_band",
+        "columns": [
+          {
+            "name": "price_band_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "222be537-e035-4b6f-8d4d-96015af01bdb",
+            "sourceColumn": "price_band_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "price_band_vi",
+            "dataType": "string",
+            "lineageTag": "93833f64-ec21-45cd-9b0a-56df76e015cb",
+            "sortByColumn": "sort",
+            "sourceColumn": "price_band_vi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sort",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "e9a30bc9-9cd5-4f22-8aa9-47b021071150",
+            "sourceColumn": "sort",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "ffeb3f3f-5641-4f9d-84b0-c06ed8ca62ba",
+        "partitions": [
+          {
+            "name": "dim_price_band",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\dim_price_band.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"price_band_key\", \"sort\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"price_band_key\", Int64.Type}, {\"price_band_vi\", type text}, {\"sort\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_tier",
+        "columns": [
+          {
+            "name": "tier_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "9fc6d288-c3b6-4abc-bf54-7841f488c70b",
+            "sourceColumn": "tier_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "tier_en",
+            "dataType": "string",
+            "lineageTag": "4b24b467-25fd-4ee6-a88f-5b547466e5f7",
+            "sortByColumn": "tier_key",
+            "sourceColumn": "tier_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "tier_vi",
+            "dataType": "string",
+            "lineageTag": "a9695548-6c93-44ca-9ff4-ba2e6fd411c8",
+            "sortByColumn": "tier_key",
+            "sourceColumn": "tier_vi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "rule_vi",
+            "dataType": "string",
+            "lineageTag": "07cb6330-e88d-4912-ad2e-e1a2dea8026d",
+            "sourceColumn": "rule_vi",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "553a5f36-21b6-4e3d-8682-f5d9b8c5c504",
+        "partitions": [
+          {
+            "name": "dim_tier",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\dim_tier.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"tier_key\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"tier_key\", Int64.Type}, {\"tier_en\", type text}, {\"tier_vi\", type text}, {\"rule_vi\", type text}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_weekday",
+        "columns": [
+          {
+            "name": "weekday_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "69e7027d-2e4f-4da0-834e-7b8171f925a0",
+            "sourceColumn": "weekday_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "weekday_en",
+            "dataType": "string",
+            "lineageTag": "b89d738a-eb96-4806-9ecc-9f2258d112ca",
+            "sortByColumn": "sort",
+            "sourceColumn": "weekday_en",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "weekday_vi",
+            "dataType": "string",
+            "lineageTag": "21ddbabd-31a7-4b46-ac25-b9515b7517ba",
+            "sortByColumn": "sort",
+            "sourceColumn": "weekday_vi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "weekday_short",
+            "dataType": "string",
+            "lineageTag": "151b17e7-897b-4eea-b224-f4d07ba50bed",
+            "sortByColumn": "sort",
+            "sourceColumn": "weekday_short",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "is_weekend",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "8fd4f557-0a6a-4cdb-815e-60eaccfaf652",
+            "sourceColumn": "is_weekend",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sort",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "12a95ebc-9953-4e13-9eac-a9696ed9ec89",
+            "sourceColumn": "sort",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "bdc1a970-2983-4e6d-bfeb-b4d8fac90073",
+        "partitions": [
+          {
+            "name": "dim_weekday",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\dim_weekday.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"weekday_key\", \"is_weekend\", \"sort\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"weekday_key\", Int64.Type}, {\"weekday_en\", type text}, {\"weekday_vi\", type text}, {\"weekday_short\", type text}, {\"is_weekend\", Int64.Type}, {\"sort\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "fact_games",
+        "columns": [
+          {
+            "name": "appid",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "a08bdae4-f75f-4421-81ef-4a7569e60ce9",
+            "sourceColumn": "appid",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "name",
+            "dataType": "string",
+            "lineageTag": "30896482-3393-4464-a9e8-cdff158ea080",
+            "sourceColumn": "name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "release_date",
+            "annotations": [
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ],
+            "dataType": "dateTime",
+            "formatString": "yyyy-MM-dd",
+            "lineageTag": "8f9bfbdf-a8bd-4558-840e-2c0bb5fcc669",
+            "sourceColumn": "release_date",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "release_year",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "b7d52bad-1fbd-4303-9ecb-8626d3ba36df",
+            "sourceColumn": "release_year",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "period_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "859881b3-8412-4b09-a98e-83eaddad59ca",
+            "sourceColumn": "period_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "weekday_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "e832c205-362f-42ec-b0c8-82b98ebdcbf8",
+            "sourceColumn": "weekday_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "day_of_month",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "33dad60a-399d-4db4-8cd8-f1245eae0185",
+            "sourceColumn": "day_of_month",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "tier_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "fe10379f-00af-45ce-bedf-c2b248cf904c",
+            "sourceColumn": "tier_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "is_high",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "b53a955a-7cb1-42f4-b05e-4e7b9c28f35a",
+            "sourceColumn": "is_high",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "is_free",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "2a9f173c-c70f-4222-8582-f6833b1e13fa",
+            "sourceColumn": "is_free",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "price_usd",
+            "dataType": "double",
+            "lineageTag": "b6367bc3-0344-4e00-be73-2ef8d4a0b12e",
+            "sourceColumn": "price_usd",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "price_band_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "5c7c6984-aa62-4295-ac91-e5e4a6962e0c",
+            "sourceColumn": "price_band_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n_languages",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "797cc1d7-7c8a-4f4e-a344-e84de3df8736",
+            "sourceColumn": "n_languages",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "all_languages_declared",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "d9aba14c-fbe7-4874-b96d-5032338ac80f",
+            "sourceColumn": "all_languages_declared",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "has_vi",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "5cdcc6ea-2271-4f87-bade-b303a9867b44",
+            "sourceColumn": "has_vi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "has_coop",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "4aa2bcaf-1583-4856-b3d9-dbb2aa4c0f37",
+            "sourceColumn": "has_coop",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "has_multiplayer",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "19c0e560-b497-4401-9314-39229bc689b8",
+            "sourceColumn": "has_multiplayer",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "c0a4ba88-2ec2-4cb9-8adf-4a0c32ddca13",
+        "measures": [
+          {
+            "name": "Số game",
+            "expression": "COUNTROWS ( 'fact_games' )",
+            "formatString": "#,0",
+            "lineageTag": "f06fc088-f692-48e7-b7c6-9bda6d467ddc"
+          },
+          {
+            "name": "Số game High",
+            "expression": "CALCULATE ( [Số game], KEEPFILTERS ( 'fact_games'[is_high] = 1 ) )",
+            "formatString": "#,0",
+            "lineageTag": "2453bd83-ba47-4466-bc1b-829625b103eb"
+          },
+          {
+            "name": "Tỷ lệ High",
+            "expression": "DIVIDE ( [Số game High], [Số game] )",
+            "formatString": "0.00%",
+            "lineageTag": "9a7137c1-fb43-469c-80bc-b118cc3350d2"
+          },
+          {
+            "name": "Tỷ lệ nền",
+            "expression": "CALCULATE ( [Tỷ lệ High], REMOVEFILTERS ( 'dim_weekday' ) )",
+            "formatString": "0.00%",
+            "lineageTag": "e9d6756a-449b-4ad2-9eaa-59e76e384a83"
+          },
+          {
+            "name": "Chênh lệch",
+            "expression": "[Tỷ lệ High] - [Tỷ lệ nền]",
+            "formatString": "0.00%",
+            "lineageTag": "c19e81f7-eb7d-4e88-95ba-1953ce1ea9cf"
+          },
+          {
+            "name": "Chênh thể loại",
+            "expression": "( [Tỷ lệ High] - CALCULATE ( [Tỷ lệ High], REMOVEFILTERS ( dim_genre ) ) ) * 100",
+            "formatString": "0.0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "fact_games",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\fact_games.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"appid\", \"release_date\", \"release_year\", \"period_key\", \"weekday_key\", \"day_of_month\", \"tier_key\", \"is_high\", \"is_free\", \"price_usd\", \"price_band_key\", \"n_languages\", \"all_languages_declared\", \"has_vi\", \"has_coop\", \"has_multiplayer\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"appid\", Int64.Type}, {\"name\", type text}, {\"release_date\", type date}, {\"release_year\", Int64.Type}, {\"period_key\", Int64.Type}, {\"weekday_key\", Int64.Type}, {\"day_of_month\", Int64.Type}, {\"tier_key\", Int64.Type}, {\"is_high\", Int64.Type}, {\"is_free\", Int64.Type}, {\"price_usd\", type number}, {\"price_band_key\", Int64.Type}, {\"n_languages\", Int64.Type}, {\"all_languages_declared\", Int64.Type}, {\"has_vi\", Int64.Type}, {\"has_coop\", Int64.Type}, {\"has_multiplayer\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "stat_confusion",
+        "columns": [
+          {
+            "name": "model",
+            "dataType": "string",
+            "lineageTag": "209c3b06-0a03-40b7-8095-0c0f5991daa8",
+            "sourceColumn": "model",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "actual_tier_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "1bc040c2-7f7d-4fa4-889e-8cd1c4e24fd6",
+            "sourceColumn": "actual_tier_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "predicted_tier_key",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "9199d09e-6e77-4cc3-af26-1d0b163cddd2",
+            "sourceColumn": "predicted_tier_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "d938c275-eb4c-4a4d-bb62-7fc2ec0e8e67",
+            "sourceColumn": "n",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "actual_label",
+            "dataType": "string",
+            "lineageTag": "35295e55-4384-4fed-8632-6bd978fa39b1",
+            "sortByColumn": "actual_tier_key",
+            "sourceColumn": "actual_label",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "predicted_label",
+            "dataType": "string",
+            "lineageTag": "80cd2dbc-c5f6-4f09-b5ec-2182629fbb3c",
+            "sortByColumn": "predicted_tier_key",
+            "sourceColumn": "predicted_label",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "808aa1b6-9c8a-4fdb-a0ae-aaa0372dfeae",
+        "measures": [
+          {
+            "name": "Số game test",
+            "expression": "SUM ( 'stat_confusion'[n] )",
+            "formatString": "#,0",
+            "lineageTag": "b84da5ff-1d6e-4f52-aee9-fb4cc7842ad7"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "stat_confusion",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\stat_confusion.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"actual_tier_key\", \"predicted_tier_key\", \"n\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"model\", type text}, {\"actual_tier_key\", Int64.Type}, {\"predicted_tier_key\", Int64.Type}, {\"n\", Int64.Type}}, \"en-US\"),",
+                "    actual_label = Table.AddColumn(Types, \"actual_label\", each {\"Thấp\", \"Trung bình\", \"Cao\"}{[actual_tier_key] - 1}, type text),",
+                "    predicted_label = Table.AddColumn(actual_label, \"predicted_label\", each {\"Thấp\", \"Trung bình\", \"Cao\"}{[predicted_tier_key] - 1}, type text)",
+                "in",
+                "    predicted_label"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "stat_effects",
+        "columns": [
+          {
+            "name": "hypothesis",
+            "dataType": "string",
+            "lineageTag": "22307b04-871d-41ca-941d-ab542e253cba",
+            "sourceColumn": "hypothesis",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "spec",
+            "dataType": "string",
+            "lineageTag": "216fc871-b268-4c57-8c05-8ffc2c7d31be",
+            "sourceColumn": "spec",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sample",
+            "dataType": "string",
+            "lineageTag": "95503588-a187-4be6-8fa3-a1f15ecd9391",
+            "sourceColumn": "sample",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "term",
+            "dataType": "string",
+            "lineageTag": "2a0d685b-f36b-4422-9e56-302c3c488835",
+            "sourceColumn": "term",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "label_vi",
+            "dataType": "string",
+            "lineageTag": "a32ccb2a-2e24-422d-ae36-61ace505b4de",
+            "sourceColumn": "label_vi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "odds_ratio",
+            "dataType": "double",
+            "formatString": "0.0000",
+            "lineageTag": "725c20aa-609f-4fb6-8f4b-bad0bd40f7db",
+            "sourceColumn": "odds_ratio",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ci_low",
+            "dataType": "double",
+            "formatString": "0.000",
+            "lineageTag": "09280214-be67-440b-ab00-850bfbe7f4c3",
+            "sourceColumn": "ci_low",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ci_high",
+            "dataType": "double",
+            "formatString": "0.000",
+            "lineageTag": "a03fabc4-af0a-4708-90c9-bbe2ef0a9694",
+            "sourceColumn": "ci_high",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "p_value",
+            "dataType": "double",
+            "formatString": "0.0000",
+            "lineageTag": "5173e9c2-4630-42f9-99a0-3b532c2da68c",
+            "sourceColumn": "p_value",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "2c23371b-da97-4c34-bfc6-45952ec04425",
+            "sourceColumn": "n",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n_high",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "b5f56ff9-3d29-4f83-a7e4-d1bc0673ec40",
+            "sourceColumn": "n_high",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "b1aef494-e078-4850-98c1-80251b79eed5",
+        "partitions": [
+          {
+            "name": "stat_effects",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\stat_effects.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"odds_ratio\", \"ci_low\", \"ci_high\", \"p_value\", \"n\", \"n_high\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"hypothesis\", type text}, {\"spec\", type text}, {\"sample\", type text}, {\"term\", type text}, {\"label_vi\", type text}, {\"odds_ratio\", type number}, {\"ci_low\", type number}, {\"ci_high\", type number}, {\"p_value\", type number}, {\"n\", Int64.Type}, {\"n_high\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "stat_interactions",
+        "columns": [
+          {
+            "name": "test",
+            "dataType": "string",
+            "lineageTag": "2083fa1a-1437-4209-8f28-04353cac4129",
+            "sourceColumn": "test",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "lr",
+            "dataType": "double",
+            "formatString": "0.0000",
+            "lineageTag": "1463bca5-2b41-4d07-9aee-bf71432261c5",
+            "sourceColumn": "lr",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "df",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "2fe855de-fec7-4b36-9618-8dbefb632f7e",
+            "sourceColumn": "df",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "p_value",
+            "dataType": "double",
+            "formatString": "0.0000",
+            "lineageTag": "ee8401f6-8416-41a7-ba5a-ff65f3ff1a81",
+            "sourceColumn": "p_value",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "d42abd03-0d1a-4f66-83f6-1cb80c10cdbe",
+        "partitions": [
+          {
+            "name": "stat_interactions",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\stat_interactions.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"lr\", \"df\", \"p_value\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"test\", type text}, {\"lr\", type number}, {\"df\", Int64.Type}, {\"p_value\", type number}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "stat_models",
+        "columns": [
+          {
+            "name": "split",
+            "dataType": "string",
+            "lineageTag": "35b5409b-9222-437e-8ddf-f247698c91a1",
+            "sourceColumn": "split",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "model",
+            "dataType": "string",
+            "lineageTag": "268ff9cc-71a9-4014-a63d-e1be7535df5e",
+            "sourceColumn": "model",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "model_vi",
+            "dataType": "string",
+            "lineageTag": "d33cd287-ab4f-4207-833e-12839c6e23bb",
+            "sourceColumn": "model_vi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "macro_f1",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "263d509b-0e68-4b62-ab2d-d38c9641b82b",
+            "sourceColumn": "macro_f1",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ci_low",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "c76eb665-a3f3-4ef2-8809-ab90836333c5",
+            "sourceColumn": "ci_low",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ci_high",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "44519bd0-a959-4a59-9fff-af721758b3aa",
+            "sourceColumn": "ci_high",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "gap",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "542770e7-30c9-4bbe-8ac7-18cf2a18add8",
+            "sourceColumn": "gap",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "gap_ci_low",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "4bd28449-4b49-4429-9d59-720f3bbb4615",
+            "sourceColumn": "gap_ci_low",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "gap_ci_high",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "fe0a04ed-57bb-4863-b29e-dcb98c149c2d",
+            "sourceColumn": "gap_ci_high",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "is_selected",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "b3e9bab0-61a5-4b2a-b18b-3aa1876859d5",
+            "sourceColumn": "is_selected",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "1be754cb-6f8b-41a7-a97a-08d792be038b",
+        "partitions": [
+          {
+            "name": "stat_models",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\stat_models.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"macro_f1\", \"ci_low\", \"ci_high\", \"gap\", \"gap_ci_low\", \"gap_ci_high\", \"is_selected\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"split\", type text}, {\"model\", type text}, {\"model_vi\", type text}, {\"macro_f1\", type number}, {\"ci_low\", type number}, {\"ci_high\", type number}, {\"gap\", type number}, {\"gap_ci_low\", type number}, {\"gap_ci_high\", type number}, {\"is_selected\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "stat_vi_support",
+        "columns": [
+          {
+            "name": "languages_band",
+            "dataType": "string",
+            "lineageTag": "dfac70f9-4fc5-4334-969b-d2aa05f29bd8",
+            "sortByColumn": "band_sort",
+            "sourceColumn": "languages_band",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "has_vi",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "3475e0ad-3028-4a65-a722-abd42ba396c3",
+            "sourceColumn": "has_vi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "n",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "lineageTag": "348b6bc8-94e0-47d7-b5aa-ae43d35e246d",
+            "sourceColumn": "n",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "high_rate",
+            "dataType": "double",
+            "formatString": "0.00%",
+            "lineageTag": "efc3aa84-5823-4713-b791-f1afe05b7adc",
+            "sourceColumn": "high_rate",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "band_sort",
+            "dataType": "int64",
+            "formatString": "#,0",
+            "isHidden": true,
+            "lineageTag": "a6ff73ee-f379-4b1d-9a7b-6c762b862a82",
+            "sourceColumn": "band_sort",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "9fa703b5-3905-4e6f-a17f-d3932c56a419",
+        "partitions": [
+          {
+            "name": "stat_vi_support",
+            "mode": "import",
+            "source": {
+              "expression": [
+                "let",
+                "    Csv = Csv.Document(File.Contents(ThuMucCSV & \"\\stat_vi_support.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars=true]),",
+                "    Blanks = Table.ReplaceValue(Headers, \"\", null, Replacer.ReplaceValue, {\"has_vi\", \"n\", \"high_rate\", \"band_sort\"}),",
+                "    Types = Table.TransformColumnTypes(Blanks, {{\"languages_band\", type text}, {\"has_vi\", Int64.Type}, {\"n\", Int64.Type}, {\"high_rate\", type number}, {\"band_sort\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Types"
+              ],
+              "type": "m"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

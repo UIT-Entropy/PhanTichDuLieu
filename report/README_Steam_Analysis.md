@@ -1,75 +1,43 @@
 # Đồ án phân tích độ phổ biến của game Steam
 
-Dùng bộ dữ liệu 20.415 game phát hành từ 2016 đến 2025. Mỗi dòng trong `data/Data.csv` là một game. Dữ liệu được ghép từ Steam Store, SteamSpy và Steam User Reviews.
+Nhóm 27, lớp DS111.R11. Bộ dữ liệu gồm 20.415 game phát hành từ 2016 đến 2025, với 31 cột thu thập từ Steam Store, SteamSpy và Steam User Reviews. Mỗi dòng trong [Data.csv](../data/Data.csv) tương ứng một game.
 
-## Cách chạy
+## Tệp nộp và demo
 
-Mở terminal ở thư mục gốc của repo rồi chạy:
+| Tệp | Nội dung |
+| --- | --- |
+| [Báo cáo Word](Nhom27_Bao_cao.docx) · [Báo cáo PDF](Nhom27_Bao_cao.pdf) | Luồng thu thập, phương pháp, kết quả và giới hạn. Ngày thu thập và phân công đang chờ nhóm xác nhận. |
+| [Workbook](Nhom27_Workbook.xlsx) | Từ điển dữ liệu, nhật ký xử lý, kiểm định, mô hình và đối chiếu Power BI. |
+| [Slide PowerPoint](Nhom27_Slide.pptx) · [Slide PDF](Nhom27_Slide.pdf) | Phần trình bày 10 phút, kịch bản demo 5 phút và ghi chú thuyết trình trong PPTX. |
+| [Steam.pbix](../dashboard/powerbi/Steam.pbix) | Bản Power BI Desktop chứa dữ liệu Import của lần nghiệm thu. Mở và lọc bằng dữ liệu đã lưu trong PBIX. |
+| [Data.csv](../data/Data.csv) · [Mã phân tích](../steam_analysis) · [Mã thu thập](../notebooks/01_Data_collection) | Dữ liệu chốt và mã để kiểm tra quy trình. Tài liệu thu thập mô tả cách tạo lại dữ liệu từ cache hoặc API. |
+
+Để demo, mở **Tổng quan** trong Steam.pbix, đọc cỡ mẫu và tỷ lệ nhóm Cao, rồi chọn năm **2023–2025** và thể loại **Indie**. Giữ mọi mức giá. Mức nền là **238/5.401 game, tương ứng 4,41%**. Trên **Đối chiếu bộ lọc**, chọn kịch bản **e** và đọc dòng Thứ Hai. Tỷ lệ **18/811 = 2,22%** thấp hơn nền **2,19 điểm phần trăm**. [check_values.csv](../dashboard/powerbi/data/check_values.csv) lưu số kỳ vọng của cả 5 kịch bản × 7 thứ.
+
+## Đọc quy trình và kiểm tra kết quả
+
+| Thành phần | Vai trò |
+| --- | --- |
+| [data.py](../steam_analysis/data.py) | Kiểm tra CSV, tạo nhãn từ khoảng owners, tạo đặc trưng và chia theo năm phát hành. |
+| [hypotheses.py](../steam_analysis/hypotheses.py) | Tính tỷ lệ mô tả, tương quan và hồi quy logistic cho H1–H5. |
+| [ordinal.py](../steam_analysis/ordinal.py) · [models.py](../steam_analysis/models.py) | Ước lượng logistic thứ bậc, đối chiếu với baseline, CatBoost và MLP, chọn mô hình theo bootstrap ghép cặp trên validation. |
+| [pipeline.py](../steam_analysis/pipeline.py) | Ghép các bước và lưu bảng, dự đoán và hình. |
+| [powerbi_export.py](../steam_analysis/powerbi_export.py) | Đọc kết quả phân tích đã lưu, kiểm tra hash dữ liệu và xuất 13 CSV cho Power BI. |
+
+Train gồm game phát hành 2016–2022, validation là 2023 và test là 2024–2025. Mô hình dùng metadata Store tại thời điểm thu thập, loại owners và review khỏi đầu vào. Một số đặc trưng có thể thay đổi sau ngày phát hành. Việc chia theo năm đánh giá hồi cứu trên game ra mắt mới hơn. Kết quả so sánh các cấu hình đã thử, mỗi cấu hình giữ bộ đặc trưng riêng.
+
+Trong [outputs/steam_analysis](../outputs/steam_analysis), xem thư mục hypotheses cho kết quả H1–H5, model_metrics.csv cho chỉ số, model_bootstrap.csv cho khoảng tin cậy và test_predictions.csv cho dự đoán từng game. run_info.json lưu SHA-256 của Data.csv. File này chưa ghi đủ phiên bản môi trường của lần nghiệm thu. [requirements-analysis.txt](../requirements-analysis.txt) liệt kê phiên bản tối thiểu.
+
+## Tái lập khi cần
+
+Các lệnh dưới đây chạy từ thư mục gốc và ghi vào thư mục riêng để giữ nguyên kết quả dùng nộp.
 
 ```powershell
 python -m pip install -r requirements-analysis.txt
-python -m steam_analysis.pipeline
+python -m steam_analysis.pipeline --data data/Data.csv --output outputs/steam_analysis_recheck
+python -m steam_analysis.powerbi_export --data data/Data.csv --results outputs/steam_analysis_recheck --output outputs/powerbi_recheck
 ```
 
-Nếu môi trường chưa có Jupyter, cài thêm bằng `python -m pip install jupyter` để mở notebook.
+Để thử riêng bước export với **kết quả đã lưu**, dùng tùy chọn --results outputs/steam_analysis. Export chỉ tạo CSV. Nếu muốn làm mới một bản sao PBIX hoặc PBIP, cấu hình đường dẫn cho bản sao rồi đối chiếu lại 5 kịch bản với check_values.csv. Lần thu thập API mới có thể cho dữ liệu khác vì owners, giá, lượt đánh giá và metadata thay đổi theo thời gian. [Hướng dẫn thu thập](../notebooks/01_Data_collection/RESEARCH_PIPELINE.md)
 
-Kết quả nằm trong `outputs/steam_analysis`. Bạn có thể mở `notebooks/04-steam-analysis.ipynb` và chọn **Run All** để trình bày sáu bước CRISP-DM. Notebook gọi chung các module với lệnh terminal. Nếu cần chọn dữ liệu hoặc đích khác, dùng `--data đường_dẫn.csv` hoặc `--output thư_mục`.
-
-## Đọc code theo luồng
-
-Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE.md).
-
-| File | Vai trò |
-| --- | --- |
-| `steam_analysis/data.py` | Đọc và kiểm tra CSV, tạo nhãn owners, log giá, review, Wilson và cách chia theo năm. |
-| `steam_analysis/insights.py` | Phân tích ba insight bằng các hàm nhận bảng game và trả bảng kết quả. |
-| `steam_analysis/models.py` | Class `StoreFeatures` lưu bộ chuẩn hóa và mã hóa từ train. Class `PopularityMLP` khai báo mạng hai lớp ẩn. CatBoost và baseline chạy qua `sklearn.pipeline.Pipeline` gồm tiền xử lý và phân loại. |
-| `steam_analysis/plots.py` | Tạo các biểu đồ EDA, insight và đánh giá mô hình. |
-| `steam_analysis/pipeline.py` | Nối các bước và lưu kết quả. |
-
-## Kết quả dùng trong báo cáo
-
-- `summary.md` ghi số liệu chính. `figures/` có các hình để đưa vào slide.
-- `statistical_tests.csv`, `price_posthoc.csv` và `adjusted_odds.csv` phục vụ Insight 1. Hồi quy logistic điều chỉnh theo năm, giá, miễn phí, Multiplayer và các cờ thể loại. Các dòng `genre_i` theo thứ tự `CONTENT_GENRES` trong `data.py`.
-- `market_by_genre.csv` và `market_by_genre_year.csv` cho thấy độ phủ thể loại trong mẫu 2022–2025. Biểu đồ chính giới hạn ở thể loại có ít nhất 100 game.
-- `hidden_gems.csv` so Wilson với trung vị của ít nhất 30 game khác cùng thể loại và năm. Với game có nhiều thể loại đủ dữ liệu, dùng trung vị các mốc.
-- `model_metrics.csv` so baseline, CatBoost và MLP. Cả hai mô hình học từ metadata Store và dùng trọng số lớp từ train. Train gồm 2016–2022, validation là 2023, test là 2024–2025. `test_predictions.csv` có các dự đoán để demo.
-
-## Tài liệu phương pháp
-
-- [Welch ANOVA trong SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.f_oneway.html)
-- [Games–Howell trong SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.tukey_hsd.html)
-- [Dùng tập validation khi huấn luyện CatBoost](https://catboost.ai/docs/en/concepts/python-reference_catboostclassifier_fit)
-
-
-## Dashboard và bản thuyết minh
-
-Khi trình bày, mở dashboard theo thứ tự phân bố mẫu → giá và Co-op → so sánh thể loại → hidden gems → đánh giá ML/DL. Đối chiếu bảng ANOVA và ma trận nhầm lẫn trong báo cáo. Trang studio minh họa cách MLP phản hồi khi đổi đầu vào và nằm ở cuối mục đánh giá.
-
-Mở [dashboard/index.html](../dashboard/index.html) trong trình duyệt. Bộ lọc năm, thể loại và loại giá tác động đến số liệu mô tả. Bảng ANOVA và kết quả phân loại lấy từ lần chạy trên mẫu nghiên cứu, với cỡ mẫu ghi trên giao diện. Danh sách hidden gems có hai ngưỡng review để đối chiếu.
-
-Sau khi chạy lại pipeline, dùng lệnh sau để cập nhật dữ liệu đọc bởi dashboard.
-
-```powershell
-python -m steam_analysis.dashboard
-```
-
-[Bản PDF thuyết minh](ThuyetMinh_Steam.pdf) có các hình và bảng kết quả từ lần chạy trên 20.415 game. Khi biên dịch lại [nguồn LaTeX](ThuyetMinh_Steam.tex), giữ thư mục `figures/` cùng chỗ với file nguồn. Các số liệu trong LaTeX mô tả lần chạy này và cần đối chiếu nếu thay dataset hoặc cấu hình.
-
-### Demo bổ sung: đánh giá ý tưởng game
-
-Mở [studio.html](../dashboard/studio.html). Điền cấu hình A, chọn bật/tắt Co-op hoặc đổi giá cho B, rồi bấm **So sánh phương án A và B**. MLP ước lượng cả ba nhóm owners cho từng cấu hình. Bảng ghi chênh lệch B − A theo điểm phần trăm. Chênh lệch nhóm cao từ 3 điểm trở lên được dùng để ưu tiên thứ tự thử nghiệm. Nhiệt độ softmax được chọn bằng log loss trên validation 2023 và giữ nguyên khi chạy test. Trên test, log loss từ 0,7803 xuống 0,7782 sau hiệu chỉnh. Năm dự kiến sau 2025 nằm ngoài dữ liệu lịch sử.
-
-Các game tham khảo có cùng thể loại chính, loại giá và giai đoạn. Trong từng nhóm owners, danh sách ưu tiên game gần về log giá, Co-op, Multiplayer và năm. Mỗi game đi kèm khoảng owners gốc và link Steam để đọc review. Nút mở dashboard đưa theo bộ lọc của nhóm tham khảo.
-
-Khi chạy pipeline, bộ chuẩn hóa, nhãn mã hóa, trọng số và tham số hiệu chỉnh được ghi vào `outputs/steam_analysis/dashboard_mlp.json`. Lệnh `python -m steam_analysis.dashboard` xuất dữ liệu cho cả hai trang.
-
-
-### Thử nhiều mức giá
-
-Với game trả phí, chọn **Thử nhiều mức giá**, rồi nhập 2–12 giá USD bằng dấu chấm cho phần lẻ. Biểu đồ so sánh ba nhóm owners khi các đặc điểm game được giữ cố định. Bảng đánh dấu mức có tỷ lệ nhóm cao lớn nhất và một mức đối chiếu. Công cụ ưu tiên mức rẻ nhất còn cách mức dẫn đầu tối đa 3 điểm phần trăm. Nếu thiếu mức rẻ hơn trong khoảng đó, công cụ chọn mức có tỷ lệ nhóm cao đứng kế tiếp. Dùng cùng demo để khảo sát cả hai mức.
-
-
-### Thử giá × Co-op
-
-Với game trả phí, chọn **Thử giá × Co-op** và nhập 2–12 mức USD. Mỗi mức được tính hai lần, cho bản có và không Co-op. Dashboard hiển thị một biểu đồ cho mỗi nhóm owners và chọn combo có tỷ lệ nhóm cao lớn nhất ở mỗi phiên bản. Khi bằng điểm, chọn mức giá thấp hơn. Nếu hai combo khác cả giá lẫn Co-op, có thể đối chiếu ở cùng giá để lên playtest riêng cho Co-op. Mô tả tự do dùng làm ghi chú, còn MLP dùng các trường thông tin Store.
+Dashboard HTML và thuyết minh LaTeX thuộc các lượt triển khai trước. Phần trình bày hiện dùng Steam.pbix và báo cáo Word/PDF ở trên.

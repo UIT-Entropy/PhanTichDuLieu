@@ -1,0 +1,258 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "ea5083ab4db9ee418d14",
+  "position": {
+    "x": 325,
+    "y": 387,
+    "z": 4195,
+    "height": 297,
+    "width": 907,
+    "tabOrder": 4195
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "check_values"
+                    }
+                  },
+                  "Property": "weekday_vi"
+                }
+              },
+              "queryRef": "check_values.weekday_vi",
+              "nativeQueryRef": "Thứ"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "check_values"
+                    }
+                  },
+                  "Property": "high_rate"
+                }
+              },
+              "queryRef": "check_values.high_rate",
+              "nativeQueryRef": "Tỷ lệ CSV"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "check_values"
+                    }
+                  },
+                  "Property": "base_rate"
+                }
+              },
+              "queryRef": "check_values.base_rate",
+              "nativeQueryRef": "Nền CSV"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "check_values"
+                    }
+                  },
+                  "Property": "gap"
+                }
+              },
+              "queryRef": "check_values.gap",
+              "nativeQueryRef": "Chênh lệch CSV"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "check_values"
+                    }
+                  },
+                  "Property": "Tỷ lệ thực tế"
+                }
+              },
+              "queryRef": "check_values.Tỷ lệ thực tế",
+              "nativeQueryRef": "Tỷ lệ thực tế"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "check_values"
+                    }
+                  },
+                  "Property": "Tỷ lệ nền thực tế"
+                }
+              },
+              "queryRef": "check_values.Tỷ lệ nền thực tế",
+              "nativeQueryRef": "Tỷ lệ nền thực tế"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "check_values"
+                    }
+                  },
+                  "Property": "Chênh lệch thực tế"
+                }
+              },
+              "queryRef": "check_values.Chênh lệch thực tế",
+              "nativeQueryRef": "Chênh lệch thực tế"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "check_values"
+                  }
+                },
+                "Property": "weekday_vi"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'growToFit'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Tỷ lệ High, tỷ lệ nền và chênh lệch'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#142E42'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
