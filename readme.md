@@ -12,7 +12,7 @@ Xem [tài liệu giải thích code và luồng thuyết trình](report/HUONG_DA
 | `steam_analysis/` | Tiền xử lý, phân tích ba câu hỏi nghiên cứu, kiểm định và huấn luyện mô hình. |
 | `notebooks/` | Notebook trình bày sáu bước CRISP-DM. |
 | `dashboard/` | Mở `index.html` để xem kết quả hoặc `studio.html` để thử cấu hình game. |
-| `report/` | [Báo cáo Nhóm 27 (PDF)](report/Nhom27_Bao_cao.pdf), [bản Word theo mẫu](report/Nhom27_Bao_cao.docx), thuyết minh LaTeX và hướng dẫn đọc code. |
+| `report/` | [Báo cáo Nhóm 27 (PDF)](report/Nhom27_Bao_cao.pdf), [bản Word theo mẫu](report/Nhom27_Bao_cao.docx), [workbook phân tích](report/Nhom27_Workbook.xlsx) và hướng dẫn đọc code. |
 
 ## Thư mục theo chức năng
 
@@ -43,6 +43,10 @@ Chạy `python -m crawler.main --help` để xem các bước thu thập từ St
 [Tổng quan EDA](dashboard/index.html) → [Ba insight](dashboard/insights.html) → [Đánh giá ML/DL](dashboard/models.html). Trang EDA mở ở chế độ Thị trường, chuyển sang Phân bố owners để xem biểu đồ cột. Mỗi trang mở độc lập bằng trình duyệt. Các bộ lọc năm, giá và thể loại đi theo liên kết điều hướng. Điểm CV và test giữ nguyên khi lọc.
 
 Mỗi trang tập trung vào một câu hỏi theo [hướng dẫn thiết kế của Tableau](https://help.tableau.com/current/pro/desktop/en-us/dashboards_best_practices.htm). Biểu đồ phân bố owners dùng ba thanh ngang có cùng gốc và cùng thang 0–100% để so sánh trực tiếp, kèm cỡ mẫu. Cách mã hóa này dựa trên [nghiên cứu nhận thức biểu đồ của Heer và Bostock](https://idl.uw.edu/papers/crowdsourcing-graphical-perception) và [hướng dẫn biểu đồ của Microsoft](https://learn.microsoft.com/en-us/power-bi/create-reports/service-dashboards-design-tips).
+
+### Đối chiếu kết quả trong báo cáo
+
+Trên 4.854 game phát hành năm 2024–2025, hồi quy logistic đa lớp đạt F1-macro 0,454 và MLP đạt 0,455. Trong 213 game thuộc nhóm có nhiều người sở hữu nhất, logistic nhận diện đúng 91 game, MLP nhận diện đúng 79 game. Báo cáo dùng logistic để giải thích kết quả. Nhóm giữ nguyên lựa chọn cho Studio dựa trên các năm trước khi kiểm tra.
 
 ### Chọn mô hình cho Studio
 
