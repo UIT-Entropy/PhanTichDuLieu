@@ -2,21 +2,16 @@
 
 Dùng bộ dữ liệu 20.415 game phát hành từ 2016 đến 2025. Mỗi dòng trong `data/processed/Data.csv` là một game. Dữ liệu được ghép từ Steam Store, SteamSpy và Steam User Reviews.
 
-## Cách chạy
+## Chạy phân tích
 
-Mở terminal ở thư mục gốc của repo rồi chạy:
+Từ thư mục gốc, dùng `run.cmd` trên Windows hoặc `python -m steam_analysis` sau khi cài [thư viện](../requirements-analysis.txt). [README chính](../readme.md) hướng dẫn cài và chỉ vị trí kết quả.
 
-```powershell
-python -m pip install -r requirements-analysis.txt
-python -m steam_analysis.pipeline
-python -m steam_analysis.plots.workflow
-```
+Các bước sau chỉ phục vụ việc chỉnh sửa và kiểm tra riêng từng phần.
 
-Lệnh cuối vẽ lại ba sơ đồ trong `report/figures`. Sơ đồ tổng thể minh họa hai hướng phân tích. Sơ đồ `model_flow.png` lấy số cột từ bộ mã hóa học trên các game phát hành giai đoạn 2016–2023. Sơ đồ theo năm dùng `time_folds` để đếm số game trong từng lượt. Khi đọc một hàng, chọn tham số trên năm màu vàng, học lại cả bộ biến đổi và mô hình trên phần xanh nhạt cùng năm màu vàng, rồi đánh giá trên phần xanh đậm. Hai cột cuối tính theo số game.
-
-Nếu môi trường chưa có Jupyter, cài thêm bằng `python -m pip install jupyter` để mở notebook.
-
-Kết quả nằm trong `outputs/steam_analysis`. Bạn có thể mở `notebooks/steam_analysis.ipynb` và chọn **Run All** để tái lập các bước từ đọc dữ liệu đến đánh giá. Notebook gọi chung các module với lệnh terminal. Nếu cần chọn dữ liệu hoặc đích khác, dùng `--data đường_dẫn.csv` hoặc `--output thư_mục`.
+- Vẽ lại sơ đồ chọn mẫu bằng `python report/collection_flow.py`.
+- Vẽ lại ba sơ đồ phân tích, đặc trưng và chia tập bằng `python -m steam_analysis.plots.workflow`.
+- Dùng dữ liệu khác với `python -m steam_analysis.pipeline --data đường_dẫn.csv --output thư_mục`.
+- Khi cần xem code theo từng bước, mở [notebook](../notebooks/steam_analysis.ipynb) đã có kết quả. Run All sẽ chạy lại một số lượt huấn luyện để minh họa, kể cả khi đã có bảng tổng hợp.
 
 ## Đọc code theo luồng
 
@@ -53,7 +48,7 @@ Trình bày theo thứ tự mẫu và biến đối chiếu → lịch ra mắt 
 
 Chạy [notebook](../notebooks/steam_analysis.ipynb) để xem EDA bằng Python. [Trang trình chiếu](../dashboard/index.html) hiển thị các ảnh ghép bằng Matplotlib. Trang [Kiểm chứng](../dashboard/checks.html) đổi biểu đồ lỗi theo giá, thể loại hoặc năm. Bộ lọc EDA nằm ở [trang riêng](../dashboard/explore.html).
 
-Sau khi chạy lại pipeline, dùng lệnh sau để cập nhật dữ liệu đọc bởi dashboard.
+Chỉ khi cần xuất lại dashboard từ bảng đã lưu mà không huấn luyện lại, dùng lệnh sau.
 
 ```powershell
 python -m steam_analysis.dashboard
@@ -63,7 +58,7 @@ Bản nộp của Nhóm 27 dùng mẫu [Word](Nhom27_Bao_cao.docx) và [PDF](Nho
 
 ## Đối chiếu trước khi nộp
 
-Bản Word, PDF và slide Nhom27 là bộ trình bày hiện tại. ThuyetMinh_Steam là tài liệu cũ, không dùng để đối chiếu.
+Bản [slide](Nhom27_Slides.tex) dùng chung hình với dashboard. Biên dịch từ thư mục report bằng `tectonic -X compile Nhom27_Slides.tex` và giữ nguyên thư mục dashboard bên cạnh report.
 
 | Báo cáo | Slide | Bảng của pipeline |
 |---|---|---|
@@ -74,15 +69,15 @@ Bản Word, PDF và slide Nhom27 là bộ trình bày hiện tại. ThuyetMinh_S
 | Giá và thể loại | 12–13 | year_by_tier.csv, statistical_tests.csv, price_posthoc.csv, market_by_genre.csv |
 | Hai đối chiếu | 14–15 | release_period.csv, localization.csv, localization_total.csv |
 | Bảng 3 và Hình 9 | 16–17 | context_odds.csv |
-| Mục 5.3 và 5.4 | 20–21 | feature_ablation.csv, tuning_comparison.csv |
-| Hình 10 và kết luận | 25–27 | test_predictions.csv, error_groups.csv |
 | Sơ đồ 1 và chia tập theo năm | 18–19 | Data.csv, store_features.py, temporal_cv.py |
+| Mục 5.3 và 5.4 | 20–21 | feature_ablation.csv, tuning_comparison.csv |
 | Bảng 4 và Hình 8 | 22–24 | ablation.csv, cv_summary.csv, cv_folds.csv, test_comparison.csv, test_predictions.csv |
+| Hình 10 và kết luận | 25–27 | test_predictions.csv, error_groups.csv |
 
-Sau khi chạy pipeline và xuất hai PDF, dùng `python report/check_results.py` với PyMuPDF đã cài. Lệnh dò các con số quan trọng theo trang trong mẫu hiện tại và đối chiếu 8 hình phân tích và 9 ảnh dashboard. Khi đổi bố cục cần cập nhật số trang. Vẫn cần đọc nhãn hàng, chiều so sánh và kết luận.
+Sau khi chạy pipeline và xuất hai PDF, dùng `python report/check_results.py` với PyMuPDF đã cài. Lệnh dò các con số quan trọng theo trang trong mẫu hiện tại và đối chiếu 7 hình phân tích và 2 ảnh dashboard nhúng trong Word. Khi đổi bố cục cần cập nhật số trang. Vẫn cần đọc nhãn hàng, chiều so sánh và kết luận.
 
 ## Cập nhật workbook
 
-Từ thư mục gốc, chạy `python -m steam_analysis.pipeline`, sau đó `python -m steam_analysis.dashboard`. Khi Node.js có gói `@oai/artifact-tool`, chạy `node report/workbook.mjs` để cập nhật file Excel. Đóng workbook trước khi xuất.
+Sau khi chạy `python -m steam_analysis`, dashboard/data.js đã có dữ liệu cho workbook. Khi Node.js có gói `@oai/artifact-tool`, chạy `node report/workbook.mjs` để cập nhật file Excel. Đóng workbook trước khi xuất.
 
 Script giữ từ điển 31 cột của workbook hiện có. Các bảng số liệu lấy từ dashboard/data.js. Hai bảng đối chiếu tính tỷ lệ và chênh lệch bằng công thức Excel. Hồi quy và bootstrap lấy từ Python. Khi thay đổi cấu trúc CSV, cần rà lại từ điển.

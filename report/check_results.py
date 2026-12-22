@@ -1,5 +1,6 @@
 """Chạy từ thư mục gốc sau khi xuất báo cáo và slide. Cần PyMuPDF."""
 from pathlib import Path
+from zipfile import ZipFile
 
 import fitz
 import pandas as pd
@@ -71,12 +72,10 @@ def check_results():
                                  decimal(test.ci_high, 3), f"{int(test.mlp_hits)}/{int(test.high_games)}",
                                  f"{int(test.logistic_hits)}/{int(test.high_games)}"])
     for name in ["eda", "missing_data", "insight_1_price", "insight_2_market",
-                 "release_period", "localization", "confusion_matrix", "mlp_validation"]:
+                 "release_period", "localization", "confusion_matrix"]:
         image = Path("figures") / (name + ".png")
         if (OUTPUT / image).read_bytes() != (REPORT / image).read_bytes():
             raise ValueError(f"Hình cần kiểm tra lại: {image}")
-    if (ROOT / "dashboard/figures/insights.png").read_bytes() != (REPORT / "figures/steam_dashboard.png").read_bytes():
-        raise ValueError("Hình 9 cần cập nhật từ dashboard/figures/insights.png")
     ablation = table("feature_ablation").groupby("scenario").delta_macro_f1.mean()
     tuning = table("tuning_comparison").groupby("model")[["before", "after", "delta"]].mean()
     for pdf, ab_page, tune_page in [(word, 10, 10), (slides, 20, 21)]:
@@ -93,12 +92,12 @@ def check_results():
     check_pages(slides, [25], [f"{low.high_to_low} game", "72/137", "96/213"])
     check_pages(slides, [26], ["13/55", "33/66", decimal(100*errors.loc["2025", "recall_high"], 1)])
     charts = ROOT / "dashboard/figures"
-    for name in ["checks_price_band", "checks_content_genres", "checks_release_year", "drop_groups",
-                 "tuning", "errors_price_band", "errors_content_genres", "errors_release_year"]:
-        src = charts if name.startswith("checks_") else charts / "panels"
-        if (src / f"{name}.png").read_bytes() != (REPORT / f"figures/{name}.png").read_bytes():
-            raise ValueError(f"Hình kiểm chứng chưa đồng bộ: {name}")
-    print("Đã đối chiếu hai PDF, tám hình phân tích và chín ảnh dashboard.")
+    with ZipFile(REPORT / "Nhom27_Bao_cao.docx") as doc:
+        images = [doc.read(k) for k in doc.namelist() if k.startswith("word/media/")]
+    for name in ["insights.png", "checks_price_band.png"]:
+        if (charts / name).read_bytes() not in images:
+            raise ValueError(f"Ảnh trong Word cần đối chiếu lại: {name}")
+    print("Đã đối chiếu hai PDF, bảy hình phân tích và hai ảnh dashboard trong Word.")
 
 
 if __name__ == "__main__":

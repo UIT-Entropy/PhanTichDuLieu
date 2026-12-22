@@ -8,8 +8,7 @@
 data/processed/Data.csv
   → data.py: đọc, kiểm tra và tạo các cột phân tích
   → insights/ → giá, thể loại, lịch ra mắt và hỗ trợ tiếng Việt
-  → modeling/ → đánh giá phân loại theo năm và bootstrap
-
+  → modeling/ → đánh giá phân loại theo năm, đối chiếu đặc trưng và bootstrap
   → reporting.py + plots/ → lưu bảng, tóm tắt và hình
   → dashboard.py: đóng gói dữ liệu cho trình duyệt
   → dashboard/index.html: xem ảnh ghép từ Python
@@ -19,20 +18,18 @@ data/processed/Data.csv
 
 | Bước CRISP-DM | Câu hỏi và kết quả nên trình bày |
 |---|---|
-| 1. Hiểu bài toán | Các đặc điểm nào liên hệ với độ phổ biến, thể loại nào đáng khảo sát và game nào có điểm review cao hơn nhóm tương đồng? Dùng owners ước lượng làm thước đo trong phạm vi mẫu. |
+| 1. Hiểu bài toán | Lịch ra mắt và hỗ trợ tiếng Việt liên hệ thế nào với độ phổ biến? Khi nào mô hình bỏ sót game nhóm cao? Dùng owners ước lượng làm thước đo trong phạm vi mẫu. |
 | 2. Hiểu dữ liệu | Giới thiệu nguồn và đơn vị AppID. Xem phân bố năm, giá, review và tỷ lệ 72,3% game nhóm thấp. |
 | 3. Chuẩn bị | Tạo nhãn owners, ngày cuối tuần và nhóm số ngôn ngữ. |
 | 4. Phân tích | Đối chiếu tỷ lệ theo nhóm rồi dùng hồi quy logistic nhị phân. |
 | 5. Đánh giá | So sánh mô hình ba lớp theo năm và đọc lỗi trên test. |
-
 | 6. Trình bày | Dashboard dùng để đọc các phân bố và kết quả phân tích. Báo cáo đi từ câu hỏi đến số liệu và giới hạn diễn giải. |
 
-Chạy từ thư mục gốc:
+Trên Windows, mở `run.cmd`. Khi dùng terminal, chạy từ thư mục gốc với các lệnh sau.
 
 ```powershell
 python -m pip install -r requirements-analysis.txt
-python -m steam_analysis.pipeline
-python -m steam_analysis.dashboard
+python -m steam_analysis
 ```
 
 Sau đó mở `dashboard/index.html`. Nếu chỉ cần xem lại kết quả đã xuất, mở HTML trực tiếp. Khi chạy với bộ dữ liệu khác, dùng các đường dẫn tương ứng:
@@ -293,16 +290,16 @@ Bốn trang chính dùng ảnh PNG. [panels.py](../steam_analysis/plots/panels.p
 
 Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hình. Kết luận về tác động của giá, Co-op và tỷ lệ mua cần phép thử với người chơi. Ghi chú ý tưởng vào form chỉ dành cho người xem. MLP dùng các trường Store được liệt kê ở mục 4.
 
-## 7. Notebook và mã thu thập cũ
+## 7. Notebook và mã thu thập dữ liệu
 
-[Notebook phân tích](../notebooks/steam_analysis.ipynb) chạy các bước tiền xử lý trực tiếp. Mục 3.9 dùng kết quả đã lưu nếu mã SHA-256 của CSV khớp. Khi đổi code phân tích hoặc mô hình, đặt `rebuild = True` vì mã này chỉ kiểm tra dữ liệu. Phần 5 minh họa Pipeline và phần 7 ghép ba dashboard bằng Matplotlib.
+[Notebook phân tích](../notebooks/steam_analysis.ipynb) chạy các bước tiền xử lý trực tiếp. Mục 3.9 dùng kết quả đã lưu nếu mã SHA-256 của CSV khớp. Khi đổi code phân tích hoặc mô hình, đặt `rebuild = True` vì mã này chỉ kiểm tra dữ liệu. Phần 5 minh họa Pipeline và phần 7 ghép bốn trang dashboard bằng Matplotlib.
 
 [Hướng dẫn thu thập dữ liệu](../crawler/README.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core, observed, mode="submission")` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/processed/Data.csv`.
 
 ## 8. Cách trả lời nhanh khi thầy chỉ vào code
 
-1. **Hàm này nhận gì và trả gì?** Trả lời bằng tên dữ liệu cụ thể. Ví dụ `analyze_coop` nhận bảng game và trả bảng đếm cùng kết quả Chi-square.
-2. **Tại sao chọn phương pháp đó?** Nối kiểu biến với câu hỏi. Ví dụ, ANOVA xét trung bình log giá giữa ba nhóm, còn Chi-square xét liên hệ của hai biến phân loại.
+1. **Hàm này nhận gì và trả gì?** Trả lời bằng tên dữ liệu cụ thể. Ví dụ `error_groups` ghép bảng game với dự đoán theo AppID rồi đếm lỗi theo giá, năm và thể loại.
+2. **Tại sao chọn phương pháp đó?** Nối kiểu biến với câu hỏi. Ví dụ, ANOVA xét trung bình log giá giữa ba nhóm, còn hồi quy logistic xét odds đạt ngưỡng sau khi kiểm soát các biến khác.
 3. **Dùng kết quả nào để chốt?** Báo số liệu đúng tập, cỡ mẫu và giới hạn. Tỷ lệ nhóm cao trên trang Bộ lọc có thể đổi theo bộ lọc. Macro-F1 test dùng tập 2024–2025.
 4. **Nếu cho một game mới thì đi qua đâu?** Form → `readDraft` → `predictOwnerProbabilities` → bảng kết quả. Huấn luyện và suy luận dùng cùng thứ tự đặc trưng qua JSON.
 5. **Vì sao dùng class ở đây?** Hai lớp giá và thể loại dùng chung cách gọi `run()`. Hàm release_context nhận DataFrame và trả các bảng đối chiếu. Bộ mã hóa và MLP giữ tham số đã học. Các thao tác xuất bảng và vẽ hình chỉ cần hàm.
