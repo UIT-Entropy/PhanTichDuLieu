@@ -1,4 +1,4 @@
-"""Gói kết quả Python và mô hình MLP để dashboard đọc tại chỗ."""
+"""Ghép ảnh dashboard bằng Matplotlib và xuất dữ liệu cho Studio và workbook."""
 
 import argparse
 import json
@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from .plots.boards import export_boards
 from .data import (
     CONTENT_GENRES,
     DEFAULT_DATA,
@@ -61,6 +62,7 @@ def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFA
     if json.loads(run_info.read_text(encoding="utf-8"))["data_sha256"] != dataset_hash(data_path):
         raise ValueError("CSV và thư mục kết quả khác lần chạy. Kiểm tra --data và --results.")
 
+    export_boards(results, output.parent / "figures")
     payload = {
         "settings": {
             "firstYear": FIRST_YEAR,
@@ -71,20 +73,21 @@ def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFA
         "genres": CONTENT_GENRES,
         "games": dashboard_games(load_games(data_path)),
         "model": json.loads((results / "studio_model.json").read_text(encoding="utf-8")),
-        "gems": {
-            "20": load_table(results, "hidden_gems"),
-            "50": load_table(results, "hidden_gems_50_reviews"),
-        },
-        "tests": load_table(results, "statistical_tests"),
+        "eligibility": load_table(results, "eligibility") if data_path.resolve() == DEFAULT_DATA.resolve() else [],
+        "inputSummary": load_table(results, "input_summary")[0],
+        "inputFields": load_table(results, "input_fields"),
+        "requiredFields": load_table(results, "required_fields") if data_path.resolve() == DEFAULT_DATA.resolve() else [],
+        "quality": load_table(results, "quality"),
+        "sampleFlow": load_table(results, "sample_flow"),
+        "periods": load_table(results, "release_period"),
+        "languages": load_table(results, "localization"),
+        "languageTotal": load_table(results, "localization_total"),
+        "odds": load_table(results, "context_odds"),
+        "comparison": load_table(results, "test_comparison")[0],
+        "ablation": load_table(results, "ablation"),
         "cv": load_table(results, "cv_summary"),
         "folds": load_table(results, "cv_folds"),
         "studio": load_table(results, "studio_metrics")[0],
-        "clusters": load_table(results, "cluster_profiles"),
-        "log_clusters": load_table(results / "kmeans_log", "cluster_profiles"),
-        "silhouettes": load_table(results, "cluster_scores"),
-        "adjusted_coop": pd.read_csv(results / "adjusted_odds.csv", index_col=0)
-        .loc["has_coop"]
-        .to_dict(),
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     script = "const steamData = " + json.dumps(

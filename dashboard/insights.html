@@ -1,63 +1,35 @@
-<!DOCTYPE html>
-
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Ba insight · Steam Analytics</title>
-<link href="assets/style.css" rel="stylesheet"/>
-<link href="assets/analysis.css" rel="stylesheet"/>
-<script defer="" onerror="window.addEventListener('DOMContentLoaded', () =&gt; document.getElementById('data-error').hidden = false)" src="data.js"></script>
-<script defer="" src="assets/shared.js"></script>
-<script defer="" src="assets/filters.js"></script>
-<script defer="" src="assets/insights.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lịch ra mắt và hỗ trợ tiếng Việt · Steam Analytics</title>
+  <link rel="stylesheet" href="assets/slides.css">
 </head>
 <body>
-<header class="appbar"><div class="app-inner">
-<a class="brand-mark" href="index.html">Steam / Phân tích</a>
-<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html" aria-current="page">Ba insight</a><a href="models.html">ML / DL</a></nav>
-<a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
-</div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><div class="goal-label">Chọn giả thuyết để thử nghiệm</div><h1>Có nên đưa Co-op vào bản chơi thử?</h1></div><a href="../report/Nhom27_Bao_cao.pdf">Báo cáo PDF ↗</a></div><div id="scope">
-<form class="filters panel" id="filters">
-<label>Từ năm<select id="start"></select></label>
-<label>Đến năm<select id="end"></select></label>
-<label>Thể loại<select id="genre"><option value="">Tất cả</option></select></label>
-<label>Giá bán<select id="pricing">
-<option value="">Tất cả</option><option value="paid">Trả phí</option><option value="free">Miễn phí</option>
-</select></label>
-<button type="reset">Đặt lại</button>
-</form>
-<p class="sample-scope" id="sample-scope"></p>
-</div><nav class="insight-totals" aria-label="Kết quả trong bộ lọc">
-<a href="#findings-price"><small>Chênh lệch tỷ lệ owners cao</small><strong id="coop-gap"></strong><span id="coop-base"></span></a>
-<a href="#findings-genre"><small>Thể loại để đối chiếu · từ 2022</small><strong id="genre-rate"></strong><span id="genre-base"></span></a>
-<a href="#findings-gems"><small>Game đáng đọc review</small><strong id="gem-range"></strong><span>≥ 20 → ≥ 50 review</span></a>
-</nav>
-<div class="decision-line"><span id="test-idea"></span><a class="continue" href="models.html">Đánh giá mô hình dự đoán →</a></div>
-<div class="insight-workspace">
-  <section class="panel" id="findings-price">
-    <small class="section-id">Insight 1</small>
-    <h2>Co-op và giá niêm yết</h2>
-    <h3>Tỷ lệ owners cao theo Co-op</h3><div id="coop"></div>
-    <h3>Giá trả phí trung vị · theo owners</h3><div id="prices"></div>
-    <details><summary>Giá trả phí và kiểm định</summary><p id="price-reading"></p><p class="note" id="anova"></p></details>
+<header>
+  <strong>Steam <span>Analytics</span></strong>
+  <nav aria-label="Trang phân tích">
+    <a href="index.html">EDA</a>
+    <a href="insights.html" aria-current="page">Lịch ra mắt và tiếng Việt</a>
+    <a href="models.html">ML / DL</a>
+  <a href="checks.html">Kiểm chứng</a>
+  </nav>
+  <a href="explore.html">Bộ lọc</a>
+  <a class="studio" href="studio.html">Studio ↗</a>
+</header>
+<main>
+  <a class="board" href="figures/insights.png">
+    <img src="figures/insights.png" alt="Lịch ra mắt và hỗ trợ tiếng Việt. Tỷ lệ đạt 100.000 owners là 3,9% vào cuối tuần và 8,9% vào ngày thường. Tỷ lệ tương ứng ở game có và không ghi hỗ trợ tiếng Việt là 12,6% và 8,3%.">
+  </a>
+  <section class="mobile">
+    <h1>Lịch ra mắt và hỗ trợ tiếng Việt</h1>
+    <p>Tỷ lệ đạt 100.000 owners là 3,9% vào cuối tuần và 8,9% vào ngày thường. Tỷ lệ tương ứng ở game có và không ghi hỗ trợ tiếng Việt là 12,6% và 8,3%.</p>
+    <a href="figures/panels/release.png"><img src="figures/panels/release.png" alt="Tỷ lệ theo thời điểm ra mắt"></a>
+    <a href="figures/panels/languages.png"><img src="figures/panels/languages.png" alt="Tỷ lệ theo số ngôn ngữ hỗ trợ"></a>
+    <div class="wide" tabindex="0" aria-label="Biểu đồ rộng, cuộn ngang để xem đầy đủ"><a href="figures/panels/odds.png"><img src="figures/panels/odds.png" alt="OR thô và OR điều chỉnh trong mẫu hồi quy 20.137 game"></a></div>
+    <a class="full" href="figures/insights.png">Xem toàn bộ dashboard ↗</a>
   </section>
-  <section class="panel" id="findings-genre">
-    <small class="section-id">Insight 2</small>
-    <h2>Thể loại có tỷ lệ owners cao</h2>
-    <p class="chart-caption">Top 5 · 2022–2025 · ≥ 100 game / thể loại</p>
-    <ol class="rank-chart" id="market-chart"></ol>
-    <p class="empty-chart" id="genre-empty" hidden>Không đủ 100 game ở mỗi thể loại.</p>
-    <details><summary>Tất cả thể loại và cỡ mẫu</summary><p id="genre-lead"></p><p id="genre-reference"></p><div id="market"></div></details>
-  </section>
-  <section class="panel" id="findings-gems">
-    <small class="section-id">Insight 3</small>
-    <h2>Top 5 hidden gems</h2>
-    <label class="review-limit">Review tối thiểu <select id="min-reviews"><option>20</option><option>50</option></select></label>
-    <p class="dot-key"><span>Mốc cùng thể loại, năm</span><span>Wilson của game</span></p>
-    <div id="gem-chart"></div>
-    <details><summary>Top 10 và cách xếp hạng</summary><p><b id="gem-count"></b> ứng viên owners thấp. Xếp theo chênh lệch giữa điểm Wilson và trung vị của nhóm đối chiếu (ít nhất 30 game).</p><p id="gem-example"></p><div id="gems"></div></details>
-  </section>
-</div>
-</main></body></html>
+</main>
+</body>
+</html>

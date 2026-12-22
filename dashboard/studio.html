@@ -17,11 +17,12 @@
 <body>
   <header class="appbar"><div class="app-inner">
 <a class="brand-mark" href="index.html">Steam / Phân tích</a>
-<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html">Ba insight</a><a href="models.html">ML / DL</a></nav>
+<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html">Lịch & ngôn ngữ</a><a href="models.html">ML / DL</a><a href="checks.html">Kiểm chứng</a>
+  </nav>
 <a class="studio-link" aria-current="page" href="studio.html">Studio dự đoán ↗</a>
 </div></header>
   <main>
-    <div class="title-row"><div><div class="goal-label">Chọn cấu hình cho buổi chơi thử</div><h1>Phương án nào nên thử trước?</h1></div><span class="source">Dữ liệu huấn luyện · 2016–2022</span></div>
+    <div class="title-row"><div><div class="goal-label">Chọn cấu hình cho buổi chơi thử</div><h1>Phương án nào nên thử trước?</h1></div><span class="source">Dữ liệu huấn luyện · 2016–2023</span></div>
     <div class="assessment">
     <section class="panel" id="predict" aria-labelledby="predict-title">
       <h2 id="predict-title">Cấu hình game · A</h2>
@@ -130,7 +131,7 @@
 
           <p id="draft-model-note" class="note"></p></details><p id="draft-year-note" class="note"></p>
           <a href="#studio-title">Gợi ý thử nghiệm ↓</a> ·
-          <a id="draft-market-link" href="index.html">Mở nhóm tham khảo trên dashboard ↗</a>
+          <a id="draft-market-link" href="explore.html">Mở nhóm tham khảo trên dashboard ↗</a>
         </div>
       </section>
     </div>
@@ -164,11 +165,6 @@
           <h3>Khảo sát giá ở mức nào?</h3>
           <p id="price-evidence"></p>
           <p id="price-action"></p>
-        </div>
-        <div>
-          <h3>Nên đọc review game nào?</h3>
-          <ul id="studio-examples"></ul>
-          <p id="examples-action"></p>
         </div>
       </div>
       <p class="note">Quy ước hiển thị: đưa gợi ý từ so sánh Co-op khi mỗi nhóm có ít nhất 30 game và 5 game nhóm cao. Hiện khoảng giá khi có ít nhất 20 game trả phí nhóm cao.</p>

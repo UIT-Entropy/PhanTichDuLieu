@@ -1,45 +1,35 @@
-<!DOCTYPE html>
-
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>ML / DL · Steam Analytics</title>
-<link href="assets/style.css" rel="stylesheet"/>
-<link href="assets/analysis.css" rel="stylesheet"/>
-<script defer="" onerror="window.addEventListener('DOMContentLoaded', () =&gt; document.getElementById('data-error').hidden = false)" src="data.js"></script>
-<script defer="" src="assets/shared.js"></script>
-<script defer="" src="assets/models.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phân loại ba nhóm owners · Steam Analytics</title>
+  <link rel="stylesheet" href="assets/slides.css">
 </head>
 <body>
-<header class="appbar"><div class="app-inner">
-<a class="brand-mark" href="index.html">Steam / Phân tích</a>
-<nav aria-label="Điều hướng dashboard"><a href="index.html">EDA</a><a href="insights.html">Ba insight</a><a href="models.html" aria-current="page">ML / DL</a></nav>
-<a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
-</div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><div class="goal-label">Đánh giá phân loại owners</div><h1>Mô hình nào phù hợp cho Studio qua 4 năm kiểm định?</h1></div><a href="../report/Nhom27_Bao_cao.pdf">Báo cáo PDF ↗</a></div>
-<div class="kpis decision-kpis">
-  <div class="primary"><span>Studio · F1-macro trung bình</span><strong id="winner-test"></strong><small id="score-test"></small></div>
-  <div><span>Á quân · F1-macro trung bình</span><strong id="winner-val"></strong><small id="score-val"></small></div>
-  <div><span>Huấn luyện lại · Test 2024–2025</span><strong id="studio-test"></strong><small id="studio-recall"></small></div>
-</div>
-<div class="model-workspace" id="evaluation">
-<section class="panel"><h2>F1-macro của 6 mô hình</h2>
-<p class="model-key"><span>Trung bình</span><span>Năm thấp nhất</span></p>
-<div id="f1-chart"></div><div class="f1-axis"><span>0</span><span>0,25</span><span>0,50</span><span>0,75</span><span>1</span></div>
-</section>
-<section class="panel"><h2>F1-macro theo năm</h2><p class="note">Mỗi lượt chỉ học từ các năm trước</p>
-<div id="recall-grid"></div></section>
-</div>
-<div class="decision-line"><span id="model-limit"></span><a class="continue" href="studio.html">Thử cấu hình game →</a></div>
-<details class="model-details"><summary>Cách chọn và kết quả từng năm</summary><p>Mỗi năm 2020–2023 có trọng số ngang nhau. Chọn F1-macro trung bình cao nhất, nếu bằng nhau ưu tiên độ lệch chuẩn nhỏ hơn. Tham số được chọn trên năm cuối của tập huấn luyện từng lượt.</p><div id="cv-details"></div></details>
-<details class="model-details">
-<summary id="cluster-heading">K-Means · Khám phá phân khúc game</summary>
-<p class="note">Phân cụm theo giá, Co-op, Multiplayer và số ngôn ngữ. Tỷ lệ owners cao được tính sau khi chia cụm.</p>
-<div id="clusters"></div>
-<p class="note" id="cluster-scores"></p>
-<p class="note" id="sensitivity"></p>
-</details>
+<header>
+  <strong>Steam <span>Analytics</span></strong>
+  <nav aria-label="Trang phân tích">
+    <a href="index.html">EDA</a>
+    <a href="insights.html">Lịch ra mắt và tiếng Việt</a>
+    <a href="models.html" aria-current="page">ML / DL</a>
+  <a href="checks.html">Kiểm chứng</a>
+  </nav>
+  <a href="explore.html">Bộ lọc</a>
+  <a class="studio" href="studio.html">Studio ↗</a>
+</header>
+<main>
+  <a class="board" href="figures/models.png">
+    <img src="figures/models.png" alt="Phân loại ba nhóm owners. MLP dẫn đầu về F1-macro trung bình qua bốn lượt. Trên tập test, MLP đạt 0,455 và Logistic Regression đạt 0,454. Khoảng tin cậy của chênh lệch chứa 0.">
+  </a>
+  <section class="mobile">
+    <h1>Phân loại ba nhóm owners</h1>
+    <p>MLP dẫn đầu về F1-macro trung bình qua bốn lượt. Trên tập test, MLP đạt 0,455 và Logistic Regression đạt 0,454. Khoảng tin cậy của chênh lệch chứa 0.</p>
+    <a href="figures/panels/ranking.png"><img src="figures/panels/ranking.png" alt="F1-macro trung bình của các mô hình"></a>
+    <a href="figures/panels/scores.png"><img src="figures/panels/scores.png" alt="Điểm từng năm từ 2020 đến 2023"></a>
+    <div class="wide" tabindex="0" aria-label="Biểu đồ rộng, cuộn ngang để xem đầy đủ"><a href="figures/panels/test.png"><img src="figures/panels/test.png" alt="Số game nhận diện đúng và bỏ sót trong 213 game nhóm cao"></a></div>
+    <a class="full" href="figures/models.png">Xem toàn bộ dashboard ↗</a>
+  </section>
 </main>
 </body>
 </html>

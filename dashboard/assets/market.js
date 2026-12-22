@@ -37,7 +37,7 @@ function marketPlot(id, points, scatter, highShareBase) {
     if (!scatter) svg += '<text x="' + px + '" y="162" text-anchor="middle">' + p.name + '</text>';
     if (!p.size) { previous = null; return; }
     const py = 141 - 120*p.rate/max;
-    if (!scatter && previous) svg += '<path stroke="#314ba6" stroke-width="2.4" d="M' + previous + 'L' + px + ' ' + py + '"/>';
+    if (!scatter && previous) svg += '<path stroke="#087979" stroke-width="2.4" d="M' + previous + 'L' + px + ' ' + py + '"/>';
     previous = px + ' ' + py;
     const label = scatter ? p.name.replace("Massively Multiplayer","MMO") : percent(p.rate);
     let tx = Math.max(68,Math.min(514,px));
@@ -51,19 +51,20 @@ function marketPlot(id, points, scatter, highShareBase) {
           const x = Math.max(82,Math.min(515,px+offset));
           if (used.some(q => q.y===y && Math.abs(q.x-x)<72)) continue;
           const distance = Math.hypot(x-px,y-4-py);
+          if (valid.some(q => Math.abs(x - (46 + 462*Math.log10(q.size)/xMax)) < 28 && Math.abs(y - 4 - (141 - 120*q.rate/max)) < 10)) continue;
           if (distance>9) slots.push({x,y,distance});
         }
       }
       const nearest = slots.sort((a,b)=>a.distance-b.distance)[0];
-      tx = nearest.x;
-      ty = nearest.y;
+      tx = nearest ? nearest.x : px;
+      ty = nearest ? nearest.y : 0;
       if (ty) {
         used.push({x:tx,y:ty});
         svg += '<path stroke="#aab4c9" d="M' + px + ' ' + py + 'L' + tx + ' ' + (ty-4) + '"/>';
       }
     }
     svg += '<g><title>' + p.name + ' · ' + number(p.size) + ' game · ' + percent(p.rate) + '</title>';
-    svg += '<circle cx="' + px + '" cy="' + py + '" r="4.5" fill="' + (scatter && p.rate>highShareBase ? "#bd3556" : "#3751b0") + '"/>';
+    svg += '<circle cx="' + px + '" cy="' + py + '" r="4.5" fill="' + (scatter && p.rate>highShareBase ? "#c05826" : "#326ea9") + '"/>';
     if (ty) svg += '<text class="point-label" x="' + tx + '" y="' + ty + '" text-anchor="middle">' + label + '</text>';
     svg += '</g>';
   });

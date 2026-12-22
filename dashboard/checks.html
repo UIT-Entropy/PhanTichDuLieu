@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiểm chứng và sai số · Steam Analytics</title>
+  <link rel="stylesheet" href="assets/slides.css">
+</head>
+<body>
+<header>
+  <strong>Steam <span>Analytics</span></strong>
+  <nav aria-label="Trang phân tích">
+    <a href="index.html">EDA</a>
+    <a href="insights.html">Lịch ra mắt và tiếng Việt</a>
+    <a href="models.html">ML / DL</a>
+  <a href="checks.html" aria-current="page">Kiểm chứng</a>
+  </nav>
+  <label class="segment">Sai số theo
+    <select id="segment">
+      <option value="price_band">Giá</option>
+      <option value="content_genres">Thể loại</option>
+      <option value="release_year">Năm</option>
+    </select>
+  </label>
+  <a href="explore.html">Bộ lọc</a>
+  <a class="studio" href="studio.html">Studio ↗</a>
+</header>
+<main>
+  <a class="board" href="figures/checks_price_band.png">
+    <img src="figures/checks_price_band.png" alt="Kiểm chứng đặc trưng và tham số. MLP xếp 96 trong 213 game nhóm cao vào nhóm thấp.">
+  </a>
+  <section class="mobile">
+    <h1>Kiểm chứng và sai số</h1>
+    <p>Trong 213 game nhóm cao, MLP nhận diện đúng 79 và xếp 96 game vào nhóm thấp.</p>
+    <a href="figures/panels/drop_groups.png"><img src="figures/panels/drop_groups.png" alt="Mức giảm F1-macro lớn nhất khi bỏ tính năng"></a>
+    <a href="figures/panels/tuning.png"><img src="figures/panels/tuning.png" alt="So sánh cấu hình cố định với cấu hình chọn theo năm"></a>
+    <div class="wide" tabindex="0"><a href="figures/panels/errors_price_band.png"><img src="figures/panels/errors_price_band.png" alt="Recall nhóm cao"></a></div>
+    <a class="full" href="figures/checks_price_band.png">Xem toàn bộ dashboard ↗</a>
+  </section>
+</main>
+<script src="assets/checks.js"></script>
+</body>
+</html>

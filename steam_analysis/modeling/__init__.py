@@ -1,1 +1,1 @@
-"""Phân cụm, phân loại và kiểm định theo thời gian."""
+"""Phân loại nhóm owners và đánh giá theo năm phát hành."""

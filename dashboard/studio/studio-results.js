@@ -125,7 +125,7 @@ function showReferences(comparables, draft, lastYear) {
 }
 
 
-function showStudioAdvice(filtered, paid, gems) {
+function showStudioAdvice(filtered, paid) {
   const withCoop = filtered.filter(game => game.coop === 1);
   const withoutCoop = filtered.filter(game => game.coop === 0);
   const highWith = withCoop.filter(game => game.tier === 2).length;
@@ -165,18 +165,6 @@ function showStudioAdvice(filtered, paid, gems) {
   el("price-evidence").textContent = priceEvidence;
   el("price-action").textContent = priceAction;
 
-  const examples = el("studio-examples");
-  examples.replaceChildren();
-  for (const game of gems.slice(0, 3)) {
-    const link = text("a", game.name);
-    link.href = "https://store.steampowered.com/app/" + game.appid + "/";
-    const item = text("li", "");
-    item.append(link, " · " + number(game.total_reviews) + " review");
-    examples.append(item);
-  }
-  el("examples-action").textContent = gems.length
-    ? "Đọc cả review khen lẫn chê của các game này. Ghi lại một điểm người chơi thích và một khó khăn để kiểm tra trong playtest."
-    : "Chưa có hidden gem đủ điều kiện trong nhóm này. Đọc thử các game tham khảo ở trên.";
 }
 
 function quartile(sorted, fraction) {

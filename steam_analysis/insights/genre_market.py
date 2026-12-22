@@ -1,4 +1,5 @@
-"""Insight 2. Tỷ lệ game nhóm owners cao theo thể loại và năm."""
+"""Tỷ lệ game nhóm owners cao theo thể loại và năm."""
+
 
 from ..data import LAST_YEAR, MARKET_START_YEAR
 

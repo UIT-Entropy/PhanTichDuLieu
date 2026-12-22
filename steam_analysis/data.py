@@ -70,6 +70,9 @@ def validate_and_convert(games):
     missing = sorted(set(REQUIRED_COLUMNS) - set(games.columns))
     if missing:
         raise ValueError(f"CSV thiếu cột: {', '.join(missing)}")
+    games["appid"] = pd.to_numeric(games.appid, errors="raise")
+    if not (games.appid.gt(0) & games.appid.mod(1).eq(0)).all():
+        raise ValueError("AppID phải là số nguyên dương.")
     if games.empty or games.appid.isna().any() or not games.appid.is_unique:
         raise ValueError("CSV phải có dữ liệu và mỗi AppID phải có đúng một dòng.")
 
@@ -89,8 +92,15 @@ def validate_and_convert(games):
     if games.is_free.isna().any():
         raise ValueError("is_free phải xác định được cho mọi game.")
 
+    if "currency" in games and not games.currency.eq("USD").all():
+        raise ValueError("Cần quy đổi giá về USD trước khi phân tích.")
+    if games.price_usd.gt(games.original_price_usd).any():
+        raise ValueError("Giá sau giảm vượt giá niêm yết.")
+    if games.is_free.ne(games.original_price_usd.eq(0)).any():
+        raise ValueError("Cờ miễn phí không khớp giá niêm yết.")
     for column in LIST_COLUMNS:
-        games[column] = games[column].map(parse_list)
+        labels = games[column].map(parse_list)
+        games[column] = labels.map(lambda items: list(dict.fromkeys(items)))
 
 
 def add_analysis_columns(games):
@@ -113,11 +123,4 @@ def add_analysis_columns(games):
     games["total_reviews"] = games.positive + games.negative
     review_count = games.total_reviews.where(games.total_reviews > 0)
     rate = games.positive / review_count
-    z = 1.96
-    adjustment = z**2 / review_count
     games["positive_rate"] = rate
-    games["wilson"] = (
-        rate
-        + adjustment / 2
-        - z * np.sqrt(rate * (1 - rate) / review_count + z**2 / (4 * review_count**2))
-    ) / (1 + adjustment)

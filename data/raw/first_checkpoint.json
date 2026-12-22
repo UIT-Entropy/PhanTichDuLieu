@@ -1,0 +1,12 @@
+{
+  "catalog": 82521,
+  "attempted": 24057,
+  "eligible": 21913,
+  "reasons": {
+    "outside_years": 1984,
+    "store_unavailable": 105,
+    "unreleased_or_invalid_date": 48,
+    "not_game": 2,
+    "fetch_failed": 5
+  }
+}

@@ -2,10 +2,14 @@
 import numpy as np
 import pandas as pd
 from sklearn.metrics import recall_score
+from threadpoolctl import threadpool_limits
 
 from ..data import TIERS
+from .architectures import NETWORKS, CONTROLS
+from .dl_comparison import save_comparisons, summarize
 from .models import boosting, classification_pipeline, ml_pipelines, select_knn
-from .neural_network import TorchClassifier, macro_f1, save_mlp_for_dashboard
+from .neural_network import TorchClassifier, macro_f1
+from .studio_export import save_mlp_for_dashboard
 from .store_features import StoreFeatures
 
 
@@ -29,8 +33,8 @@ def tuning_data(train):
     return earlier, y, validation, (val_features, target), weights
 
 
-def tune_mlp(train, y, eval_set, weights):
-    model = classification_pipeline(TorchClassifier(weights))
+def tune_network(train, y, eval_set, weights, architecture="MLP"):
+    model = classification_pipeline(TorchClassifier(weights, architecture=architecture))
     model.fit(train, y, classifier__eval_set=eval_set)
     return model.named_steps["classifier"].history_
 
@@ -39,9 +43,13 @@ def tune(train):
     earlier, y, validation, eval_set, weights = tuning_data(train)
     cat = classification_pipeline(boosting(weights, 400))
     cat.fit(earlier, y, classifier__eval_set=eval_set, classifier__early_stopping_rounds=35)
-    history = tune_mlp(earlier, y, eval_set, weights)
-    neighbors = select_knn(earlier, y, validation, labels(validation))
-    return cat.named_steps["classifier"].tree_count_, best_epoch(history), neighbors
+    epochs = {}
+    for name in [*NETWORKS, *CONTROLS]:
+        history = tune_network(earlier, y, eval_set, weights, name)
+        epochs[name] = best_epoch(history)
+    with threadpool_limits(limits=1):
+        neighbors = select_knn(earlier, y, validation, labels(validation))
+    return cat.named_steps["classifier"].tree_count_, epochs, neighbors
 
 
 def best_epoch(history):
@@ -55,34 +63,41 @@ def evaluate_fold(train, validation):
     predictions = {}
     models = ml_pipelines(weights, trees, neighbors, epochs)
     for name, pipeline in models.items():
-        pipeline.fit(train, y)
-        predictions[name] = pipeline.predict(validation).ravel().astype(int)
+        # Giữ cùng số luồng BLAS và OpenMP giữa terminal và notebook.
+        with threadpool_limits(limits=1):
+            pipeline.fit(train, y)
+            predictions[name] = pipeline.predict(validation).ravel().astype(int)
     logits = models["MLP"].decision_function(validation)
     rows = []
     for name, pred in predictions.items():
         rows.append(dict(model=name, year=int(validation.release_year.min()), train=len(train),
                          validation=len(target), macro_f1=macro_f1(target, pred),
                          recall_high=recall_score(target, pred, labels=[2], average=None, zero_division=0)[0],
-                         trees=trees, epochs=epochs, neighbors=neighbors))
+                         trees=trees if name == "CatBoost" else None, epochs=epochs.get(name),
+                         neighbors=neighbors if name == "KNN" else None))
     return rows, logits
+
+
+def time_folds(games):
+    for year in range(2020, 2024):
+        yield year, games[games.release_year < year], games[games.release_year == year]
 
 
 def run_cv(games, output):
     output.mkdir(exist_ok=True, parents=True)
     results = []
     validation_logits, validation_labels = [], []
-    for year in range(2020, 2024):
-        train = games[games.release_year < year]
-        validation = games[games.release_year == year]
+    for year, train, validation in time_folds(games):
         rows, logits = evaluate_fold(train, validation)
         validation_logits.append(logits)
         validation_labels.append(labels(validation))
         results.extend(rows)
         print(year, {r["model"]: round(r["macro_f1"], 4) for r in rows}, flush=True)
     folds = pd.DataFrame(results)
-    summary = folds.groupby("model").agg(mean_f1=("macro_f1", "mean"), sd=("macro_f1", "std"),
-        worst_f1=("macro_f1", "min"), recall_high=("recall_high", "mean"))
-    summary = summary.sort_values(["mean_f1", "sd"], ascending=[False, True])
+    # Các đối chứng chỉ dùng để giải thích MLP, không tham gia xếp hạng.
+    save_comparisons(folds, output)
+    folds = folds[~folds.model.isin(CONTROLS)]
+    summary = summarize(folds)
     folds.to_csv(output / "cv_folds.csv", index=False)
     summary.to_csv(output / "cv_summary.csv")
     print(summary)
@@ -95,7 +110,7 @@ def refit_studio(games, output, val_logits, val_labels):
     train = games[games.release_year <= 2023]
     test = games[games.release_year.between(2024, 2025)]
     earlier, inner_y, _, eval_set, weights = tuning_data(train)
-    history = tune_mlp(earlier, inner_y, eval_set, weights)
+    history = tune_network(earlier, inner_y, eval_set, weights)
     epochs = best_epoch(history)
     y = labels(train)
     model = classification_pipeline(TorchClassifier(class_weights(y), epochs))

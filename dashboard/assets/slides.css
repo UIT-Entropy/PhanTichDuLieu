@@ -1,0 +1,59 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: #f2f5f8;
+  color: #162f46;
+  font: 15px/1.4 "Segoe UI", Arial, sans-serif;
+}
+header, nav { display: flex; align-items: center }
+header {
+  min-height: 54px;
+  padding: 0 3%;
+  gap: 2.2vw;
+  background: white;
+  border-bottom: 1px solid #d5e0ec;
+}
+strong { font-size: 18px; letter-spacing: -.4px }
+strong span { color: #165daa }
+nav { margin-right: auto; gap: 2.2vw }
+a { color: inherit; text-decoration: none }
+header a { color: #486177; font-weight: 500; padding: 15px 0 }
+header a[aria-current] { color: #134f93; box-shadow: inset 0 -3px #165daa; font-weight: 650 }
+header a:hover { color: #165daa }
+a:focus-visible { outline: 3px solid #2474c8; outline-offset: -3px }
+.studio { padding: 5px 13px; border: 1px solid #c9d6e4; border-radius: 6px }
+main { margin: auto; max-width: min(100%, calc((100dvh - 55px) * 16 / 9)) }
+img { display: block; width: 100%; height: auto }
+.board { display: block; cursor: zoom-in }
+.mobile { display: none }
+@media (max-width: 960px), (max-aspect-ratio: 1/1) {
+  header { flex-wrap: wrap; gap: 0 16px; padding: 0 4%; font-size: 14px }
+  strong { margin-right: auto; font-size: 16px }
+  nav { order: 3; width: 100%; justify-content: space-between; gap: 4px }
+  header a { padding: 11px 0 }
+  main { max-width: 100%; background: white; padding: 12px }
+  .board { display: none }
+  .mobile { display: grid; gap: 15px }
+  h1 { font-size: 21px; margin: 0 }
+  p { margin: 0; color: #415a71 }
+  .wide { overflow-x: auto; border-block: 1px solid #d6e1eb; padding: 14px 0 }
+  .wide img { min-width: 760px }
+  .full { color: #165daa; padding: 8px 0 }
+}
+
+@media (max-width: 785px) {
+  .wide::before {
+    content: "Vuốt ngang để xem hết biểu đồ →";
+    display: block;
+    color: #49657e;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+}
+
+.segment { color: #405971; font-weight: 500 }
+.segment select { padding: 5px 7px; font: inherit; border: 1px solid #bccdde; background: white; color: #134f93; border-radius: 5px }
+@media (max-width: 960px) {
+  .segment { order: 4; width: 100%; padding: 8px 0 }
+  nav { flex-wrap: wrap; gap: 0 8px; font-size: 13px }
+}

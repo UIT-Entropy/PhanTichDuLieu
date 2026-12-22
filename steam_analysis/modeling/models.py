@@ -18,16 +18,19 @@ def classification_pipeline(estimator):
     ])
 
 
-def select_knn(x, y, val, target):
-    best_score = -1
+def knn_scores(x, y, val, target):
+    """Mỗi k dùng cùng tập học và năm chọn tham số."""
+    scores = {}
     for k in (5, 15, 31, 61):
         model = classification_pipeline(KNeighborsClassifier(n_neighbors=k, weights="distance"))
         model.fit(x, y)
-        score = macro_f1(target, model.predict(val))
-        if score > best_score:
-            best_k = k
-            best_score = score
-    return best_k
+        scores[k] = macro_f1(target, model.predict(val))
+    return scores
+
+
+def select_knn(x, y, val, target):
+    scores = knn_scores(x, y, val, target)
+    return max(scores, key=scores.get)
 
 
 def boosting(weights, iterations):
@@ -40,7 +43,6 @@ def boosting(weights, iterations):
 
 def ml_pipelines(weights, trees, neighbors, epochs):
     estimators = {
-        "MLP": TorchClassifier(weights, epochs),
         "Baseline": DummyClassifier(strategy="most_frequent"),
         "Logistic Regression": LogisticRegression(max_iter=1000, class_weight=dict(enumerate(weights))),
         "Random Forest": RandomForestClassifier(n_estimators=150, min_samples_leaf=5,
@@ -48,6 +50,8 @@ def ml_pipelines(weights, trees, neighbors, epochs):
         "CatBoost": boosting(weights, trees),
         "KNN": KNeighborsClassifier(n_neighbors=neighbors, weights="distance"),
     }
+    for name, count in epochs.items():
+        estimators[name] = TorchClassifier(weights, count, name)
     pipelines = {}
     for name, estimator in estimators.items():
         pipelines[name] = classification_pipeline(estimator)

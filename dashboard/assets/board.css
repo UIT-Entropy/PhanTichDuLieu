@@ -1,0 +1,58 @@
+/* Bộ lọc game tham khảo của Studio. */
+:root{--ink:#152c3c;--muted:#4b6474;--line:#d6e1e6;--accent:#006e70;--warm:#be5622;--cool:#316fa9}
+body{background:#f1f5f7;color:var(--ink);font:14px/1.4 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.appbar{background:#112e40}
+.app-inner{min-height:48px}
+.app-inner .brand-mark{font-size:19px;letter-spacing:-.5px}
+.app-inner nav a{color:#d7e5ec;font-weight:500;border-radius:0;padding:12px 13px;border-bottom:3px solid transparent}
+.app-inner nav a[aria-current],.app-inner nav a:hover{background:transparent;border-color:#63d3c6;color:white}
+.app-inner .studio-link{border:1px solid #6b8999;border-radius:5px}
+body main{max-width:1510px;padding-block:12px}
+.title-row,.market-page .title-row{margin:0 0 9px}
+.title-row h1,.market-page h1,.model-report h1{font-size:clamp(21px,1.85vw,28px);letter-spacing:-.55px;line-height:1.22}
+.goal-label{color:var(--accent);font-weight:600;font-size:12px;margin-bottom:3px}
+.title-row a,.continue{color:var(--accent);font-weight:600;text-decoration:none}
+.market-kpis,.kpis.decision-kpis{display:grid;grid-template-columns:repeat(5,1fr);background:white;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:8px 0 12px;gap:0}
+.kpis.decision-kpis{grid-template-columns:repeat(3,1fr)}
+.market-kpis div,.kpis.decision-kpis>div{font-size:13px;padding:8px 16px;border:0;border-right:1px solid var(--line);background:white;color:var(--muted)}
+.market-kpis b,.kpis.decision-kpis strong{font-size:23px;display:block;line-height:1.25;color:var(--ink);letter-spacing:-.4px}
+.market-kpis div:nth-child(2),.kpis.decision-kpis .primary{background:#ddf3ef;color:#075958}
+.kpis.decision-kpis .primary :is(strong,small,span),.market-kpis div:nth-child(2) b{color:#075958}
+.market-page select,.filters button,.scope-line button,#mode{border-radius:5px;min-height:31px;padding:4px 10px;font-size:13px}
+.filters.panel{border:0;background:none;padding:0 0 4px}
+.scope-line button[aria-pressed=true],#mode[aria-pressed=true]{background:var(--accent);color:#fff}
+.market-plots section,.days-panel,.comparisons .panel,.sheet,.model-workspace .panel,main>.panel{background:white;border:1px solid var(--line);border-radius:8px;padding:12px 17px;min-width:0}
+.days-panel{margin-top:10px;padding-block:9px}
+.gap-heading{margin:0 0 6px;padding:0;border:0}
+.gap-heading i{color:var(--cool)}.gap-heading em{color:var(--warm)}
+#periods i{background:var(--cool)}#periods i.above{background:var(--warm)}
+#periods section{padding-inline:6px}#periods section+section{border-left:1px solid var(--line);padding-left:18px}
+#periods b{font-weight:600}
+#market-view h2,.panel h2,.sheet h2{font-size:16px;font-weight:650;margin:0 0 5px;letter-spacing:-.15px}
+.market-plots svg{display:block;height:clamp(160px,23vh,240px)}
+.point-label{stroke:white}
+@media(max-height:800px) and (min-width:900px){
+ .market-page main,.model-report main{padding-block:8px}
+ .market-plots svg{height:clamp(142px,21vh,168px)}
+ .market-plots section,.days-panel{padding-block:7px}
+ .market-kpis{margin-block:6px}
+ .market-kpis div{padding-block:5px}
+}
+@media(max-width:960px){
+ .market-kpis,.kpis.decision-kpis{grid-template-columns:1fr 1fr}
+ .market-kpis div:last-child,.kpis.decision-kpis>div:last-child{grid-column:1/-1}
+ .app-inner nav{gap:2px}
+ .app-inner nav a{padding:6px}
+ .market-plots svg{height:auto;min-width:0}
+ .market-plots section{overflow:auto}
+ #periods section+section{border:0;padding-left:6px}
+ .decision-line,.title-row{flex-wrap:wrap;gap:6px}
+ .model-workspace .panel{overflow:auto}
+}
+@media(max-width:740px){
+ .app-inner .brand-mark{font-size:16px}
+ .app-inner nav{justify-content:space-between}
+ .app-inner nav a{font-size:12px;padding:5px 3px}
+ .market-kpis div{padding:6px 10px}
+ .market-kpis b{font-size:20px}
+}

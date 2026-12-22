@@ -144,26 +144,9 @@ Price tier mô tả ban đầu: Free, Budget <=10 USD, Mid <=30 USD, Premium >30
 Unknown nếu thiếu giá. Kiểm tra phân phối trước khi chốt ngưỡng trong báo cáo.
 Early Access chỉ phản ánh metadata/tag tại lúc thu thập.
 
-## Dùng cho ba insight
+## Dữ liệu dùng cho quyết định phát hành
 
-1. **Success Factors:** giá, is_free, genres, categories, has_coop/has_multiplayer,
-   release_year, game_age_days, owners/reviews/CCU/playtime. Phân tích liên hệ;
-   cần kiểm soát tuổi game, thể loại và miễn phí/trả phí khi so sánh.
-2. **Market Opportunity:** dùng frame genre counts để mô tả cạnh tranh trong tập
-   quan sát. Mẫu cân bằng 600 game/năm không phản ánh trực tiếp thị phần. Trọng số
-   N_h/n_h chỉ áp dụng cho frame quan sát có owners; không sửa được coverage bias
-   của SteamSpy, game gỡ bán, metadata lỗi hoặc thiếu owners. Genre là multi-label,
-   không cộng tổng số của từng genre thành số game duy nhất.
-3. **Hidden Gems:** Wilson, total_reviews, positive_rate và owners; tính percentile
-   trong cohort năm/genre, dùng frame hoặc trọng số khi phù hợp. Không coi owners
-   là doanh số và không coi midpoint là số người chơi chính xác.
-
-`metadata_complete` nghĩa là đã thử toàn bộ ứng viên; `metadata_all_resolved`
-cho biết còn request thất bại không. Xem audit và chất lượng trước khi chốt dataset.
-Đủ quota 6.000 không đồng nghĩa đủ 6.000 game không thiếu core: xem
-research_core_complete và minimum_5000_met. Không lấp missing bằng số 0 để đạt chỉ tiêu.
-Chưa có ràng buộc quota miễn phí/trả phí hoặc genre, vì vậy cần xem phân phối thực tế;
-pipeline báo cáo độ đa dạng thay vì tuyên bố trước khi có dữ liệu.
+Ngày ra mắt lấy từ release_date, còn nhãn tiếng Việt và số ngôn ngữ lấy từ languages. Dùng owners_min để xác định mốc 100.000 owners. Giữ game không có review trong mẫu. Phần so sánh nhóm và hồi quy nằm ở [context.py](../steam_analysis/insights/context.py).
 
 ## Chạy tiếp toàn bộ ứng viên còn lại
 
@@ -305,23 +288,9 @@ Worker review xen kẽ cohort năm/popularity theo tỷ lệ game đã được 
 worker tự cập nhật cả final_all/core, bảng ghép, missingness và coverage, đồng thời
 chạy lại validation. CSV list luôn là JSON array kể cả khi xuất lại từ Parquet.
 
-## Output để tìm ba insight
+## Phân tích sau khi chốt CSV
 
-```powershell
-python -m crawler.processing.prepare_insight_data
-```
-
-Tạo snapshot `data/interim/analysis_ready/steam_2016_2025/` từ bản final, không gọi API.
-`games_analysis` phục vụ Success Factors; `genre_opportunity_input` và bảng genre/năm
-phục vụ Opportunity Matrix trong tập quan sát; `hidden_gems_input` giữ Wilson,
-owners/reviews và benchmark content genre/năm. Có cờ readiness, không tự kết luận
-effect size, p-value hoặc gán nhãn Hidden Gem.
-
-Giữ genres gốc, công khai bảng genre_taxonomy để tách trạng thái Early Access,
-business model Free To Play và nhãn nội dung/phần mềm khỏi genre nội dung.
-Reviewer playtime có bảng optional, không chặn ba phân tích chính. Có README,
-insight_readiness.json và manifest hash nguồn. Chạy lại lệnh trên để làm mới snapshot
-sau các đợt crawl; bản analysis_ready không tự thay đổi giữa lúc phân tích.
+Xem [hướng dẫn chạy](../report/README_Steam_Analysis.md) để tái lập bảng so sánh, dashboard và workbook.
 
 ## Tốc độ review tự điều chỉnh
 

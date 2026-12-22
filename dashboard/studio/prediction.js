@@ -101,9 +101,7 @@ function renderReferenceContext(input, draft, comparables, firstYear, lastYear) 
   el("draft-idea").textContent = idea;
   el("draft-idea").hidden = !idea;
   showReferences(comparables, draft, lastYear);
-  const ids = new Set(comparables.map(game => game.id));
-  const gems = steamData.gems["20"].filter(game => ids.has(game.appid));
-  showStudioAdvice(comparables, comparables.filter(game => !game.free), gems);
+  showStudioAdvice(comparables, comparables.filter(game => !game.free));
   el("draft-comparison").textContent = "Đối chiếu với " + number(comparables.length) + " game " + genre +
     " " + (free ? "miễn phí" : "trả phí") + " phát hành " + firstYear + "–" + lastYear + "." +
     (comparables.length ? " Trong nhóm này, " + percent(highShare(comparables)) + " game đã thuộc mức cao." : "");
@@ -116,7 +114,7 @@ function renderReferenceContext(input, draft, comparables, firstYear, lastYear) 
     (100 * metrics.recall_high).toFixed(1).replace(".", ",") + "% game nhóm cao. Dùng kết quả để chọn phương án thử nghiệm.";
   el("draft-model-note").textContent = "MLP học trên 2016–2023. Xác suất được hiệu chỉnh bằng dự đoán ngoài mẫu 2020–2023. Nhãn phản ánh khoảng owners tại lần thu thập.";
   const query = new URLSearchParams({start:firstYear, end:lastYear, genre:genreId, pricing:input.get("pricing")});
-  el("draft-market-link").href = "index.html?" + query;
+  el("draft-market-link").href = "explore.html?" + query;
 }
 
 function setupPrediction() {

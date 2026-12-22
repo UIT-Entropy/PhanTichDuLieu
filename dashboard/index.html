@@ -1,72 +1,35 @@
-<!DOCTYPE html>
-
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>EDA · Steam Analytics</title>
-<link href="assets/style.css" rel="stylesheet"/>
-<link href="assets/analysis.css" rel="stylesheet"/>
-<script defer="" onerror="window.addEventListener('DOMContentLoaded', () =&gt; document.getElementById('data-error').hidden = false)" src="data.js"></script>
-<script defer="" src="assets/shared.js"></script>
-<script defer="" src="assets/filters.js"></script>
-
-<link rel="stylesheet" href="assets/market.css">
-<script defer src="assets/market.js"></script>
-<script defer src="assets/overview.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Độ phổ biến của game trên Steam · Steam Analytics</title>
+  <link rel="stylesheet" href="assets/slides.css">
 </head>
-<body class="market-page">
-<header class="appbar"><div class="app-inner">
-<a class="brand-mark" href="index.html">Steam / Phân tích</a>
-<nav aria-label="Điều hướng dashboard"><a href="index.html" aria-current="page">EDA</a><a href="insights.html">Ba insight</a><a href="models.html">ML / DL</a></nav>
-<a class="studio-link" href="studio.html">Studio dự đoán ↗</a>
-</div></header>
-<main><noscript>Bật JavaScript để xem biểu đồ tương tác.</noscript><p hidden="" id="data-error" role="alert">Không đọc được dữ liệu. Kiểm tra file data.js trong thư mục dashboard rồi tải lại trang.</p><div class="title-row"><div><div class="goal-label">EDA · Cận dưới ước tính từ 100.000 người sở hữu</div><h1>Tỷ lệ game nhóm cao theo thời điểm phát hành và thể loại</h1></div><a href="../report/Nhom27_Bao_cao.pdf">Báo cáo PDF ↗</a></div><div id="scope">
-<form class="filters panel" id="filters">
-<label>Từ năm<select id="start"></select></label>
-<label>Đến năm<select id="end"></select></label>
-<label>Thể loại<select id="genre"><option value="">Tất cả</option></select></label>
-<label>Giá bán<select id="pricing">
-<option value="">Tất cả</option><option value="paid">Trả phí</option><option value="free">Miễn phí</option>
-</select></label>
-<button type="reset">Đặt lại</button>
-</form>
-<div class="scope-line"><span class="sample-scope" id="sample-scope"></span><div><button id="market-tab" aria-pressed="true">Thị trường</button><button id="owners-tab" aria-pressed="false">Phân bố owners</button></div></div>
-</div>
-<section id="market-view" aria-label="Thị trường Steam">
-<div class="market-kpis" aria-live="polite">
-<div><span>Game trong mẫu</span><b id="market-total"></b></div>
-<div><span>Tỷ lệ nhóm cao</span><b id="market-high"></b></div>
-<div><span>Thứ Hai – Thứ Sáu</span><b id="working"></b></div>
-<div><span>Cuối tuần</span><b id="weekend"></b></div>
-<div><span>Thứ có tỷ lệ cao nhất</span><b id="top-day"></b></div>
-</div>
-<div class="market-plots">
-<section><h2>Tỷ lệ nhóm cao theo năm phát hành</h2><div id="trend"></div></section>
-<section><h2>Quy mô và tỷ lệ nhóm cao theo thể loại</h2><div id="scatter"></div></section>
-</div>
-<div class="gap-heading"><h2>Chênh lệch so với tỷ lệ chung từng giai đoạn</h2><small>Đơn vị điểm % · <i>Thấp hơn</i> / <em>Cao hơn</em></small></div>
-<div id="periods"></div>
-<div class="decision-line"><span>Ngày phát hành theo Steam Store · Một game có thể thuộc nhiều thể loại</span><a class="continue" href="insights.html">Xem giá và Co-op →</a></div>
-</section>
-<section aria-label="Tổng quan mẫu" id="overview" hidden>
-<div class="kpis decision-kpis" aria-live="polite">
-  <div class="primary"><span>Đạt ≥ 100.000 owners ước tính</span><strong id="high"></strong><small id="high-base"></small></div>
-  <div><span id="context-label">Nhóm đông nhất</span><strong id="dominant"></strong><small id="dominant-count"></small></div>
-  <div class="next-step"><a class="continue" href="insights.html">Đối chiếu game có và không có Co-op →</a></div>
-</div>
-<div class="overview overview-charts">
-<section class="panel">
-<div class="chart-head"><h2>Phát hành theo năm</h2><label class="mode">Hiển thị <select id="year-mode"><option value="count">Số game</option><option value="share">Tỷ trọng (%)</option></select></label></div>
-<div id="years"></div>
-<div class="chart-legend"><span>Thấp</span><span>Trung bình</span><span>Cao</span></div>
-</section>
-<section class="panel">
-<h2>Phân bố nhóm owners</h2>
-<div id="owner-bars"></div>
-<details><summary>Ngưỡng owners và trung vị mẫu</summary><p>Giá trả phí <b id="price"></b> · Review <b id="reviews"></b></p><p class="note">Thấp nếu cận trên ≤ 20.000. Cao nếu cận dưới ≥ 100.000. Trung bình gồm các khoảng còn lại.</p></details>
-</section>
-</div>
-</section></main>
+<body>
+<header>
+  <strong>Steam <span>Analytics</span></strong>
+  <nav aria-label="Trang phân tích">
+    <a href="index.html" aria-current="page">EDA</a>
+    <a href="insights.html">Lịch ra mắt và tiếng Việt</a>
+    <a href="models.html">ML / DL</a>
+  <a href="checks.html">Kiểm chứng</a>
+  </nav>
+  <a href="explore.html">Bộ lọc</a>
+  <a class="studio" href="studio.html">Studio ↗</a>
+</header>
+<main>
+  <a class="board" href="figures/eda.png">
+    <img src="figures/eda.png" alt="Độ phổ biến của game trên Steam. Mẫu gồm 20.415 game phát hành từ 2016 đến 2025. Nhóm cao gồm những game có cận dưới của khoảng owners từ 100.000 trở lên.">
+  </a>
+  <section class="mobile">
+    <h1>Độ phổ biến của game trên Steam</h1>
+    <p>Mẫu gồm 20.415 game phát hành từ 2016 đến 2025. Nhóm cao gồm những game có cận dưới của khoảng owners từ 100.000 trở lên.</p>
+    <a href="figures/panels/tiers.png"><img src="figures/panels/tiers.png" alt="Phân bố ba nhóm owners"></a>
+    <a href="figures/panels/years.png"><img src="figures/panels/years.png" alt="Tỷ lệ nhóm cao theo năm phát hành"></a>
+    <div class="wide" tabindex="0" aria-label="Biểu đồ rộng, cuộn ngang để xem đầy đủ"><a href="figures/panels/genres.png"><img src="figures/panels/genres.png" alt="Tỷ lệ nhóm cao theo thể loại trong giai đoạn 2022–2025"></a></div>
+    <a class="full" href="figures/eda.png">Xem toàn bộ dashboard ↗</a>
+  </section>
+</main>
 </body>
 </html>

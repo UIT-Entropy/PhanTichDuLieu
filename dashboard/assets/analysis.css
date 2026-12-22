@@ -123,3 +123,13 @@ main>.panel,.overview-charts>.panel{border:1px solid var(--line);border-radius:1
   .decision-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
   .decision-kpis>div:last-child{grid-column:1/-1}
 }
+
+@media(min-width:851px){
+.model-report main{padding-block:12px}
+.model-report h1{font-size:clamp(20px,2vw,29px)}
+.model-report .title-row,.model-report .model-workspace,.model-report .decision-kpis{margin-bottom:10px}
+.model-report .decision-kpis>div,.model-report .panel{padding:10px 16px}
+.model-report .f1-row{margin-top:6px;grid-template-columns:135px 1fr}
+.model-report .f1-axis{margin-left:145px}
+.model-report #recall-grid td,.model-report #recall-grid th{padding:6px}
+}

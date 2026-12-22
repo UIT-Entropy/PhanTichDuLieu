@@ -8,35 +8,49 @@ from pathlib import Path
 import pandas as pd
 
 from .data import DEFAULT_DATA, DEFAULT_OUTPUT, TIERS, dataset_hash, load_games
-from .insights import GenreMarketInsight, HiddenGemsInsight, PriceCoopInsight
+from .insights import GenreMarketInsight, PriceAnalysis
+from .insights.context import release_context
+from .modeling.diagnostics import save_diagnostics
+from .modeling.comparison import compare_test
+from .audit.input_profile import profile_csv, required_field_audit
+from .audit.quality import eligibility_summary, quality_report, sample_flow
+from .audit.sampling import compare_samples
 from .reporting import save_analysis_tables, write_summary
-from .modeling.clustering import cluster_games
 from .modeling.temporal_cv import run_cv
-from .plots import plot_eda, plot_insights, plot_models
+from .plots import plot_context, plot_eda, plot_insights, plot_models
 
 
 def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
-    games = load_games(data_path)
     output.mkdir(parents=True, exist_ok=True)
     run_info = output / "run_info.json"
     run_info.unlink(missing_ok=True)
     input_hash = dataset_hash(data_path)
+    # Lưu EDA đầu vào ngay cả khi kiểm tra kiểu dữ liệu phía sau thất bại.
+    initial = {}
+    if data_path.resolve() == DEFAULT_DATA.resolve():
+        initial["required_fields"] = required_field_audit()
+    initial["input_summary"], initial["input_fields"] = profile_csv(data_path)
+    save_analysis_tables(initial, output)
+    games = load_games(data_path)
     figures = output / "figures"
     figures.mkdir(exist_ok=True)
 
     print(f"EDA: {len(games):,} games", flush=True)
     plot_eda(games, figures)
     tables = analyze_games(games)
-    plot_insights(
-        games, tables["coop_by_tier"], tables["market_by_genre"], tables["hidden_gems"], figures
-    )
+    if data_path.resolve() == DEFAULT_DATA.resolve():
+        tables["sampling"] = compare_samples(games)
+        tables["eligibility"] = eligibility_summary(games)
+    tables["quality"] = quality_report(games, data_path)
+    tables["sample_flow"] = sample_flow(games)
+    plot_context(tables, figures)
+    plot_insights(games, tables, figures)
     save_analysis_tables(tables, output)
 
-    print("Exploring Steam game clusters", flush=True)
-    cluster_games(games, output)
-    cluster_games(games, output / "kmeans_log", log_languages=True)
     print("Comparing classifiers", flush=True)
     predictions, history = run_cv(games, output)
+    compare_test(games, predictions, output)
+    save_diagnostics(games, predictions, output)
     plot_models(predictions, history, figures)
     write_summary(games, tables, output)
     run_info.write_text(json.dumps({"data_sha256": input_hash}, indent=2), encoding="utf-8")
@@ -46,11 +60,12 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
 def analyze_games(games):
     coverage = pd.crosstab(games.release_year, games.tier).reindex(columns=TIERS, fill_value=0)
 
-    print("Three insights and statistical tests", flush=True)
+    print("Release timing, localization and controls", flush=True)
     tables = {"year_by_tier": coverage}
-    insights = [PriceCoopInsight(games), GenreMarketInsight(games), HiddenGemsInsight(games)]
+    insights = [PriceAnalysis(games), GenreMarketInsight(games)]
     for insight in insights:
         tables.update(insight.run())
+    tables.update(release_context(games))
     return tables
 
 
