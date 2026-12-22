@@ -6,7 +6,8 @@
 
 ```text
 data/processed/Data.csv
-  → data.py: đọc, kiểm tra và tạo các cột phân tích
+  → audit/input_profile.py đọc bảng gốc để đếm ô trống và dòng trùng
+  → data.py kiểm tra kiểu dữ liệu và tạo các cột phân tích
   → insights/ → giá, thể loại, lịch ra mắt và hỗ trợ tiếng Việt
   → modeling/ → đánh giá phân loại theo năm, đối chiếu đặc trưng và bootstrap
   → reporting.py + plots/ → lưu bảng, tóm tắt và hình
@@ -43,9 +44,9 @@ Tham số `--output` ở lệnh dashboard là đường dẫn tới file JavaScr
 
 ## 2. Python đọc và chuẩn bị dữ liệu
 
-### [data.py](../steam_analysis/data.py)
+### [config.py](../steam_analysis/config.py) và [data.py](../steam_analysis/data.py)
 
-Các đường dẫn dùng chung là `ROOT`, `DEFAULT_DATA`, `DEFAULT_OUTPUT`. `FIRST_YEAR` và `LAST_YEAR` đặt phạm vi 2016–2025. `MARKET_START_YEAR = 2022` và `MIN_GENRE_GAMES = 100` dùng cho cách chia và biểu đồ thể loại. `TIERS` giữ thứ tự Low, Medium, High. `CONTENT_GENRES` là các nhóm dùng để so sánh. Các danh sách tên cột chỉ định trường nào phải có và cần được chuyển sang số, trạng thái hoặc danh sách.
+Trong `config.py`, các đường dẫn dùng chung là `ROOT`, `DEFAULT_DATA`, `DEFAULT_OUTPUT`. `FIRST_YEAR` và `LAST_YEAR` đặt phạm vi 2016–2025. `MARKET_START_YEAR = 2022` và `MIN_GENRE_GAMES = 100` dùng cho cách chia và biểu đồ thể loại. `TIERS` giữ thứ tự Low, Medium, High. `CONTENT_GENRES` là các nhóm dùng để so sánh. Hai ngưỡng `LOW_MAX = 20_000` và `HIGH_MIN = 100_000` dùng để gán nhãn từ cận trên và cận dưới của khoảng owners. Trong `data.py`, các danh sách tên cột chỉ định trường nào phải có và cần được chuyển sang số, trạng thái hoặc danh sách.
 
 | Hàm | Tham số và cách chạy |
 |---|---|
@@ -72,7 +73,7 @@ Các cột cần nhớ:
 
 [input_profile.py](../steam_analysis/audit/input_profile.py) kiểm tra hai giai đoạn. `required_field_audit()` dùng lý do loại của 21.547 AppID sau kiểm tra loại sản phẩm. Giá và tiền tệ cùng thiếu ở 1.118 game. 21 game thiếu thể loại và 7 thiếu tên. Chỉ có 1.132 AppID bị loại vì một game có thể thiếu nhiều trường. Nhật ký không có đủ 31 cột cho toàn bộ 82.521 mã.
 
-`profile_csv(path)` đọc CSV sau chọn mẫu bằng `dtype=str, keep_default_na=False`. Ô rỗng hoặc chỉ chứa khoảng trắng được tính là thiếu. Số 0 và chuỗi JSON `[]` được đếm riêng. `duplicated()` đếm các lần xuất hiện sau dòng đầu. So sánh cả dòng, AppID và tên để thấy vì sao chỉ dùng AppID làm khóa. 40 tên xuất hiện nhiều lần, gộp theo tên sẽ loại sai 44 game.
+`pipeline.run` đọc bảng `raw` bằng `dtype=str, keep_default_na=False` để giữ chuỗi gốc. `profile_input(raw)` kiểm tra bảng này trước khi chuyển kiểu dữ liệu. Ô rỗng hoặc chỉ chứa khoảng trắng được tính là thiếu. Số 0 và chuỗi JSON `[]` được đếm riêng. `duplicated()` đếm các lần xuất hiện sau dòng đầu. So sánh cả dòng, AppID và tên để thấy vì sao chỉ dùng AppID làm khóa. 40 tên xuất hiện nhiều lần, gộp theo tên sẽ loại sai 44 game.
 
 Pipeline lưu các bảng trước khi gọi `load_games`. Mở phần 2 của [notebook](../notebooks/steam_analysis.ipynb) hoặc ba trang Excel “Trước khi lọc”, “EDA đầu vào”, “31 cột đầu vào”. 21.887 ô trống nằm trên 19.766 dòng. Không xóa hàng loạt vì chỉ còn 649 game. Tỷ lệ giảm giá thiếu ở 1.805 game miễn phí, còn giá niêm yết có đủ. Phân tích giá dùng giá niêm yết. Hồi quy loại riêng các dòng thiếu thông tin cần thiết.
 
@@ -80,7 +81,7 @@ Pipeline lưu các bảng trước khi gọi `load_games`. Mở phần 2 của [
 
 - `eligibility_summary(games)` dùng bảng AppID trích từ đợt crawl, kiểm tra tập giữ lại và đếm chéo theo mốc thu thập cùng lý do. Khi thầy hỏi vì sao 21.913 trừ 20.415 không bằng số bị loại, mở sheet Chốt CSV. Có thêm 21 game sau mốc theo dõi, trong đó 18 được giữ.
 - `catalog_counts(games)` đọc khóa AppID từ 87 trang JSON trong ZIP. Cùng mã trên hai trang chỉ tính một lần khi đối chiếu. Đây là kiểm tra độ phủ, không phải nhật ký loại mẫu của Steam Store.
-- `quality_report(games, path)` đếm danh sách rỗng và nhãn lặp trước khi chuẩn hóa. `dict.fromkeys` giữ lần đầu của mỗi nhãn, không gộp game cùng tên. Cột giá dùng ngưỡng Q3 + 1,5 × IQR trên game trả phí để đánh dấu, không tự động cắt bỏ.
+- `quality_report(games, raw)` dùng lại bảng gốc để đếm danh sách rỗng và nhãn lặp trước khi chuẩn hóa. `dict.fromkeys` giữ lần đầu của mỗi nhãn, không gộp game cùng tên. Cột giá dùng ngưỡng Q3 + 1,5 × IQR trên game trả phí để đánh dấu, không tự động cắt bỏ.
 - `regression_steps(games)` tạo các tập con lồng nhau. Hồi quy và bảng `sample_flow.csv` dùng chung hàm này. `sample_flow` tính số dòng giảm so với bước liền trước và tỷ lệ High ở mỗi bước.
 - Khi thuyết trình, mở bảng lọc mẫu ở mục 3.8 của notebook. So sánh tỷ lệ High trước và sau lọc. Tỷ lệ chung gần nhau chưa chứng minh mẫu không thiên lệch.
 
@@ -103,13 +104,15 @@ Lượt 2020 được chạy lại trong notebook. Các lượt 2021–2023 lấ
 
 ## 3. Hai quyết định phát hành
 
+Trong [pipeline.py](../steam_analysis/pipeline.py), `analyze_games(games)` lần lượt gọi `.run()` của ba lớp. Mỗi lớp nhận một DataFrame và trả về một từ điển có tên bảng làm khóa. Ví dụ, `PriceAnalysis(games).run()["price_by_tier"]` trả bảng mô tả giá. Giá và thể loại giúp đọc bối cảnh trước khi so sánh lịch ra mắt và hỗ trợ tiếng Việt.
+
 | Hàm | Đầu vào và cách làm |
 |---|---|
 | [PriceAnalysis.analyze_paid_prices](../steam_analysis/insights/price.py) | Trên game trả phí, so log giá theo ba nhóm owners bằng Welch ANOVA. Games–Howell kiểm tra từng cặp khi bác bỏ giả thuyết cùng trung bình. |
 | `PriceAnalysis.describe_prices(paid)` | Tính số game, trung vị, Q1 và Q3 của giá niêm yết theo nhóm. |
 | `PriceAnalysis.games_howell(samples, p_value)` | Nhận ba mảng log giá và p của Welch. Khi p < 0,05, trả hiệu trung bình, hai cận và p đã hiệu chỉnh của từng cặp. |
-| [GenreMarketInsight.run](../steam_analysis/insights/genre_market.py) | Tách nhãn thể loại bằng explode. Một AppID có thể xuất hiện ở nhiều thể loại. |
-| [release_context(games)](../steam_analysis/insights/context.py) | Tạo biến chỉ báo cuối tuần từ dayofweek ≥ 5 và kiểm tra nhãn Vietnamese trong languages. |
+| [GenreAnalysis.run](../steam_analysis/insights/genre_market.py) | Tách nhãn thể loại bằng explode. Một AppID có thể xuất hiện ở nhiều thể loại. |
+| [ReleaseAnalysis.run](../steam_analysis/insights/context.py) | Tạo biến chỉ báo cuối tuần từ dayofweek ≥ 5 và kiểm tra nhãn Vietnamese trong languages. |
 | high_rates(games, group, flag) | group là giai đoạn hoặc khoảng số ngôn ngữ. flag chia hai phía trong từng nhóm. Mean của biến High 0/1 là tỷ lệ đạt ngưỡng. |
 | `genre_indicators(data)` | Trả ma trận nhãn thể loại và bảng đếm số game High khi có hoặc không có nhãn. Dùng cột include để chọn biến đưa vào công thức, giữ nguyên các dòng. |
 | `adjusted_rates(games, weekend, vi, band)` | Giữ 1–29 ngôn ngữ và đủ tính năng. Dùng GLM nhị phân với sai số chuẩn HC3, lấy exp của hệ số và hai cận để có OR và KTC. |
@@ -125,7 +128,7 @@ Mốc so sánh là ngày thường và không ghi tiếng Việt. Khoảng chứ
 Đọc theo thứ tự sau để theo dõi một dòng dữ liệu.
 
 1. [store_features.py](../steam_analysis/modeling/store_features.py) chuẩn hóa số và mã hóa danh sách nhãn.
-2. [models.py](../steam_analysis/modeling/models.py) tạo tám Pipeline xếp hạng và hai Pipeline đối chứng sklearn. [temporal_cv.py](../steam_analysis/modeling/temporal_cv.py) chia tập theo năm và so sánh cả tám mô hình kể cả baseline.
+2. [models.py](../steam_analysis/modeling/models.py) tạo tám Pipeline xếp hạng và hai Pipeline đối chứng sklearn. [splits.py](../steam_analysis/modeling/splits.py) chia tập theo năm. [temporal_cv.py](../steam_analysis/modeling/temporal_cv.py) chọn tham số và so sánh tám mô hình, gồm cả baseline.
 3. [neural_network.py](../steam_analysis/modeling/neural_network.py) huấn luyện cả ba mạng bằng cùng một vòng lặp. [architectures.py](../steam_analysis/modeling/architectures.py) định nghĩa các lớp mạng. [studio_export.py](../steam_analysis/modeling/studio_export.py) hiệu chỉnh xác suất và xuất riêng trọng số MLP. Trong trình duyệt, `encodeGame` tạo lại vector đầu vào theo đúng thứ tự cột đã lưu.
 
 Phần phân loại có ba class chính. `StoreFeatures` giữ thông tin đã học để biến đổi các tập sau nhất quán. `PopularityMLP` giữ các lớp và trọng số học được. `TorchClassifier` đưa mạng PyTorch vào Pipeline của sklearn.
@@ -136,7 +139,9 @@ Phần phân loại có ba class chính. `StoreFeatures` giữ thông tin đã h
 | `StoreFeatures.transform(games)` | Dùng bộ đã học để chuẩn hóa số và mã hóa từng nhãn thành 0/1. Với danh sách, một game có thể có nhiều cột bằng 1. Nhãn chưa thấy ở train được bỏ khỏi vector. Nền tảng chưa rõ có mã −1. `np.column_stack` ghép các khối cột và `astype(np.float32)` đưa sang kiểu dùng chung với PyTorch. |
 | `PopularityMLP(input_size)` và `forward(features)` | `input_size` là số cột sau mã hóa. Mạng dùng `Linear(input_size, 64)`, ReLU, dropout 0,15, `Linear(64, 32)`, ReLU và lớp ra có ba điểm số. `forward` nhận tensor, trả ba logits mỗi game. |
 | `macro_f1(labels, predictions)` | Nhận nhãn thật và nhãn mô hình. `f1_score(..., labels=range(3), average="macro", zero_division=0)` tính F1 của từng lớp với trọng số bằng nhau. Tham số cuối quy ước điểm 0 khi cách tính bị chia cho 0. |
-| `fit_network(x_train, y_train, x_val, y_val, weights, epochs=None, architecture="MLP")` | `x` là ma trận đầu vào, `y` là mã lớp, `weights` là ba trọng số lớp. Dùng `TensorDataset` ghép X và y, `DataLoader(..., batch_size=256, shuffle=True)` chia và trộn batch train. Trả mạng có checkpoint tốt nhất và bảng lịch sử epoch. |
+| `fit_network(x_train, y_train, x_val, y_val, weights, epochs=None, architecture="MLP")` | `x` là ma trận đầu vào, `y` là mã lớp, `weights` là ba trọng số lớp. Dùng `TensorDataset` ghép X và y, `DataLoader(..., batch_size=256, shuffle=True)` chia và trộn batch train. Khi chọn epoch, trả mạng tại epoch có F1-macro validation cao nhất và lịch sử điểm. Khi học lại, chạy đủ số epoch đã chọn và để trống lịch sử validation. |
+| `TorchClassifier.fit(X, y, eval_set=None)` | `X` là ma trận sau mã hóa, `y` gồm ba nhãn 0, 1, 2. Nếu chưa ấn định số epoch, dùng `eval_set` để chọn. Nếu thiếu cả hai, dùng `FIXED_EPOCHS = 10`. Hàm trả `self` với mạng đã học trong `network_`. |
+| `logistic(weights)` | Tạo Logistic Regression với cùng trọng số lớp và giới hạn 1.000 vòng lặp ở các bước CV, kiểm tra đặc trưng và so sánh trên test. Notebook đặt tên hàm là `make_logistic` để phân biệt với Pipeline đã tạo. |
 | `ml_pipelines(weights, trees, neighbors, epochs)` | Trả về tám Pipeline xếp hạng và hai Pipeline đối chứng, mỗi Pipeline gồm StoreFeatures và một bộ phân loại. Tham số lần lượt là trọng số lớp, số cây CatBoost, k của KNN và số epoch riêng của từng mạng. |
 | `knn_scores(x, y, val, target)` | Trả điểm F1-macro theo k, cùng cách chia tập và mã hóa với các mô hình khác. |
 | `select_knn(x, y, val, target)` | Chọn k có F1-macro cao nhất. |
@@ -174,11 +179,18 @@ def classification_pipeline(estimator):
 | MLP | Adam dùng `lr=0.001`. `CrossEntropyLoss(weight=...)` nhận logits và nhãn 0/1/2. Mỗi batch gọi `zero_grad` để xóa gradient cũ, `loss.backward` để tính gradient và `optimizer.step` để cập nhật. Tối đa 60 epoch, đợi 8 epoch khi điểm validation chưa tăng. `eval()` tắt dropout, `no_grad()` bỏ tính gradient khi chấm. `deepcopy(state_dict())` giữ lại checkpoint tốt nhất. |
 | Báo cáo so sánh | `accuracy_score` đo tỷ lệ đoán đúng toàn test. `recall_score(..., average=None)` trả recall riêng từng lớp. `argmax` chọn lớp có logit lớn nhất. Nhiệt độ dương đổi độ tập trung của tỷ lệ softmax và giữ thứ tự logits. |
 
-### Chọn mô hình cho Studio qua thời gian
+### Chia tập, xếp hạng và xuất mô hình cho Studio
+
+| Hàm trong `modeling/splits.py` | Vai trò |
+|---|---|
+| `time_folds(games)` | Trả lần lượt năm đánh giá, các năm huấn luyện trước đó và dữ liệu của năm đánh giá. Bắt đầu từ `CV_START`, dừng trước `TEST_START`. |
+| `tuning_split(train)` | Tách năm mới nhất trong train để chọn tham số. Các năm sớm hơn dùng để học. |
+| `test_split(games)` | Tách 15.561 game năm 2016–2023 và 4.854 game năm 2024–2025. MLP và Logistic Regression dùng cùng cách chia. |
+| `labels(frame)`, `class_weights(y)` | Mã hóa Low, Medium, High thành 0, 1, 2. Tính trọng số trên train và báo lỗi khi thiếu một lớp để tránh chia cho 0. |
 
 Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ riêng từng năm 2020–2023. Ví dụ khi chấm 2022, `tune(train)` dùng 2016–2020 để học và 2021 để chọn số cây CatBoost, số epoch riêng của từng mạng và k của KNN. Sau đó `evaluate_fold(train, validation)` học lại cả bộ mã hóa và mô hình trên 2016–2021 rồi chấm 2022. Mỗi năm đóng góp một điểm bằng nhau.
 
-`refit_studio` dùng năm 2023 chọn số epoch, rồi truyền `epochs=26` cho `fit_network` để học đủ 26 lượt trên 2016–2023. Khi đó không dừng sớm theo test. Hàm xuất mô hình dùng các logits (điểm trước softmax) ngoài mẫu từ bốn lượt để tìm nhiệt độ. Hệ số này thay đổi độ tự tin nhưng giữ nguyên lớp có điểm cao nhất. Studio đọc `studio_model.json` qua `dashboard/data.js`. Trình duyệt hiện chỉ hỗ trợ MLP nên nếu mô hình khác đứng đầu, pipeline dừng trước khi xuất.
+`run_cv` lưu bảng xếp hạng và trả về logits của MLP cùng nhãn thật trên các năm validation. Trong [studio_export.py](../steam_analysis/modeling/studio_export.py), `refit_studio(games, output, val_logits, val_labels)` dùng năm 2023 chọn số epoch, rồi truyền `epochs=26` cho `fit_network` để học đủ 26 lượt trên 2016–2023. Khi đó không dừng sớm theo test. Hàm xuất mô hình dùng các logits (điểm trước softmax) ngoài mẫu từ bốn lượt để tìm nhiệt độ. Hệ số này thay đổi độ tự tin nhưng giữ nguyên lớp có điểm cao nhất. Studio đọc `studio_model.json` qua `dashboard/data.js`. Studio hiện chỉ đọc trọng số MLP. Nếu một mô hình khác dẫn đầu, bảng xếp hạng vẫn ghi đúng kết quả và Studio tiếp tục dùng MLP.
 
 **Khi vấn đáp** giải thích MLP có F1 trung bình cao nhất (0,513) và điểm năm kém nhất cao nhất (0,492). CatBoost bám sát và nhận ra nhiều game nhóm cao hơn tính trung bình. Chỉ có bốn lượt nên chưa thể khẳng định khác biệt có ý nghĩa thống kê.
 
@@ -190,8 +202,8 @@ Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ ri�
 
 | Hàm | Việc làm và tham số |
 |---|---|
-| `run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT)` | `data_path` là CSV, `output` là thư mục kết quả. Đọc và xử lý, vẽ EDA, gọi từng phân tích, lưu bảng CSV, huấn luyện mô hình rồi vẽ kết quả. Sau khi hoàn tất, ghi `run_info.json` với SHA-256 của CSV để nhận diện lần chạy. |
-| `analyze_games(games)` | Lập bảng theo năm, giá, thể loại và hai phép đối chiếu từ release_context. |
+| `run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT)` | `data_path` là CSV, `output` là thư mục kết quả. Đọc và xử lý, vẽ EDA, gọi từng phân tích, lưu bảng CSV, huấn luyện mô hình rồi vẽ kết quả. Sau khi hoàn tất, ghi `run_info.json` với SHA-256 của CSV để nhận diện lần chạy. Trả bảng `games` cho bước xuất dashboard. |
+| `analyze_games(games)` | Lập bảng theo năm, giá, thể loại và hai phép đối chiếu từ `ReleaseAnalysis.run()`. |
 | [reporting.py](../steam_analysis/reporting.py) và `save_analysis_tables(tables, output)` | Lưu mỗi bảng thành CSV, giữ chỉ mục khi chỉ mục chứa nhãn hàng. |
 | `reporting.write_summary(games, tables, output)` | Ghi OR và kết quả test hai mô hình. |
 | `main()` | `argparse` nhận `--data` và `--output`, rồi gọi `run`. Chế độ `python -m` chạy hàm này. |
@@ -219,7 +231,7 @@ Các bảng được lưu trong `outputs/steam_analysis` khi chạy pipeline.
 |---|---|
 | `load_table(results, name)` | Đọc `name.csv` từ thư mục `results`. `to_json(orient="records")` chuyển từng dòng thành object và giữ giá trị thiếu dưới dạng null. |
 | `dashboard_games(games)` | Lấy các trường browser cần, xuất object với tên như `id`, `year`, `tier`, `usd`, `reviews`, `ownersMin`, `ownersMax`. `tier` và `genres` dùng chỉ số từ danh mục dùng chung. Ô Co-op, Multiplayer hay tỷ lệ review chưa biết được xuất null. |
-| `export_dashboard(data_path, results, output)` | Đọc CSV, kiểm tra khớp mã SHA-256 với kết quả, ghép bảng, dữ liệu game, cấu hình và model vào `const steamData`. `output` là file JS cần ghi, mặc định `dashboard/data.js`. Trình duyệt tải được bằng script ở máy. |
+| `export_dashboard(data_path, results, output, *, games=None)` | Dùng bảng `games` từ `run()`. Chỉ gọi `load_games` khi chạy riêng và chưa truyền bảng. Kiểm tra khớp mã SHA-256 với kết quả, ghép bảng, dữ liệu game, cấu hình và model vào `const steamData`. `output` là file JS cần ghi, mặc định `dashboard/data.js`. Trình duyệt tải được bằng script ở máy. |
 | `main()` | Đọc `--data`, `--results`, `--output` rồi gọi `export_dashboard`. |
 
 ## 6. Dashboard và Studio
@@ -296,13 +308,21 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 
 [Hướng dẫn thu thập dữ liệu](../crawler/README.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core, observed, mode="submission")` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/processed/Data.csv`.
 
+| Mở file nào khi thầy hỏi | Theo dõi bước nào |
+|---|---|
+| [research_pipeline.py](../crawler/collection/research_pipeline.py) | `build_frame` gọi `load_candidates` để xáo trộn và đọc tiến độ. `read_candidate` trả về bản ghi cùng trạng thái lọc. `save_checkpoint` lưu các game đã nhận và lý do loại. |
+| [steam_client.py](../crawler/collection/steam_client.py) | `Collector.fetch` ưu tiên cache. Khi cần gửi yêu cầu, `_read_payload` kiểm tra phản hồi, `_save_response` ghi kết quả và `_retry` xử lý lỗi tạm thời. |
+| [backfill_dataset.py](../crawler/collection/backfill_dataset.py) và [reviewer_playtime.py](../crawler/collection/reviewer_playtime.py) | `load_plan` lập danh sách AppID cần bổ sung. `pending_reviews` bỏ qua game đã hoàn thành hoặc đã thử trong lượt hiện tại. |
+| [finalize_dataset.py](../crawler/processing/finalize_dataset.py) | `finalize` khôi phục bản ghi, ghép dữ liệu bổ sung, lọc loại sản phẩm rồi gọi `validate_and_export`. Bảng `all` giữ game hợp lệ đã quan sát. Bảng `core` chỉ giữ game đủ trường bắt buộc. |
+| [dataset_quality.py](../crawler/processing/dataset_quality.py) và [prepare_insight_data.py](../crawler/processing/prepare_insight_data.py) | `publish_review_snapshot` cập nhật báo cáo khi có thêm review. `build_tables` tạo các bảng phụ của crawler. Khi chạy `run.cmd`, phần phân tích bắt đầu từ CSV đã nộp. |
+
 ## 8. Cách trả lời nhanh khi thầy chỉ vào code
 
 1. **Hàm này nhận gì và trả gì?** Trả lời bằng tên dữ liệu cụ thể. Ví dụ `error_groups` ghép bảng game với dự đoán theo AppID rồi đếm lỗi theo giá, năm và thể loại.
 2. **Tại sao chọn phương pháp đó?** Nối kiểu biến với câu hỏi. Ví dụ, ANOVA xét trung bình log giá giữa ba nhóm, còn hồi quy logistic xét odds đạt ngưỡng sau khi kiểm soát các biến khác.
 3. **Dùng kết quả nào để chốt?** Báo số liệu đúng tập, cỡ mẫu và giới hạn. Tỷ lệ nhóm cao trên trang Bộ lọc có thể đổi theo bộ lọc. Macro-F1 test dùng tập 2024–2025.
 4. **Nếu cho một game mới thì đi qua đâu?** Form → `readDraft` → `predictOwnerProbabilities` → bảng kết quả. Huấn luyện và suy luận dùng cùng thứ tự đặc trưng qua JSON.
-5. **Vì sao dùng class ở đây?** Hai lớp giá và thể loại dùng chung cách gọi `run()`. Hàm release_context nhận DataFrame và trả các bảng đối chiếu. Bộ mã hóa và MLP giữ tham số đã học. Các thao tác xuất bảng và vẽ hình chỉ cần hàm.
+5. **Vì sao dùng class ở đây?** Ba lớp phân tích cùng nhận dữ liệu và có phương thức `run()`, nên có thể gọi lần lượt trong một vòng lặp. `StoreFeatures` giữ bộ mã hóa đã học và `TorchClassifier` giữ mạng sau khi huấn luyện. Các phép chia tập và tính trọng số chỉ phụ thuộc đầu vào nên viết thành hàm.
 
 Khi ôn, ưu tiên tự chạy notebook và lần theo một dòng ở mỗi mục. Mở phần studio sau khi trình bày xong hai phép đối chiếu và kết quả test.
 

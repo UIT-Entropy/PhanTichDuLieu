@@ -69,7 +69,7 @@ Bản [slide](Nhom27_Slides.tex) dùng chung hình với dashboard. Biên dịch
 | Giá và thể loại | 12–13 | year_by_tier.csv, statistical_tests.csv, price_posthoc.csv, market_by_genre.csv |
 | Hai đối chiếu | 14–15 | release_period.csv, localization.csv, localization_total.csv |
 | Bảng 3 và Hình 9 | 16–17 | context_odds.csv |
-| Sơ đồ 1 và chia tập theo năm | 18–19 | Data.csv, store_features.py, temporal_cv.py |
+| Sơ đồ 1 và chia tập theo năm | 18–19 | Data.csv, store_features.py, splits.py, temporal_cv.py |
 | Mục 5.3 và 5.4 | 20–21 | feature_ablation.csv, tuning_comparison.csv |
 | Bảng 4 và Hình 8 | 22–24 | ablation.csv, cv_summary.csv, cv_folds.csv, test_comparison.csv, test_predictions.csv |
 | Hình 10 và kết luận | 25–27 | test_predictions.csv, error_groups.csv |

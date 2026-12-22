@@ -33,10 +33,10 @@ Có thể mở các trang HTML trên máy ngay sau khi tải repo để xem kế
 ## Đọc mã theo quy trình
 
 1. [Điểm bắt đầu](steam_analysis/__main__.py) gọi [Pipeline](steam_analysis/pipeline.py) một lần rồi [xuất dashboard](steam_analysis/dashboard.py).
-2. [audit](steam_analysis/audit/) kiểm tra cách chọn mẫu và dữ liệu thiếu, trùng. [data.py](steam_analysis/data.py) chuẩn hóa kiểu dữ liệu và tạo biến.
+2. [config.py](steam_analysis/config.py) lưu các mốc năm, ngưỡng owners và seed. [audit](steam_analysis/audit/) kiểm tra cách chọn mẫu và dữ liệu thiếu, trùng. [data.py](steam_analysis/data.py) chuẩn hóa kiểu dữ liệu và tạo biến.
 3. [insights](steam_analysis/insights/) phân tích giá, thể loại, ngày phát hành và ngôn ngữ. Hồi quy nhị phân dùng 20.137 game đủ thông tin. Phân loại ba nhóm owners dùng 20.415 game.
-4. [temporal_cv.py](steam_analysis/modeling/temporal_cv.py) chọn tham số ở năm cuối của tập huấn luyện rồi chấm năm tiếp theo. [diagnostics.py](steam_analysis/modeling/diagnostics.py) kiểm tra đặc trưng, so cấu hình và đếm lỗi theo phân khúc.
-5. [plots](steam_analysis/plots/) vẽ các biểu đồ và ghép dashboard bằng Matplotlib. [reporting.py](steam_analysis/reporting.py) ghi kết quả ra tệp.
+4. [splits.py](steam_analysis/modeling/splits.py) chia tập theo năm. [temporal_cv.py](steam_analysis/modeling/temporal_cv.py) chọn tham số ở năm cuối của tập huấn luyện rồi chấm năm tiếp theo. [diagnostics.py](steam_analysis/modeling/diagnostics.py) kiểm tra đặc trưng, so cấu hình và đếm lỗi theo phân khúc.
+5. [studio_export.py](steam_analysis/modeling/studio_export.py) học lại MLP cho Studio. [plots](steam_analysis/plots/) vẽ các biểu đồ và ghép dashboard bằng Matplotlib. [reporting.py](steam_analysis/reporting.py) ghi kết quả ra tệp.
 
 [Hướng dẫn code và vấn đáp](report/HUONG_DAN_CODE.md) · [Đối chiếu số liệu, bảng và slide](report/README_Steam_Analysis.md) · [Nguồn dữ liệu](data/raw/README.md) · [Cách thu thập lại nếu cần](crawler/README.md)
 
