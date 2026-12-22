@@ -4,7 +4,7 @@ Nhóm 27 · DS111 · 20.415 game phát hành từ 2016 đến 2025
 
 Nhóm phân tích mối liên hệ giữa ngày ra mắt, hỗ trợ tiếng Việt và khả năng đạt 100.000 owners. Phần dự đoán kiểm tra xem mô hình có bỏ sót game phổ biến khi studio sàng lọc ý tưởng hay không.
 
-[Báo cáo PDF](report/Nhom27_Bao_cao.pdf) · [Báo cáo Word](report/Nhom27_Bao_cao.docx) · [Slide](report/Nhom27_Slides.pdf) · [Workbook](report/Nhom27_Workbook.xlsx) · [Notebook có kết quả](notebooks/steam_analysis.ipynb)
+[Báo cáo PDF](report/Nhom27_Bao_cao.pdf) · [Slide](report/Nhom27_Slides.pdf) · [Workbook](report/Nhom27_Workbook.xlsx) · [Notebook có kết quả](notebooks/steam_analysis.ipynb)
 
 ## Dashboard
 
@@ -42,7 +42,7 @@ Các bảng CSV, ảnh thành phần và mô hình nằm trong `outputs/steam_an
 4. [splits.py](steam_analysis/modeling/splits.py) chia tập theo năm. [temporal_cv.py](steam_analysis/modeling/temporal_cv.py) chọn tham số ở năm cuối của tập huấn luyện rồi chấm năm tiếp theo. [diagnostics.py](steam_analysis/modeling/diagnostics.py) kiểm tra đặc trưng, so cấu hình và đếm lỗi theo phân khúc.
 5. [studio_export.py](steam_analysis/modeling/studio_export.py) huấn luyện lại MLP và đánh giá trên hai năm cuối. [plots](steam_analysis/plots/) vẽ các biểu đồ và ghép dashboard bằng Matplotlib. [reporting.py](steam_analysis/reporting.py) ghi kết quả ra tệp.
 
-[Hướng dẫn code và vấn đáp](report/HUONG_DAN_CODE.md) · [Đối chiếu số liệu, bảng và slide](report/README_Steam_Analysis.md) · [Nguồn dữ liệu](data/raw/README.md) · [Cách thu thập lại nếu cần](crawler/README.md)
+[Nguồn dữ liệu](data/raw/README.md) · [Cách thu thập lại nếu cần](crawler/README.md)
 
 ## Các mốc để đối chiếu
 

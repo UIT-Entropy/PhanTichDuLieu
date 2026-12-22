@@ -25,7 +25,7 @@ Không thay giá thiếu bằng 0, không suy đoán thể loại từ tên. Gi�
 
 ## Kiểm tra thiên lệch do thứ tự duyệt
 
-Chạy `python report/check_sampling.py` từ thư mục gốc để tái lập Bảng 1 và slide 5. Script không gọi API. Cùng một AppID giữ vị trí xuất hiện đầu tiên khi duyệt trang 0–86 và lấy trường dữ liệu ở lần xuất hiện cuối. Điều này khớp cách gán lại giá trị theo khóa trong `Collector.discover`.
+Chạy `python -m steam_analysis` từ thư mục gốc, rồi mở `outputs/steam_analysis/sampling.csv` để đối chiếu Bảng 1 và slide 5. Bước này dùng dữ liệu đã lưu. Cùng một AppID giữ vị trí xuất hiện đầu tiên khi duyệt trang 0–86 và lấy trường dữ liệu ở lần xuất hiện cuối. Điều này khớp cách gán lại giá trị theo khóa trong `Collector.discover`.
 
 - `catalog_manifest.json` ghi 87 trang và complete=false. Mốc kiểm tra chỉ đại diện cho danh mục đã lưu.
 - Cấu hình ghi seed 42. Sắp mã tăng dần rồi xáo trộn với `random.Random(42).shuffle`. Đối chiếu tập 24.057 mã đầu với 24.057 dòng đầu của `eligibility_audit.partial.json` cho cùng tập AppID. Đây là so sánh trước khi áp điều kiện về năm.

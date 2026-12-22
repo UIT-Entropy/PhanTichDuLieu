@@ -268,7 +268,7 @@ chạy lại validation. CSV list luôn là JSON array kể cả khi xuất lạ
 
 ## Phân tích sau khi chốt CSV
 
-Xem [hướng dẫn chạy](../report/README_Steam_Analysis.md) để tái lập bảng so sánh, dashboard và workbook.
+Xem [hướng dẫn chạy](../readme.md) để tạo lại các bảng phân tích và biểu đồ.
 
 ## Tốc độ review tự điều chỉnh
 

@@ -16,3 +16,8 @@ data/processed/analysis_features.csv
 /dashboard/figures/models.png
 /dashboard/figures/checks_release_year.png
 /dashboard/figures/checks_content_genres.png
+
+/report/*
+!/report/Nhom27_Bao_cao.pdf
+!/report/Nhom27_Slides.pdf
+!/report/Nhom27_Workbook.xlsx
