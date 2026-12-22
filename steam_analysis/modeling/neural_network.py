@@ -10,10 +10,8 @@ from torch.utils.data import DataLoader, TensorDataset
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.metrics import f1_score
 
-from ..data import TIERS
+from ..config import FIXED_EPOCHS, SEED, TIERS
 from .architectures import NETWORKS, CONTROLS
-
-SEED = 42
 
 
 def macro_f1(labels, predictions):
@@ -74,10 +72,20 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
 
     def fit(self, X, y, eval_set=None):
         x_val, y_val = eval_set if eval_set is not None else (None, None)
-        self.classes_ = np.unique(y)
+        if self.epochs is not None and self.epochs < 1:
+            raise ValueError("Số epoch phải lớn hơn 0.")
+        epochs = self.epochs
+        # Không có tập chọn epoch thì huấn luyện theo mốc cố định.
+        if epochs is None and eval_set is None:
+            epochs = FIXED_EPOCHS
+        classes = np.unique(y)
+        if not np.array_equal(classes, np.arange(len(TIERS))):
+            raise ValueError("TorchClassifier cần đủ ba nhãn 0, 1, 2 trong tập train.")
         self.network_, self.history_ = fit_network(
-            X, y, x_val, y_val, self.weights, epochs=self.epochs, architecture=self.architecture
+            X, y, x_val, y_val, self.weights, epochs=epochs, architecture=self.architecture
         )
+        self.classes_ = classes
+        self.n_features_in_ = X.shape[1]
         return self
 
     def decision_function(self, X):

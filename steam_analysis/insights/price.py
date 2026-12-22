@@ -3,7 +3,7 @@ from itertools import combinations
 import pandas as pd
 from scipy import stats
 
-from ..data import TIERS
+from ..config import TIERS
 
 
 class PriceAnalysis:

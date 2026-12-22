@@ -3,7 +3,8 @@
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-from ..modeling.temporal_cv import time_folds
+from ..config import FIRST_YEAR, LAST_YEAR
+from ..modeling.splits import test_split, time_folds
 
 
 def analysis_flow():
@@ -43,12 +44,12 @@ def analysis_flow():
 
 def temporal_flow(games):
     fig, ax = plt.subplots(figsize=(12, 4))
-    years = list(range(2016, 2026))
+    years = list(range(FIRST_YEAR, LAST_YEAR + 1))
     rows = []
     for year, past, future in time_folds(games):
         rows.append((f"CV {year}", past, future))
-    rows.append(("Test", games[games.release_year <= 2023],
-                 games[games.release_year.between(2024, 2025)]))
+    train, test = test_split(games)
+    rows.append(("Test", train, test))
 
     for i, (name, past, future) in enumerate(rows):
         tune = past.release_year.max()
@@ -80,7 +81,7 @@ def model_flow(games):
     from matplotlib.patches import Circle, Ellipse, Polygon
     from ..modeling.store_features import NUMBER_COLUMNS, StoreFeatures
 
-    train = games[games.release_year <= 2023]
+    train, _ = test_split(games)
     features = StoreFeatures().fit(train)
     numeric = len(NUMBER_COLUMNS)
     binary = sum(len(enc.classes_) for enc in features.encoders_.values())
@@ -176,7 +177,8 @@ def model_flow(games):
 
 if __name__ == "__main__":
     from pathlib import Path
-    from ..data import DEFAULT_DATA, load_games
+    from ..config import DEFAULT_DATA
+    from ..data import load_games
 
     folder = Path(__file__).resolve().parents[2] / "report" / "figures"
     analysis_flow().savefig(folder / "analysis_flow.png", dpi=200)

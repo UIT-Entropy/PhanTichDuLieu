@@ -2,7 +2,7 @@
 
 from torch import nn
 
-from ..data import TIERS
+from ..config import TIERS
 
 
 class PopularityMLP(nn.Module):

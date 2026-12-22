@@ -3,6 +3,8 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from ..config import MIN_GENRE_GAMES
+
 BLUE = "#165daa"
 ORANGE = "#c45827"
 INK = "#132c43"
@@ -53,7 +55,7 @@ def overview(results, folder):
 
     fig, ax = chart("Tỷ lệ nhóm cao theo thể loại (%)    /    2022–2025, từ 100 game mỗi thể loại", wide=True)
     genres = pd.read_csv(results / "market_by_genre.csv")
-    genres = genres[genres.games >= 100]
+    genres = genres[genres.games >= MIN_GENRE_GAMES]
     names = genres.content_genres.replace("Massively Multiplayer", "MMO")
     names = [name + "\nn = " + f"{n:,}".replace(",", ".") for name, n in zip(names, genres.games)]
     bars = ax.bar(names, 100*genres.high_share, color=BLUE, width=0.52)

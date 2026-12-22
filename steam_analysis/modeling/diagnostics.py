@@ -2,13 +2,13 @@
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, recall_score
 from threadpoolctl import threadpool_limits
 
-from .models import ml_pipelines
+from ..config import FIXED_EPOCHS, FIXED_K, FIXED_TREES, PRICE_CUTOFF
+from .models import logistic, ml_pipelines
 from .store_features import NUMBER_COLUMNS, StoreFeatures
-from .temporal_cv import class_weights, labels, time_folds
+from .splits import class_weights, labels, time_folds
 
 
 def drop_groups(train, valid):
@@ -31,7 +31,7 @@ def drop_groups(train, valid):
     }
     for name, removed in groups.items():
         keep = [i for i, field in enumerate(columns) if field not in removed]
-        model = LogisticRegression(max_iter=1000, class_weight=dict(enumerate(class_weights(y))))
+        model = logistic(class_weights(y))
         with threadpool_limits(limits=1):
             model.fit(x[:, keep], y)
             pred = model.predict(x_valid[:, keep])
@@ -42,8 +42,8 @@ def drop_groups(train, valid):
 def fixed_scores(train, valid, tuned):
     """Giữ cùng kiến trúc, trọng số lớp và năm chấm cho hai cấu hình."""
     y, actual = labels(train), labels(valid)
-    models = ml_pipelines(class_weights(y), trees=100, neighbors=5, epochs={"MLP": 10})
-    for name, param, fixed in [("MLP", "epochs", 10), ("CatBoost", "trees", 100), ("KNN", "neighbors", 5)]:
+    models = ml_pipelines(class_weights(y), trees=FIXED_TREES, neighbors=FIXED_K, epochs={"MLP": FIXED_EPOCHS})
+    for name, param, fixed in [("MLP", "epochs", FIXED_EPOCHS), ("CatBoost", "trees", FIXED_TREES), ("KNN", "neighbors", FIXED_K)]:
         model = models[name]
         with threadpool_limits(limits=1):
             model.fit(train, y)
@@ -78,7 +78,7 @@ def error_groups(games, predictions):
     test = predictions.merge(info, on="appid", validate="one_to_one")
     assert len(test) == len(predictions)
     price = test.original_price_usd
-    test["price_band"] = np.select([price == 0, price < 10], ["Miễn phí", "Dưới 10 USD"], "Từ 10 USD")
+    test["price_band"] = np.select([price == 0, price < PRICE_CUTOFF], ["Miễn phí", f"Dưới {PRICE_CUTOFF} USD"], f"Từ {PRICE_CUTOFF} USD")
     test["high"] = test.tier == "High"
     test["hit"] = test.high & (test.predicted == "High")
     test["high_to_low"] = test.high & (test.predicted == "Low")
@@ -104,7 +104,8 @@ def save_diagnostics(games, predictions, output):
 
 
 if __name__ == "__main__":
-    from ..data import DEFAULT_DATA, DEFAULT_OUTPUT, load_games
+    from ..config import DEFAULT_DATA, DEFAULT_OUTPUT
+    from ..data import load_games
 
     saved = pd.read_csv(DEFAULT_OUTPUT / "test_predictions.csv")
     save_diagnostics(load_games(DEFAULT_DATA), saved, DEFAULT_OUTPUT)

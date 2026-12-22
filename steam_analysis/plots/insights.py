@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 
-from ..data import MIN_GENRE_GAMES, TIERS
+from ..config import MIN_GENRE_GAMES, TIERS
 from .style import save
 
 

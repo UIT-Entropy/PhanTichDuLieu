@@ -1,6 +1,7 @@
 """Biểu đồ kiểm chứng trên validation và phân tích lỗi trên test."""
 
 import pandas as pd
+from ..config import MIN_HIGH_FOR_CHART, PRICE_CUTOFF
 from .panels import BLUE, GRAY, chart, save_panel, value
 
 
@@ -32,9 +33,9 @@ def plot_tuning(scores, folder):
 def plot_errors(data, field, title, folder):
     rows = data[data.segment == field].copy()
     if field == "content_genres":
-        rows = rows[rows.high >= 30].sort_values("recall_high", ascending=False)
+        rows = rows[rows.high >= MIN_HIGH_FOR_CHART].sort_values("recall_high", ascending=False)
     if field == "price_band":
-        rows = rows.set_index("group").loc[["Miễn phí", "Dưới 10 USD", "Từ 10 USD"]].reset_index()
+        rows = rows.set_index("group").loc[["Miễn phí", f"Dưới {PRICE_CUTOFF} USD", f"Từ {PRICE_CUTOFF} USD"]].reset_index()
     fig, ax = chart("MLP trên tập test 2024–2025 · Recall nhóm cao theo " + title, wide=True)
     bars = ax.bar(rows.group, 100 * rows.recall_high, width=.49, color=BLUE)
     labels = [f"{value(100*r.recall_high)}%  ({r.hit}/{r.high})" for r in rows.itertuples()]

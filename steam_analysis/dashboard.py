@@ -7,7 +7,8 @@ from pathlib import Path
 import pandas as pd
 
 from .plots.boards import export_boards
-from .data import (
+from .data import dataset_hash, load_games
+from .config import (
     CONTENT_GENRES,
     DEFAULT_DATA,
     DEFAULT_OUTPUT,
@@ -17,8 +18,6 @@ from .data import (
     MIN_GENRE_GAMES,
     ROOT,
     TIERS,
-    dataset_hash,
-    load_games,
 )
 
 DEFAULT_DASHBOARD = ROOT / "dashboard" / "data.js"
@@ -55,13 +54,15 @@ def dashboard_games(games):
     return rows
 
 
-def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFAULT_DASHBOARD):
+def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFAULT_DASHBOARD, *, games=None):
     run_info = results / "run_info.json"
     if not run_info.exists():
         raise ValueError("Chạy pipeline đến khi hoàn tất trước khi xuất dashboard.")
     if json.loads(run_info.read_text(encoding="utf-8"))["data_sha256"] != dataset_hash(data_path):
         raise ValueError("CSV và thư mục kết quả khác lần chạy. Kiểm tra --data và --results.")
 
+    if games is None:
+        games = load_games(data_path)
     export_boards(results, output.parent / "figures")
     payload = {
         "settings": {
@@ -71,7 +72,7 @@ def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFA
             "minGenreGames": MIN_GENRE_GAMES,
         },
         "genres": CONTENT_GENRES,
-        "games": dashboard_games(load_games(data_path)),
+        "games": dashboard_games(games),
         "model": json.loads((results / "studio_model.json").read_text(encoding="utf-8")),
         "eligibility": load_table(results, "eligibility") if data_path.resolve() == DEFAULT_DATA.resolve() else [],
         "inputSummary": load_table(results, "input_summary")[0],

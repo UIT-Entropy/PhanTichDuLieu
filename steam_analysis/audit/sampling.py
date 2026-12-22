@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 import pandas as pd
 
-from ..data import ROOT
+from ..config import HIGH_MIN, LOW_MAX, ROOT, SEED
 RAW = ROOT / "data/raw"
 
 
@@ -26,7 +26,7 @@ def compare_samples(games):
     checkpoint = json.loads((RAW / "first_checkpoint.json").read_text(encoding="utf-8"))
     catalog = load_catalog()
     ids = sorted(catalog.index)
-    random.Random(42).shuffle(ids)
+    random.Random(SEED).shuffle(ids)
     first = ids[:checkpoint["attempted"]]
     # Đối chứng giả định: duyệt theo trang, giữ vị trí AppID xuất hiện đầu tiên.
     by_page = catalog.index[:len(first)]
@@ -39,9 +39,9 @@ def compare_samples(games):
     bounds = intervals.str.split(" .. ", regex=False, expand=True).astype(int)
     reviews = catalog.positive + catalog.negative
     flags = pd.DataFrame({
-        "low": bounds[1].le(20000),
-        "medium": bounds[1].gt(20000) & bounds[0].lt(100000),
-        "high": bounds[0].ge(100000),
+        "low": bounds[1].le(LOW_MAX),
+        "medium": bounds[1].gt(LOW_MAX) & bounds[0].lt(HIGH_MIN),
+        "high": bounds[0].ge(HIGH_MIN),
         "no_reviews": reviews.eq(0),
         "reviews_100": reviews.ge(100),
         "positive_ccu": catalog.ccu.gt(0),

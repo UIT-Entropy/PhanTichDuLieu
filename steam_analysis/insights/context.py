@@ -5,7 +5,7 @@ import pandas as pd
 import statsmodels.formula.api as smf
 from statsmodels.genmod.families import Binomial
 
-from ..data import CONTENT_GENRES
+from ..config import CONTENT_GENRES
 from ..audit.quality import regression_steps
 
 
@@ -16,23 +16,30 @@ def high_rates(games, group, flag):
     return table.reset_index()
 
 
-def release_context(games):
-    day = pd.to_datetime(games.release_date).dt.dayofweek
-    weekend = day.ge(5).rename("weekend")
-    period = pd.cut(games.release_year, [2015, 2019, 2022, 2025],
-                    labels=["2016–2019", "2020–2022", "2023–2025"]).rename("period")
-    vi = games.languages.map(lambda names: "Vietnamese" in names).rename("vietnamese")
-    count = games.languages.map(len)
-    band = pd.cut(count, [-1, 9, 19, 29, float("inf")],
-                  labels=["0–9", "10–19", "20–29", "30+"]).rename("languages")
-    return {
-        "context_odds": adjusted_rates(games, weekend, vi, band),
-        "release_period": high_rates(games, period, weekend),
-        "localization": high_rates(games, band, vi),
-        "localization_total": games.groupby(vi).high_popularity.agg(
-            games="size", high="sum", share="mean"
-        ).reset_index(),
-    }
+class ReleaseAnalysis:
+    """So sánh theo lịch ra mắt và ngôn ngữ rồi đối chiếu OR điều chỉnh."""
+
+    def __init__(self, games):
+        self.games = games
+
+    def run(self):
+        games = self.games
+        day = pd.to_datetime(games.release_date).dt.dayofweek
+        weekend = day.ge(5).rename("weekend")
+        period = pd.cut(games.release_year, [2015, 2019, 2022, 2025],
+                        labels=["2016–2019", "2020–2022", "2023–2025"]).rename("period")
+        vi = games.languages.map(lambda names: "Vietnamese" in names).rename("vietnamese")
+        count = games.languages.map(len)
+        band = pd.cut(count, [-1, 9, 19, 29, float("inf")],
+                      labels=["0–9", "10–19", "20–29", "30+"]).rename("languages")
+        return {
+            "context_odds": adjusted_rates(games, weekend, vi, band),
+            "release_period": high_rates(games, period, weekend),
+            "localization": high_rates(games, band, vi),
+            "localization_total": games.groupby(vi).high_popularity.agg(
+                games="size", high="sum", share="mean"
+            ).reset_index(),
+        }
 
 
 def genre_indicators(data):

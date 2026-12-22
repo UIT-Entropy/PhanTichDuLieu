@@ -3,7 +3,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from steam_analysis.data import DEFAULT_DATA, load_games
+from steam_analysis.config import DEFAULT_DATA
+from steam_analysis.data import load_games
 from steam_analysis.audit.sampling import compare_samples
 
 

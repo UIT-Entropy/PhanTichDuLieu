@@ -2,12 +2,11 @@
 
 import pandas as pd
 
-from ..data import ROOT
+from ..config import ROOT
 
 
-def profile_csv(path):
+def profile_input(raw):
     # Đọc nguyên văn để tên như "NA" không bị pandas đổi thành NaN.
-    raw = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
     blank = raw.apply(lambda column: column.str.strip().eq(""))
     fields = pd.DataFrame({
         "field": raw.columns,

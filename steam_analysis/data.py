@@ -2,32 +2,12 @@
 
 import json
 from hashlib import sha256
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DATA = ROOT / "data" / "processed" / "Data.csv"
-DEFAULT_OUTPUT = ROOT / "outputs" / "steam_analysis"
-FIRST_YEAR, LAST_YEAR = 2016, 2025
-MARKET_START_YEAR = 2022
-MIN_GENRE_GAMES = 100
+from .config import CONTENT_GENRES, FIRST_YEAR, HIGH_MIN, LAST_YEAR, LOW_MAX, TIERS
 
-TIERS = ["Low", "Medium", "High"]
-CONTENT_GENRES = [
-    "Action",
-    "Adventure",
-    "Casual",
-    "Indie",
-    "Massively Multiplayer",
-    "Racing",
-    "RPG",
-    "Simulation",
-    "Sports",
-    "Strategy",
-    "Education",
-]
 LIST_COLUMNS = ["genres", "categories", "languages"]
 NUMERIC_COLUMNS = [
     "original_price_usd",
@@ -114,11 +94,11 @@ def add_analysis_columns(games):
         lambda labels: int("Multi-player" in labels) if labels else np.nan
     )
     games["tier"] = np.select(
-        [games.owners_max <= 20_000, games.owners_min >= 100_000],
-        ["Low", "High"],
-        default="Medium",
+        [games.owners_max <= LOW_MAX, games.owners_min >= HIGH_MIN],
+        [TIERS[0], TIERS[2]],
+        default=TIERS[1],
     )
-    games["high_popularity"] = (games.tier == "High").astype(int)
+    games["high_popularity"] = (games.tier == TIERS[2]).astype(int)
     games["log_price"] = np.log1p(games.original_price_usd)
     games["total_reviews"] = games.positive + games.negative
     review_count = games.total_reviews.where(games.total_reviews > 0)

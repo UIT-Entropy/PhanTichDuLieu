@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 from sklearn.metrics import ConfusionMatrixDisplay
 
-from ..data import TIERS
+from ..config import TIERS
 from .style import save
 
 

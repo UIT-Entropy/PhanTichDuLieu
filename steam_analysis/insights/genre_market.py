@@ -1,10 +1,10 @@
 """Tỷ lệ game nhóm owners cao theo thể loại và năm."""
 
 
-from ..data import LAST_YEAR, MARKET_START_YEAR
+from ..config import LAST_YEAR, MARKET_START_YEAR
 
 
-class GenreMarketInsight:
+class GenreAnalysis:
     def __init__(self, games, start_year=MARKET_START_YEAR, end_year=LAST_YEAR):
         self.games = games.loc[games.release_year.between(start_year, end_year)]
 

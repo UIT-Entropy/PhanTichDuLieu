@@ -5,7 +5,8 @@ from zipfile import ZipFile
 
 import pandas as pd
 
-from ..data import ROOT, LIST_COLUMNS, parse_list
+from ..config import ROOT
+from ..data import LIST_COLUMNS, parse_list
 
 CATALOG = ROOT / "data/raw/steamspy_catalog.zip"
 
@@ -48,16 +49,15 @@ def eligibility_summary(games):
     return counts.rename(index=labels).reset_index()
 
 
-def quality_report(games, path):
+def quality_report(games, raw):
     rows = catalog_counts(games)
     rows.extend([
         ("CSV", "AppID trùng", games.appid.duplicated().sum(), "Mỗi game một dòng"),
         ("CSV", "Game chưa có review", games.total_reviews.eq(0).sum(), "Giữ trong mẫu mô tả và ML"),
         ("CSV", "Thiếu Metacritic", games.metacritic_score.isna().sum(), "Không dùng làm đầu vào"),
     ])
-    source = pd.read_csv(path, usecols=LIST_COLUMNS)
     for column in LIST_COLUMNS:
-        labels = source[column].map(parse_list)
+        labels = raw[column].replace("", "[]").map(parse_list)
         repeated = labels.map(lambda items: len(items) != len(set(items)))
         rows.append((column, "Game có nhãn lặp", repeated.sum(), "Giữ lần đầu của mỗi nhãn"))
         rows.append((column, "Danh sách rỗng", labels.map(len).eq(0).sum(), "Không suy diễn là không hỗ trợ"))
