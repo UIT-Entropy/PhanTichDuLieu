@@ -8,20 +8,20 @@ Nhóm phân tích mối liên hệ giữa ngày ra mắt, hỗ trợ tiếng Vi�
 
 ## Dashboard
 
-Mở từng ảnh PNG trực tiếp trên GitHub. Ở mục 6.2 của báo cáo, mỗi lựa chọn trên bản demo tương ứng với một ảnh ở dòng 4 bên dưới. Cả ba ảnh dùng cùng tập test.
+Hai ảnh dùng trong báo cáo có thể xem trực tiếp trên GitHub.
 
-| Nội dung | Ảnh | Điểm cần đối chiếu |
-|---|---|---|
-| 1. Phân bố mẫu | [EDA](dashboard/figures/eda.png) | Tỷ trọng ba nhóm owners theo năm và thể loại |
-| 2. Lịch ra mắt và hỗ trợ tiếng Việt | [Hai phép so sánh](dashboard/figures/insights.png) | Tỷ lệ quan sát và odds ratio sau điều chỉnh |
-| 3. So sánh mô hình | [ML/DL](dashboard/figures/models.png) | F1-macro trên validation và test |
-| 4. Game phổ biến bị bỏ sót | [Giá](dashboard/figures/checks_price_band.png) · [Thể loại](dashboard/figures/checks_content_genres.png) · [Năm](dashboard/figures/checks_release_year.png) | Số game nhóm cao mà MLP nhận diện đúng trong từng phân khúc |
+| Ảnh | Điểm cần đối chiếu |
+|---|---|
+| [Lịch ra mắt và hỗ trợ tiếng Việt](dashboard/figures/insights.png) | Tỷ lệ quan sát và odds ratio sau điều chỉnh |
+| [Sai số theo giá](dashboard/figures/checks_price_band.png) | Số game nhóm cao mà MLP nhận diện đúng trong từng phân khúc giá |
+
+Các biểu đồ EDA, so sánh ML/DL và phân tích sai số chi tiết nằm trong [notebook đã chạy](notebooks/steam_analysis.ipynb).
 
 ## Chạy toàn bộ đồ án một lần
 
 Tải và giải nén toàn bộ repo hoặc dùng Git để clone. Giữ nguyên cấu trúc thư mục.
 
-**Windows** — Cài Python 3.12–3.14 bản 64-bit có lệnh `python`, sau đó nhấp đúp [run.cmd](run.cmd). Lần đầu cần Internet để cài thư viện vào `.venv`. Khi thấy dòng “Hoàn tất”, xem sáu ảnh trong [dashboard/figures](dashboard/figures).
+**Windows** — Cài Python 3.12–3.14 bản 64-bit có lệnh `python`, sau đó nhấp đúp [run.cmd](run.cmd). Lần đầu cần Internet để cài thư viện vào `.venv`. Khi thấy dòng “Hoàn tất”, xem kết quả trong [dashboard/figures](dashboard/figures).
 
 **Terminal** — Nếu dùng môi trường Python riêng, chạy từ thư mục gốc. Chỉ cần cài thư viện một lần.
 

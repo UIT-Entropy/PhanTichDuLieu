@@ -10,3 +10,9 @@ outputs/
 data/raw/runs/
 data/interim/
 data/processed/analysis_features.csv
+
+# Ảnh bổ sung khi chạy notebook trên máy
+/dashboard/figures/eda.png
+/dashboard/figures/models.png
+/dashboard/figures/checks_release_year.png
+/dashboard/figures/checks_content_genres.png

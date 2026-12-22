@@ -46,7 +46,7 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 
 Trình bày theo thứ tự mẫu và biến đối chiếu → lịch ra mắt → tiếng Việt → hồi quy trên cùng mẫu → phân loại game ở các năm sau. Bảng release_period.csv, localization.csv và context_odds.csv tương ứng mục 4.2–4.4. Dùng dashboard để kiểm tra độ lớn của nhóm và phân bố theo ngày.
 
-[Notebook](../notebooks/steam_analysis.ipynb) trình bày EDA bằng Python. Matplotlib ghép sáu ảnh PNG trong [dashboard/figures](../dashboard/figures). Mở lần lượt `eda.png`, `insights.png`, `models.png`. Ba ảnh `checks_*.png` dùng cùng kết quả validation và phân tích sai số trên tập test theo giá, thể loại hoặc năm phát hành.
+[Notebook](../notebooks/steam_analysis.ipynb) trình bày EDA bằng Python. Thư mục [dashboard/figures](../dashboard/figures) trên GitHub chỉ giữ hai ảnh nhúng trong báo cáo, gồm `insights.png` và `checks_price_band.png`. Khi chạy tại máy, Matplotlib vẽ thêm EDA, so sánh mô hình và sai số theo thể loại hoặc năm. Bốn ảnh này được Git bỏ qua.
 
 Chỉ khi cần xuất lại dashboard từ bảng đã lưu mà không huấn luyện lại, dùng lệnh sau.
 

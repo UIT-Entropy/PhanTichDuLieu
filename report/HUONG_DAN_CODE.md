@@ -233,10 +233,10 @@ Các bảng được lưu trong `outputs/steam_analysis` khi chạy pipeline.
 
 | Ảnh | Cách đọc |
 |---|---|
-| [EDA](../dashboard/figures/eda.png) | Đọc cỡ mẫu và tỷ lệ game nhóm cao, sau đó xem phân bố theo năm và thể loại. |
 | [Lịch ra mắt và tiếng Việt](../dashboard/figures/insights.png) | So sánh tỷ lệ thô với OR sau điều chỉnh. Kiểm tra khoảng tin cậy có chứa 1 hay không. |
-| [ML/DL](../dashboard/figures/models.png) | Đọc điểm trung bình qua bốn lượt validation trước khi so sánh hai mô hình trên test. |
-| [Giá](../dashboard/figures/checks_price_band.png), [thể loại](../dashboard/figures/checks_content_genres.png), [năm](../dashboard/figures/checks_release_year.png) | Đối chiếu Recall nhóm cao với số game thực tế trong từng phân khúc. |
+| [Sai số theo giá](../dashboard/figures/checks_price_band.png) | Đối chiếu Recall nhóm cao với số game thực tế trong từng phân khúc giá. |
+
+Git chỉ lưu hai ảnh dùng trong báo cáo. Khi chạy trên máy, Python vẽ thêm bốn ảnh phục vụ việc xem lại EDA, so sánh mô hình và đọc sai số theo thể loại hoặc năm.
 
 ### EDA bằng Python và ghép ảnh
 
