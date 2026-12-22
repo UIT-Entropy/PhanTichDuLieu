@@ -12,7 +12,7 @@ if not exist "%PY%" (
 if errorlevel 1 goto failed
 "%PY%" -u -m steam_analysis
 if errorlevel 1 goto failed
-echo Open dashboard\index.html to see the results.
+echo Open dashboard\figures to see the results.
 pause
 exit /b 0
 

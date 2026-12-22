@@ -1,5 +1,7 @@
 """Ghi các bảng phân tích và bản tóm tắt kết quả."""
 
+import json
+
 import pandas as pd
 
 
@@ -21,3 +23,16 @@ def write_summary(games, tables, output):
                  f"của Logistic Regression là {scores.logistic_f1:.3f}.")
     lines.append("Các liên hệ trong mẫu chưa xác định tác động của việc đổi ngày hoặc thêm bản dịch.")
     (output / "summary.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def save_workbook_data(output):
+    """Chuyển các bảng tổng hợp sang JSON để Excel dùng đúng số liệu của pipeline."""
+    tables = {}
+    for name in [
+        "eligibility", "quality", "sample_flow", "release_period", "localization",
+        "context_odds", "year_by_tier", "cv_summary", "cv_folds", "ablation",
+        "test_comparison", "studio_metrics", "input_summary", "required_fields", "input_fields",
+    ]:
+        frame = pd.read_csv(output / f"{name}.csv")
+        tables[name] = json.loads(frame.to_json(orient="records"))
+    (output / "workbook.json").write_text(json.dumps(tables, ensure_ascii=False), encoding="utf-8")

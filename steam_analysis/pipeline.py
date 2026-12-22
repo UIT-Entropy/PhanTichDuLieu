@@ -15,7 +15,7 @@ from .modeling.comparison import compare_test
 from .audit.input_profile import profile_input, required_field_audit
 from .audit.quality import eligibility_summary, quality_report, sample_flow
 from .audit.sampling import compare_samples
-from .reporting import save_analysis_tables, write_summary
+from .reporting import save_analysis_tables, save_workbook_data, write_summary
 from .modeling.temporal_cv import run_cv
 from .modeling.studio_export import refit_studio
 from .plots import plot_context, plot_eda, plot_insights, plot_models
@@ -56,6 +56,8 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
     save_diagnostics(games, predictions, output)
     plot_models(predictions, history, figures)
     write_summary(games, tables, output)
+    if data_path.resolve() == DEFAULT_DATA.resolve():
+        save_workbook_data(output)
     run_info.write_text(json.dumps(signature, indent=2), encoding="utf-8")
     print(f"Results: {output.resolve()}", flush=True)
     return games

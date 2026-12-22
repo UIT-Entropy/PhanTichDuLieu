@@ -12,7 +12,7 @@ def number(x):
     return f"{int(x):,}".replace(",", ".")
 
 
-def compose(folder, filename, title, scope, metrics, images, note):
+def compose(folder, charts, filename, title, scope, metrics, images, note):
     fig = plt.figure(figsize=(16, 9), facecolor="white")
     fig.text(.03, .937, title, fontsize=23, weight="bold", color=panels.INK)
     fig.text(.97, .94, scope, ha="right", fontsize=13, color=panels.GRAY)
@@ -31,7 +31,7 @@ def compose(folder, filename, title, scope, metrics, images, note):
     slots = [grid[0, 0], grid[0, 1], grid[1, :]]
     for slot, name in zip(slots, images):
         ax = fig.add_subplot(slot)
-        ax.imshow(plt.imread(folder / "panels" / (name + ".png")), aspect="auto")
+        ax.imshow(plt.imread(charts / (name + ".png")), aspect="auto")
         ax.axis("off")
     for y in (.405, .061):
         fig.add_artist(Line2D([.03, .97], [y, y], color="#d4dfe8", lw=1))
@@ -41,10 +41,11 @@ def compose(folder, filename, title, scope, metrics, images, note):
 
 
 def export_boards(results, folder):
-    charts = folder / "panels"
+    folder.mkdir(exist_ok=True, parents=True)
+    charts = results / "panels"
     charts.mkdir(exist_ok=True, parents=True)
     totals = panels.overview(results, charts)
-    compose(folder, "eda", "Độ phổ biến của game trên Steam", "SteamSpy và Steam Store   /   2016–2025", [
+    compose(folder, charts, "eda", "Độ phổ biến của game trên Steam", "SteamSpy và Steam Store   /   2016–2025", [
         ("Game trong mẫu", number(totals.sum()), "10 năm phát hành"),
         ("Đạt từ 100.000 owners", number(totals.High), "game nhóm cao"),
         ("Tỷ lệ nhóm cao", panels.value(100*totals.High/totals.sum(), 2)+"%", "trên toàn mẫu")],
@@ -60,7 +61,7 @@ def export_boards(results, folder):
     weekend, weekday = shares(days, "weekend")
     vietnamese, other = shares(langs, "vietnamese")
     without_vi = langs.loc[(langs.languages == "30+") & ~langs.vietnamese, "games"].sum()
-    compose(folder, "insights", "Lịch ra mắt và hỗ trợ tiếng Việt", "Tỷ lệ đạt từ 100.000 owners   /   2016–2025", [
+    compose(folder, charts, "insights", "Lịch ra mắt và hỗ trợ tiếng Việt", "Tỷ lệ đạt từ 100.000 owners   /   2016–2025", [
         ("Ra mắt cuối tuần", weekend, weekday + " ngày thường"),
         ("Có ghi hỗ trợ tiếng Việt", vietnamese, other + " không ghi"),
         ("Mẫu hồi quy", number(odds.n.iloc[0]), "trong " + number(days.games.sum()) + " game")],
@@ -70,11 +71,11 @@ def export_boards(results, folder):
     cv, test = panels.models(results, charts)
     sign = "+" if test.difference > 0 else ""
     conclusion = "chứa 0" if test.ci_low <= 0 <= test.ci_high else "không chứa 0"
-    compose(folder, "models", "Phân loại ba nhóm owners", "F1-macro   /   Đánh giá theo năm phát hành", [
+    compose(folder, charts, "models", "Phân loại ba nhóm owners", "F1-macro   /   Đánh giá theo năm phát hành", [
         ("Trung bình cao nhất · 2020–2023", panels.value(cv.mean_f1.iloc[0],3), cv.model.iloc[0]),
         ("MLP · Test 2024–2025", panels.value(test.mlp_f1,3), "F1-macro"),
         ("Logistic Regression · Test 2024–2025", panels.value(test.logistic_f1,3), "F1-macro")],
         ["ranking", "scores", "test"],
         "Chênh lệch F1-macro trên tập test (MLP trừ Logistic Regression)   " + sign + panels.value(test.difference,5)
         + "      KTC 95%  [" + panels.value(test.ci_low,3) + " đến " + panels.value(test.ci_high,3) + f"]      Khoảng tin cậy {conclusion}.")
-    diagnostic_boards(results, folder, compose)
+    diagnostic_boards(results, folder, charts, compose)

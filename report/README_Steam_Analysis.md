@@ -32,8 +32,8 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 - `statistical_tests.csv` và `price_posthoc.csv` dùng cho Welch ANOVA và Games–Howell.
 - `market_by_genre.csv` và `market_by_genre_year.csv` cho thấy độ phủ thể loại trong mẫu 2022–2025. Biểu đồ chính giới hạn ở thể loại có ít nhất 100 game.
 - `context_odds.csv` chứa OR điều chỉnh, khoảng tin cậy và số game dùng cho hồi quy.
-- Studio dùng kết quả kiểm định theo thời gian trong cv_folds.csv và cv_summary.csv. Sau khi học lại, MLP đạt F1-macro 0,455 trên test và nhận ra 79/213 game nhóm cao (studio_metrics.csv).
-- `test_predictions.csv` gồm nhãn thật tier và nhãn predicted của Studio trên từng game test.
+- Kết quả đánh giá theo năm nằm trong cv_folds.csv và cv_summary.csv. Sau khi học lại, MLP đạt F1-macro 0,455 trên test và nhận ra 79/213 game nhóm cao (studio_metrics.csv).
+- `test_predictions.csv` gồm nhãn thật tier và nhãn predicted của MLP trên từng game test.
 
 ## Tài liệu phương pháp
 
@@ -44,9 +44,9 @@ Xem [tài liệu giải thích từng module, hàm và tham số](HUONG_DAN_CODE
 
 ## Dashboard và bản thuyết minh
 
-Trình bày theo thứ tự mẫu và biến đối chiếu → lịch ra mắt → tiếng Việt → hồi quy trên cùng mẫu → phân loại game ở các năm sau. Bảng release_period.csv, localization.csv và context_odds.csv tương ứng mục 4.2–4.4. Dùng dashboard để kiểm tra độ lớn của nhóm và phân bố theo ngày. Studio là phần minh họa riêng.
+Trình bày theo thứ tự mẫu và biến đối chiếu → lịch ra mắt → tiếng Việt → hồi quy trên cùng mẫu → phân loại game ở các năm sau. Bảng release_period.csv, localization.csv và context_odds.csv tương ứng mục 4.2–4.4. Dùng dashboard để kiểm tra độ lớn của nhóm và phân bố theo ngày.
 
-Chạy [notebook](../notebooks/steam_analysis.ipynb) để xem EDA bằng Python. [Trang trình chiếu](../dashboard/index.html) hiển thị các ảnh ghép bằng Matplotlib. Trang [Kiểm chứng](../dashboard/checks.html) đổi biểu đồ lỗi theo giá, thể loại hoặc năm. Bộ lọc EDA nằm ở [trang riêng](../dashboard/explore.html).
+[Notebook](../notebooks/steam_analysis.ipynb) trình bày EDA bằng Python. Matplotlib ghép sáu ảnh PNG trong [dashboard/figures](../dashboard/figures). Mở lần lượt `eda.png`, `insights.png`, `models.png`. Ba ảnh `checks_*.png` dùng cùng kết quả validation và phân tích sai số trên tập test theo giá, thể loại hoặc năm phát hành.
 
 Chỉ khi cần xuất lại dashboard từ bảng đã lưu mà không huấn luyện lại, dùng lệnh sau.
 
@@ -54,11 +54,11 @@ Chỉ khi cần xuất lại dashboard từ bảng đã lưu mà không huấn l
 python -m steam_analysis.dashboard
 ```
 
-Bản nộp của Nhóm 27 dùng mẫu [Word](Nhom27_Bao_cao.docx) và [PDF](Nhom27_Bao_cao.pdf). Để cập nhật, sửa bản Word rồi xuất PDF cùng tên. Nếu dữ liệu thay đổi, chạy lại pipeline và đối chiếu các bảng, hình và ví dụ Studio trước khi xuất.
+Bản nộp của Nhóm 27 dùng mẫu [Word](Nhom27_Bao_cao.docx) và [PDF](Nhom27_Bao_cao.pdf). Để cập nhật, sửa bản Word rồi xuất PDF cùng tên. Nếu dữ liệu thay đổi, chạy lại pipeline và đối chiếu các bảng, hình và kết quả dự đoán trước khi xuất.
 
 ## Đối chiếu trước khi nộp
 
-Bản [slide](Nhom27_Slides.tex) dùng chung hình với dashboard. Biên dịch từ thư mục report bằng `tectonic -X compile Nhom27_Slides.tex` và giữ nguyên thư mục dashboard bên cạnh report.
+Bản [slide](Nhom27_Slides.tex) dùng ảnh `insights.png` của dashboard. Nếu số liệu thay đổi, cập nhật `drop_groups.png`, `errors_price_band.png` và `errors_content_genres.png` từ `outputs/steam_analysis/panels/` vào `report/figures/` trước khi biên dịch. Biên dịch từ thư mục report bằng `tectonic -X compile Nhom27_Slides.tex` và giữ nguyên thư mục dashboard bên cạnh report.
 
 | Báo cáo | Slide | Bảng của pipeline |
 |---|---|---|
@@ -78,6 +78,6 @@ Sau khi chạy pipeline và xuất hai PDF, dùng `python report/check_results.p
 
 ## Cập nhật workbook
 
-Sau khi chạy `python -m steam_analysis`, dashboard/data.js đã có dữ liệu cho workbook. Khi Node.js có gói `@oai/artifact-tool`, chạy `node report/workbook.mjs` để cập nhật file Excel. Đóng workbook trước khi xuất.
+Sau khi chạy `python -m steam_analysis`, các bảng tổng hợp cho workbook nằm trong `outputs/steam_analysis/workbook.json`. Khi Node.js có gói `@oai/artifact-tool`, chạy `node report/workbook.mjs` để cập nhật file Excel. Đóng workbook trước khi xuất.
 
-Script giữ từ điển 31 cột của workbook hiện có. Các bảng số liệu lấy từ dashboard/data.js. Hai bảng đối chiếu tính tỷ lệ và chênh lệch bằng công thức Excel. Hồi quy và bootstrap lấy từ Python. Khi thay đổi cấu trúc CSV, cần rà lại từ điển.
+Script giữ từ điển 31 cột của workbook hiện có. Bảng số game theo năm lấy từ `year_by_tier.csv` qua tệp JSON này. Hai bảng đối chiếu tính tỷ lệ và chênh lệch bằng công thức Excel. Hồi quy và bootstrap lấy từ Python. Khi thay đổi cấu trúc CSV, cần rà lại từ điển.

@@ -1,97 +1,24 @@
-"""Ghép ảnh dashboard bằng Matplotlib và xuất dữ liệu cho Studio và workbook."""
+"""Ghép các biểu đồ Matplotlib thành sáu ảnh PNG từ bảng kết quả đã lưu."""
 
 import argparse
 import json
 from pathlib import Path
 
-import pandas as pd
-
+from .config import DEFAULT_DATA, DEFAULT_OUTPUT, ROOT
+from .data import run_signature
 from .plots.boards import export_boards
-from .data import run_signature, load_games
-from .config import (
-    CONTENT_GENRES,
-    DEFAULT_DATA,
-    DEFAULT_OUTPUT,
-    FIRST_YEAR,
-    LAST_YEAR,
-    ROOT,
-    TIERS,
-)
 
-DEFAULT_DASHBOARD = ROOT / "dashboard" / "data.js"
+DEFAULT_DASHBOARD = ROOT / "dashboard" / "figures"
 
 
-def load_table(results, name):
-    return json.loads(pd.read_csv(results / f"{name}.csv").to_json(orient="records"))
-
-
-def dashboard_games(games):
-    rows = []
-    weekdays = pd.to_datetime(games.release_date).dt.dayofweek
-    for game, weekday in zip(games.itertuples(), weekdays):
-        rows.append(
-            {
-                "id": game.appid,
-                "name": game.name,
-                "year": game.release_year,
-                "weekday": weekday,
-                "tier": TIERS.index(game.tier),
-                "free": bool(game.is_free),
-                "usd": game.original_price_usd,
-                "reviews": game.total_reviews,
-                "ownersMin": game.owners_min,
-                "ownersMax": game.owners_max,
-                "coop": None if pd.isna(game.has_coop) else int(game.has_coop),
-                "multiplayer": None if pd.isna(game.has_multiplayer) else int(game.has_multiplayer),
-                "positiveRate": None
-                if pd.isna(game.positive_rate)
-                else round(game.positive_rate, 4),
-                "genres": [CONTENT_GENRES.index(genre) for genre in game.content_genres],
-            }
-        )
-    return rows
-
-
-def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFAULT_DASHBOARD, *, games=None):
+def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFAULT_DASHBOARD):
     run_info = results / "run_info.json"
     if not run_info.exists():
         raise ValueError("Chạy pipeline đến khi hoàn tất trước khi xuất dashboard.")
     if json.loads(run_info.read_text(encoding="utf-8")) != run_signature(data_path):
         raise ValueError("CSV, dữ liệu đối chiếu hoặc code đã thay đổi. Chạy lại pipeline trước khi xuất dashboard.")
 
-    if games is None:
-        games = load_games(data_path)
-    export_boards(results, output.parent / "figures")
-    payload = {
-        "settings": {
-            "firstYear": FIRST_YEAR,
-            "lastYear": LAST_YEAR,
-        },
-        "genres": CONTENT_GENRES,
-        "games": dashboard_games(games),
-        "model": json.loads((results / "studio_model.json").read_text(encoding="utf-8")),
-        "eligibility": load_table(results, "eligibility") if data_path.resolve() == DEFAULT_DATA.resolve() else [],
-        "inputSummary": load_table(results, "input_summary")[0],
-        "inputFields": load_table(results, "input_fields"),
-        "requiredFields": load_table(results, "required_fields") if data_path.resolve() == DEFAULT_DATA.resolve() else [],
-        "quality": load_table(results, "quality"),
-        "sampleFlow": load_table(results, "sample_flow"),
-        "periods": load_table(results, "release_period"),
-        "languages": load_table(results, "localization"),
-        "languageTotal": load_table(results, "localization_total"),
-        "odds": load_table(results, "context_odds"),
-        "comparison": load_table(results, "test_comparison")[0],
-        "ablation": load_table(results, "ablation"),
-        "cv": load_table(results, "cv_summary"),
-        "folds": load_table(results, "cv_folds"),
-        "studio": load_table(results, "studio_metrics")[0],
-    }
-    output.parent.mkdir(parents=True, exist_ok=True)
-    script = "const steamData = " + json.dumps(
-        payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False
-    )
-    output.write_text(script + ";\n", encoding="utf-8")
-    print(f"Created {output.name}")
+    export_boards(results, output)
 
 
 def main():

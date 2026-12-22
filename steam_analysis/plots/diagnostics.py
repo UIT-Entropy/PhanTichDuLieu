@@ -46,8 +46,7 @@ def plot_errors(data, field, title, folder):
     save_panel(fig, folder, "errors_" + field)
 
 
-def diagnostic_boards(results, folder, compose):
-    charts = folder / "panels"
+def diagnostic_boards(results, folder, charts, compose):
     features = pd.read_csv(results / "feature_ablation.csv")
     scores = pd.read_csv(results / "tuning_comparison.csv")
     errors = pd.read_csv(results / "error_groups.csv")
@@ -64,6 +63,6 @@ def diagnostic_boards(results, folder, compose):
         "release_year": ("năm phát hành", "Game ra mắt muộn có ít thời gian tích lũy owners hơn. Các tỷ lệ được tính tại thời điểm thu thập.")}
     for field, (title, note) in notes.items():
         plot_errors(errors, field, title, charts)
-        compose(folder, "checks_" + field, "Kiểm chứng mô hình và phân tích sai số",
+        compose(folder, charts, "checks_" + field, "Kiểm chứng mô hình và phân tích sai số",
                 "Validation 2020–2023   /   Test 2024–2025", metrics,
                 ["drop_groups", "tuning", "errors_" + field], note)

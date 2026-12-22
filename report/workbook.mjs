@@ -1,13 +1,12 @@
 import fs from 'node:fs/promises';
 import {Workbook, SpreadsheetFile, FileBlob} from '@oai/artifact-tool';
 
-// Run from repository root after exporting dashboard/data.js.
+// Run from repository root after python -m steam_analysis.
 const file = 'report/Nhom27_Workbook.xlsx';
 const old = await SpreadsheetFile.importXlsx(await FileBlob.load(file));
 const dictionary = old.worksheets.getItem('Từ điển').getRange('A2:F32').values;
 dictionary.find(row=>row[1]==='languages')[4]='Các ngôn ngữ được liệt kê trên Steam Store.';
-const script = await fs.readFile('dashboard/data.js','utf8');
-const data = JSON.parse(script.slice(script.indexOf('{'),script.lastIndexOf('}')+1));
+const data = JSON.parse(await fs.readFile('outputs/steam_analysis/workbook.json','utf8'));
 const w = Workbook.create();
 const specs = [];
 function list(name,header,rows,widths,height=30) {
@@ -61,7 +60,7 @@ audit.getRange('A14').values=[['Mỗi AppID tính một lần. Loại ngoài ph�
 list('Kiểm tra dữ liệu',['Nguồn','Kiểm tra','Số lượng','Xử lý hoặc diễn giải'],
   data.quality.map(r=>[r.source,r.check,r.count,r.action]),[21,40,17,54],38);
 const flow=list('Chọn mẫu',['Điều kiện hồi quy','Loại ở bước này','Còn lại','Nhóm cao','Tỷ lệ cao'],
-  data.sampleFlow.map(r=>[r.step,r.excluded,r.games,r.high,null]),[33,23,18,18,19]);
+  data.sample_flow.map(r=>[r.step,r.excluded,r.games,r.high,null]),[33,23,18,18,19]);
 formula(flow,'E',5,i=>'=D'+i+'/C'+i,'0.00%');
 flow.getRange('B2:D5').setNumberFormat('#,##0');
 flow.getRange('A7:E7').merge();
@@ -92,24 +91,20 @@ function comparison(name,rows,group,flag,labels) {
   tab.getRange('C2:D'+n).setNumberFormat('#,##0');
   tab.getRange('A'+(n-1)+':F'+n).format.fill='#DAE7F8';
 }
-comparison('Lịch ra mắt',data.periods,'period','weekend',['Ngày thường','Cuối tuần']);
-comparison('Hỗ trợ tiếng Việt',data.languages,'languages','vietnamese',['Không ghi tiếng Việt','Có ghi tiếng Việt']);
-const odds=list('Hồi quy',['Đặc điểm','Nhóm tham chiếu','Game','OR','KTC 95% dưới','KTC 95% trên','Diễn giải'],data.odds.map(r=>[
+comparison('Lịch ra mắt',data.release_period,'period','weekend',['Ngày thường','Cuối tuần']);
+comparison('Hỗ trợ tiếng Việt',data.localization,'languages','vietnamese',['Không ghi tiếng Việt','Có ghi tiếng Việt']);
+const odds=list('Hồi quy',['Đặc điểm','Nhóm tham chiếu','Game','OR','KTC 95% dưới','KTC 95% trên','Diễn giải'],data.context_odds.map(r=>[
  r.variable==='weekend'?'Cuối tuần':'Có ghi tiếng Việt',r.variable==='weekend'?'Ngày thường':'Không ghi tiếng Việt',r.n,r.odds_ratio,r.ci_low,r.ci_high,
  r.ci_high<1?'Odds thấp hơn nhóm tham chiếu':r.ci_low>1?'Odds cao hơn nhóm tham chiếu':'Khoảng tin cậy chứa 1'
 ]),[22,26,13,12,17,17,36],42);
 odds.getRange('D2:F3').setNumberFormat('0.00');
 odds.getRange('C2:C3').setNumberFormat('#,##0');
-const yearRows=[];
-for(let year=data.settings.firstYear;year<=data.settings.lastYear;year++){
-  const games=data.games.filter(g=>g.year===year);
-  yearRows.push([year,...[0,1,2].map(t=>games.filter(g=>g.tier===t).length),null,null]);
-}
+const yearRows = data.year_by_tier.map(r=>[r.release_year,r.Low,r.Medium,r.High,null,null]);
 const years=list('Năm',['Năm phát hành','Thấp','Trung bình','Cao','Tổng','Tỷ lệ cao'],yearRows,[23,18,18,18,18,18]);
 formula(years,'E',yearRows.length+1,i=>'=SUM(B'+i+':D'+i+')','#,##0');
 formula(years,'F',yearRows.length+1,i=>'=D'+i+'/E'+i,'0.0%');
-const cv=list('Mô hình',['Mô hình','F1 2020','F1 2021','F1 2022','F1 2023','F1 trung bình','Độ lệch chuẩn','Recall cao TB'],data.cv.map(r=>[r.model,...data.folds.filter(f=>f.model===r.model).sort((a,b)=>a.year-b.year).map(f=>f.macro_f1),null,null,r.recall_high]),[28,13,13,13,13,19,20,19]);
-const lastCV = data.cv.length + 1;
+const cv=list('Mô hình',['Mô hình','F1 2020','F1 2021','F1 2022','F1 2023','F1 trung bình','Độ lệch chuẩn','Recall cao TB'],data.cv_summary.map(r=>[r.model,...data.cv_folds.filter(f=>f.model===r.model).sort((a,b)=>a.year-b.year).map(f=>f.macro_f1),null,null,r.recall_high]),[28,13,13,13,13,19,20,19]);
+const lastCV = data.cv_summary.length + 1;
 formula(cv,'F',lastCV,i=>'=AVERAGE(B'+i+':E'+i+')','0.000');
 formula(cv,'G',lastCV,i=>'=STDEV(B'+i+':E'+i+')','0.000');
 cv.getRange('B2:E'+lastCV).setNumberFormat('0.000');
@@ -119,10 +114,10 @@ const study=list('Đối chứng MLP',['Năm','MLP','MLP bỏ ReLU','Một lớp
 for(const col of ['B','C','D']) study.getRange(col+'6').formulas=[['=AVERAGE('+col+'2:'+col+'5)']];
 formula(study,'E',6,i=>'=B'+i+'-C'+i,'0.0000');
 study.getRange('B2:D6').setNumberFormat('0.0000');
-const c=data.comparison;
+const c=data.test_comparison[0];
 const test=list('Kiểm tra',['Mô hình','Tập test','Số game','F1-macro','Đúng nhóm cao','Thực tế cao','Recall cao'],[
- ['Logistic Regression','2024–2025',data.studio.test,c.logistic_f1,c.logistic_hits,c.high_games,null],
- ['MLP','2024–2025',data.studio.test,c.mlp_f1,c.mlp_hits,c.high_games,null]],[27,19,16,16,20,18,18]);
+ ['Logistic Regression','2024–2025',data.studio_metrics[0].test,c.logistic_f1,c.logistic_hits,c.high_games,null],
+ ['MLP','2024–2025',data.studio_metrics[0].test,c.mlp_f1,c.mlp_hits,c.high_games,null]],[27,19,16,16,20,18,18]);
 test.getRange('D2:D3').setNumberFormat('0.000');
 formula(test,'G',3,i=>'=E'+i+'/F'+i,'0.0%');
 test.getRange('A6:D7').values=[['F1-macro','Chênh lệch','KTC dưới','KTC trên'],['MLP trừ Logistic',null,c.ci_low,c.ci_high]];
@@ -142,9 +137,9 @@ list('Biến dẫn xuất',['Biến','Cách tính','Ý nghĩa'],[
  ['content_genres','Tách các nhãn thể loại. Một game có thể thuộc nhiều nhóm.','So sánh khi giữ các nhãn thể loại cố định.'],
  ['has_coop, has_multiplayer','Lấy từ categories. Loại danh sách trống khỏi mẫu hồi quy.','Kiểm soát khác biệt về tính năng.']
 ],[36,59,56],46);
-const initial = data.inputSummary;
+const initial = data.input_summary[0];
 list('Trước khi lọc',['Trường bắt buộc','Số game thiếu','Số game đã kiểm tra'],
-  data.requiredFields.map(r=>[r.field,r.missing,r.checked]),[36,24,29]);
+  data.required_fields.map(r=>[r.field,r.missing,r.checked]),[36,24,29]);
 const counts = list('EDA đầu vào',['Chỉ tiêu','Số lượng','Cách đọc'],[
   ['Số dòng',initial.rows,'Sau bước chọn game, trước chuẩn hóa và tạo biến.'],
   ['Số cột',initial.columns,'Các cột có sẵn trong Data.csv.'],
@@ -159,8 +154,8 @@ const counts = list('EDA đầu vào',['Chỉ tiêu','Số lượng','Cách đ�
 ],[38,18,65],34);
 counts.getRange('B6').formulas=[['=B2-B5']];
 const profile = list('31 cột đầu vào',['Cột CSV','Ô trống','Tỷ lệ trống','Danh sách rỗng []','Giá trị phân biệt','Số dòng'],
- data.inputFields.map(f=>[f.field,f.blank,null,f.empty_list,f.distinct,initial.rows]),[40,15,18,22,22,16]);
-formula(profile,'C',data.inputFields.length+1,i=>'=B'+i+'/F'+i,'0.000%');
+ data.input_fields.map(f=>[f.field,f.blank,null,f.empty_list,f.distinct,initial.rows]),[40,15,18,22,22,16]);
+formula(profile,'C',data.input_fields.length+1,i=>'=B'+i+'/F'+i,'0.000%');
 list('Từ điển',['STT','Cột sau xử lý','Kiểu','Phạm vi','Ý nghĩa','Ô trống'],dictionary,[10,39,17,30,49,14],49);
 w.recalculate();
 await (await SpreadsheetFile.exportXlsx(w)).save(file);
