@@ -1,51 +1,24 @@
 # Phân tích và dự đoán độ phổ biến của game trên Steam
 
-Nhóm 27 · DS111 · 20.415 game phát hành từ 2016 đến 2025
+DS111 – Nhóm 27
 
-Nhóm phân tích mối liên hệ giữa ngày ra mắt, hỗ trợ tiếng Việt và khả năng đạt 100.000 owners. Phần dự đoán kiểm tra xem mô hình có bỏ sót game phổ biến khi studio sàng lọc ý tưởng hay không.
+Nhóm phân tích [20.415 game trên Steam](data/processed/Data.csv) phát hành từ 2016 đến 2025. Dựa trên ước tính của SteamSpy, nhóm so sánh tỷ lệ game đạt 100.000 tài khoản sở hữu theo ngày ra mắt (ngày thường hoặc cuối tuần) và theo thông tin hỗ trợ tiếng Việt trên cửa hàng.
 
-[Báo cáo PDF](report/Nhom27_Bao_cao.pdf) · [Slide](report/Nhom27_Slides.pdf) · [Workbook](report/Nhom27_Workbook.xlsx) · [Notebook có kết quả](notebooks/steam_analysis.ipynb)
+Phần ML/DL so sánh các mô hình phân loại game theo ba mức độ phổ biến và phân tích các trường hợp dự đoán sai.
 
-## Dashboard
+[Báo cáo](report/Nhom27_Bao_cao.pdf) · [Slide](report/Nhom27_Slides.pdf) · [Workbook](report/Nhom27_Workbook.xlsx) · [Notebook có kết quả](notebooks/steam_analysis.ipynb) · [Dashboard](dashboard/figures)
 
-Hai ảnh dùng trong báo cáo có thể xem trực tiếp trên GitHub.
+## Chạy lại phân tích
 
-| Ảnh | Điểm cần đối chiếu |
-|---|---|
-| [Lịch ra mắt và hỗ trợ tiếng Việt](dashboard/figures/insights.png) | Tỷ lệ quan sát và odds ratio sau điều chỉnh |
-| [Sai số theo giá](dashboard/figures/checks_price_band.png) | Số game nhóm cao mà MLP nhận diện đúng trong từng phân khúc giá |
+Tải và giải nén repo. Dữ liệu đã có sẵn.
 
-Các biểu đồ EDA, so sánh ML/DL và phân tích sai số chi tiết nằm trong [notebook đã chạy](notebooks/steam_analysis.ipynb).
+Trên **Windows**, cài Python 3.12–3.14 bản 64-bit rồi nhấp đúp [run.cmd](run.cmd). Lần đầu cần Internet để cài thư viện.
 
-## Chạy toàn bộ đồ án một lần
-
-Tải và giải nén toàn bộ repo hoặc dùng Git để clone. Giữ nguyên cấu trúc thư mục.
-
-**Windows** — Cài Python 3.12–3.14 bản 64-bit có lệnh `python`, sau đó nhấp đúp [run.cmd](run.cmd). Lần đầu cần Internet để cài thư viện vào `.venv`. Khi thấy dòng “Hoàn tất”, xem kết quả trong [dashboard/figures](dashboard/figures).
-
-**Terminal** — Nếu dùng môi trường Python riêng, chạy từ thư mục gốc. Chỉ cần cài thư viện một lần.
+Hoặc mở terminal tại thư mục gốc và chạy hai lệnh sau.
 
 ```bash
 python -m pip install -r requirements-analysis.txt
 python -m steam_analysis
 ```
 
-Chọn một trong hai cách. Lệnh đọc [Data.csv](data/processed/Data.csv) và các tệp kiểm tra mẫu trong [data/raw](data/raw), chạy EDA, kiểm định, hồi quy, huấn luyện và đánh giá theo năm, sau đó ghép biểu đồ thành ảnh PNG bằng Matplotlib. Không cần khóa API, thu thập lại dữ liệu hoặc chạy thêm notebook.
-
-Các bảng CSV, ảnh thành phần và mô hình nằm trong `outputs/steam_analysis/`. Mở `summary.md` để xem tóm tắt. Báo cáo, slide, workbook và notebook trong repo là bản đã xuất sẵn.
-
-## Đọc mã theo quy trình
-
-1. [Điểm bắt đầu](steam_analysis/__main__.py) gọi [Pipeline](steam_analysis/pipeline.py) một lần rồi [xuất dashboard](steam_analysis/dashboard.py).
-2. [config.py](steam_analysis/config.py) lưu các mốc năm, ngưỡng owners và seed. [audit](steam_analysis/audit/) kiểm tra cách chọn mẫu và dữ liệu thiếu, trùng. [data.py](steam_analysis/data.py) chuẩn hóa kiểu dữ liệu và tạo biến.
-3. [insights](steam_analysis/insights/) phân tích giá, thể loại, ngày phát hành và ngôn ngữ. Hồi quy nhị phân dùng 20.137 game đủ thông tin. Phân loại ba nhóm owners dùng 20.415 game.
-4. [splits.py](steam_analysis/modeling/splits.py) chia tập theo năm. [temporal_cv.py](steam_analysis/modeling/temporal_cv.py) chọn tham số ở năm cuối của tập huấn luyện rồi chấm năm tiếp theo. [diagnostics.py](steam_analysis/modeling/diagnostics.py) kiểm tra đặc trưng, so cấu hình và đếm lỗi theo phân khúc.
-5. [studio_export.py](steam_analysis/modeling/studio_export.py) huấn luyện lại MLP và đánh giá trên hai năm cuối. [plots](steam_analysis/plots/) vẽ các biểu đồ và ghép dashboard bằng Matplotlib. [reporting.py](steam_analysis/reporting.py) ghi kết quả ra tệp.
-
-[Nguồn dữ liệu](data/raw/README.md) · [Cách thu thập lại nếu cần](crawler/README.md)
-
-## Các mốc để đối chiếu
-
-- Bốn lượt đánh giá 2020–2023. MLP đạt F1-macro trung bình 0,5127, CatBoost đạt 0,5080.
-- Tập kiểm tra 2024–2025 gồm 4.854 game. MLP đạt F1-macro 0,455, Logistic Regression đạt 0,454. Khoảng tin cậy 95% của chênh lệch chứa 0.
-- Trong 213 game nhóm cao, MLP nhận diện đúng 79 game và Logistic Regression nhận diện đúng 91 game. Kết quả là đánh giá hồi cứu vì nhóm đã xem tập test trong các lần thử trước.
+Sau khi chạy, mở `outputs/steam_analysis/summary.md` để xem kết quả chính. Các bảng CSV nằm cùng thư mục, ảnh dashboard nằm trong `dashboard/figures/`.

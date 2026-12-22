@@ -176,11 +176,11 @@ def model_flow(games):
 
 
 if __name__ == "__main__":
-    from pathlib import Path
-    from ..config import DEFAULT_DATA
+    from ..config import DEFAULT_DATA, DEFAULT_OUTPUT
     from ..data import load_games
 
-    folder = Path(__file__).resolve().parents[2] / "report" / "figures"
+    folder = DEFAULT_OUTPUT / "figures"
+    folder.mkdir(parents=True, exist_ok=True)
     analysis_flow().savefig(folder / "analysis_flow.png", dpi=200)
     games = load_games(DEFAULT_DATA)
     model_flow(games).savefig(folder / "model_flow.png", dpi=200)
