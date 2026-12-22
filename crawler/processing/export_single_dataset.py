@@ -1,50 +1,23 @@
 """Xuất 31 cột theo cấu trúc bản nộp, mỗi dòng là một game."""
 
 import argparse
-import json
-import uuid
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from crawler.processing.dataset_quality import validate_dataset
-from crawler.runtime.storage import ROOT, replace_with_retry, write_json
+from crawler.runtime.storage import DEFAULT_FINAL, SUBMITTED_CSV, write_csv, write_json
 from crawler.processing.product_scope import filter_game_scope
 
 
 SUBMISSION_COLUMNS = [
-    "appid",
-    "name",
-    "release_date",
-    "developers",
-    "publishers",
-    "genres",
-    "categories",
-    "tags",
-    "is_free",
-    "supported_languages",
-    "windows",
-    "mac",
-    "linux",
-    "metacritic_score",
-    "header_image",
-    "price_usd",
-    "original_price_usd",
-    "discount_pct",
-    "currency",
-    "owners_range_raw",
-    "owners_min",
-    "owners_max",
-    "positive_reviews",
-    "negative_reviews",
-    "peak_ccu_yesterday",
-    "reviewer_playtime_mean_min",
-    "reviewer_playtime_median_min",
-    "reviewer_playtime_sample_size",
-    "reviewer_playtime_at_review_mean_min",
-    "reviewer_playtime_at_review_median_min",
-    "reviewer_playtime_at_review_sample_size",
+    "appid", "name", "release_date", "developers", "publishers", "genres", "categories",
+    "tags", "is_free", "supported_languages", "windows", "mac", "linux", "metacritic_score",
+    "header_image", "price_usd", "original_price_usd", "discount_pct", "currency",
+    "owners_range_raw", "owners_min", "owners_max", "positive_reviews", "negative_reviews",
+    "peak_ccu_yesterday", "reviewer_playtime_mean_min", "reviewer_playtime_median_min",
+    "reviewer_playtime_sample_size", "reviewer_playtime_at_review_mean_min",
+    "reviewer_playtime_at_review_median_min", "reviewer_playtime_at_review_sample_size",
 ]
 
 SUBMISSION_COLUMN_NAMES = {
@@ -74,42 +47,18 @@ def single_frame(core):
 
 
 def write_single_csv(core, output):
-    if output.resolve() == (ROOT / "data/processed/Data.csv").resolve():
+    if output.resolve() == SUBMITTED_CSV.resolve():
         raise ValueError("Data.csv là bản nộp. Chọn --output khác cho lần thu thập mới.")
     core, _ = filter_game_scope(core)
     validate_dataset(core, core=True)
     result = single_frame(core)
-    assert result.appid.is_unique and len(result) == len(core)
-    csv = result.copy()
-    for col in csv:
-        csv[col] = csv[col].map(
-            lambda v: (
-                json.dumps(
-                    v.tolist() if isinstance(v, np.ndarray) else v,
-                    ensure_ascii=False,
-                    separators=(",", ":"),
-                    allow_nan=False,
-                )
-                if isinstance(v, (list, dict, np.ndarray))
-                else v
-            )
-        )
-    output.parent.mkdir(parents=True, exist_ok=True)
-    temp = output.with_name(f".{output.name}.{uuid.uuid4().hex}.tmp")
-    try:
-        csv.to_csv(temp, index=False, encoding="utf-8-sig")
-        replace_with_retry(temp, output)
-    finally:
-        try:
-            temp.unlink(missing_ok=True)
-        except PermissionError:
-            pass
+    write_csv(result, output)
     return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-dir", type=Path, default=ROOT / "data/interim/final/steam_2016_2025")
+    parser.add_argument("--source-dir", type=Path, default=DEFAULT_FINAL)
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--mode", choices=["submission"], default="submission")
     args = parser.parse_args()

@@ -9,82 +9,59 @@ import pandas as pd
 
 from crawler.processing.finalize_dataset import finalize
 from crawler.collection.steam_client import Collector
-from crawler.runtime.storage import ROOT, read_json, update_status, write_json, utcnow
+from crawler.runtime.storage import DEFAULT_RUN, DEFAULT_FINAL, read_json, update_status, write_json, utcnow
 from crawler.collection.research_pipeline import keep_awake
-from crawler.collection.game_record import normalize
+from crawler.collection.game_record import normalize, number
+
+
+def empty(value):
+    return value is None or (isinstance(value, str) and not value.strip()) or (isinstance(value, list) and not value)
 
 
 def store_patch(original, fresh):
-    """Fill missing fields only; unavailable paid price must stay missing."""
+    """Bổ sung trường thiếu. Các giá phải thuộc cùng một phản hồi Store."""
+    fields = [
+        "name", "genres", "developers", "publishers", "categories", "supported_languages",
+        "windows", "mac", "linux", "metacritic_score", "header_image",
+    ]
     patch = {}
+    for field in fields:
+        if empty(original.get(field)) and not empty(fresh.get(field)):
+            patch[field] = fresh[field]
 
-    def empty(value):
-        return (
-            value is None
-            or isinstance(value, str)
-            and not value.strip()
-            or isinstance(value, list)
-            and not value
-        )
-
-    for field in (
-        "name",
-        "genres",
-        "developers",
-        "publishers",
-        "categories",
-        "supported_languages",
-        "windows",
-        "mac",
-        "linux",
-        "metacritic_score",
-        "header_image",
-    ):
-        old, new = original.get(field), fresh.get(field)
-        if empty(old) and not empty(new):
-            patch[field] = new
-    if (
-        original.get("price_usd") is None
-        and fresh.get("price_usd") is not None
-        and fresh.get("currency") == "USD"
-    ):
-        for field in (
-            "price_usd",
-            "original_price_usd",
-            "discount_pct",
-            "currency",
-            "is_free",
-            "price_missing",
-        ):
-            patch[field] = fresh.get(field)
+    price_fields = ["price_usd", "original_price_usd", "currency", "is_free"]
+    if any(pd.isna(original.get(key)) for key in price_fields):
+        price = number(fresh.get("price_usd"))
+        listed = number(fresh.get("original_price_usd"))
+        free = fresh.get("is_free")
+        if (fresh.get("currency") == "USD" and price is not None and listed is not None
+                and price <= listed and isinstance(free, bool) and free == (listed == 0)):
+            for key in price_fields + ["discount_pct", "price_missing"]:
+                patch[key] = fresh.get(key)
     if "categories" in patch:
         patch["has_coop"], patch["has_multiplayer"] = fresh["has_coop"], fresh["has_multiplayer"]
     return patch
 
 
-def load_plan(work, output):
+def load_plan(work, records):
     plan_path = work / "plan.json"
     if plan_path.exists():
-        plan = read_json(plan_path)
-    else:
-        frame = pd.read_parquet(output / "SteamGames_final_all.parquet")
-        # Convert nulls to None through JSON, preserving list columns as lists.
-        records = json.loads(frame.to_json(orient="records"))
-        missing = [r for r in records if not r["research_core_complete"]]
-        missing.sort(
-            key=lambda r: (not bool(r.get("name")), not bool(r.get("genres"))), reverse=True
-        )
-        plan = {
-            "created_at": utcnow(),
-            "scope": "frozen_final_dataset_only",
-            "appids": [r["appid"] for r in records],
-            "store_appids": [r["appid"] for r in missing],
-            "spy_appids": [
-                r["appid"] for r in records if r.get("steamspy_detail_status") == "catalog_only"
-            ],
-            "network_policy": "No new candidates; do not force zero CCU/playtime to become nonzero.",
-        }
-        write_json(plan_path, plan)
+        return read_json(plan_path)
+    missing = [r for r in records if not r["research_core_complete"]]
+    missing.sort(
+        key=lambda r: (not bool(r.get("name")), not bool(r.get("genres"))), reverse=True
+    )
+    plan = {
+        "created_at": utcnow(),
+        "scope": "frozen_final_dataset_only",
+        "appids": [r["appid"] for r in records],
+        "store_appids": [r["appid"] for r in missing],
+        "spy_appids": [
+            r["appid"] for r in records if r.get("steamspy_detail_status") == "catalog_only"
+        ],
+        "network_policy": "No new candidates; do not force zero CCU/playtime to become nonzero.",
+    }
+    write_json(plan_path, plan)
     return plan
 
 
@@ -116,7 +93,10 @@ def refresh_dataset(run, output, work, activity, state="running", **extra):
 def backfill(run, output, limit=None):
     work = run / "backfill"
     work.mkdir(parents=True, exist_ok=True)
-    plan = load_plan(work, output)
+    frame = pd.read_parquet(output / "SteamGames_final_all.parquet")
+    records = json.loads(frame.to_json(orient="records"))
+    originals = {r["appid"]: r for r in records}
+    plan = load_plan(work, records)
     patches_path = work / "store_patches.json"
     patches = read_json(patches_path) if patches_path.exists() else {}
     done_path = work / "completed_requests.json"
@@ -124,8 +104,6 @@ def backfill(run, output, limit=None):
     done = {k: set(v) for k, v in done.items()}
     config, catalog = read_json(run / "run_config.json"), read_json(run / "catalog.json")
     client, attempts, successes = Collector(work), 0, 0
-    frame = pd.read_parquet(output / "SteamGames_final_all.parquet")
-    originals = {int(r["appid"]): r for r in json.loads(frame.to_json(orient="records"))}
 
     def save():
         write_json(patches_path, patches)
@@ -165,7 +143,7 @@ def backfill(run, output, limit=None):
                 )
                 if attempts % 25 == 0 or attempts == 1:
                     save()
-                if successes and successes % 500 == 0:
+                if not failures and successes and successes % 500 == 0:
                     save()
                     refresh_dataset(run, output, work, "final_dataset_refreshed")
                 if limit is not None and attempts >= limit:
@@ -186,8 +164,8 @@ def backfill(run, output, limit=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/raw/runs/steam_2016_2025")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "data/interim/final/steam_2016_2025")
+    parser.add_argument("--run-dir", type=Path, default=DEFAULT_RUN)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_FINAL)
     parser.add_argument("--limit", type=int)
     args = parser.parse_args()
     work = args.run_dir / "backfill"

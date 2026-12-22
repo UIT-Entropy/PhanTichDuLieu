@@ -8,16 +8,15 @@ import statistics
 import math
 import os
 import time
-import heapq
 from collections import defaultdict
 from pathlib import Path
 
 import pandas as pd
 
 from crawler.collection.steam_client import Collector
-from crawler.runtime.storage import ROOT, export_table, read_json, update_status, utcnow, write_json
+from crawler.runtime.storage import DEFAULT_RUN, export_table, read_json, update_status, utcnow, write_json
 from crawler.collection.research_pipeline import keep_awake
-from crawler.collection.game_record import number
+from crawler.collection.game_record import number, reviews_complete
 
 
 def aggregate(appid, reviews, fetched_at, requested, exhausted):
@@ -142,7 +141,7 @@ def publish(run, summaries, dataset=None):
     if base.exists():
         merged = merge_summaries(pd.read_parquet(base), summaries)
         if dataset and "genre_year_popularity_percentile_median" in merged:
-            from crawler.processing.dataset_quality import publish_review_snapshot
+            from crawler.processing.snapshot import publish_review_snapshot
 
             merged = publish_review_snapshot(merged, base.parent, summaries)
         target = (
@@ -166,24 +165,20 @@ def coverage_order(ids, dataset, summaries):
             groups[group].append(int(row.appid))
         else:
             completed[group] += 1
+    # Ưu tiên nhóm có tỷ lệ đã xử lý thấp nhất tại lượt của từng game.
     rng = random.Random(42)
-    for group in groups:
-        rng.shuffle(groups[group])
-    heap = [(completed[g] / totals[g], g, 0) for g in groups]
-    heapq.heapify(heap)
-    order = []
-    while heap:
-        _, group, index = heapq.heappop(heap)
-        order.append(groups[group][index])
-        index += 1
-        if index < len(groups[group]):
-            heapq.heappush(heap, ((completed[group] + index) / totals[group], group, index))
-    return order
+    queue = []
+    for group, appids in groups.items():
+        rng.shuffle(appids)
+        for index, appid in enumerate(appids):
+            coverage = (completed[group] + index) / totals[group]
+            queue.append((coverage, group, appid))
+    return [appid for _, _, appid in sorted(queue)]
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/raw/runs/steam_2016_2025")
+    parser.add_argument("--run-dir", type=Path, default=DEFAULT_RUN)
     parser.add_argument("--max-reviews", type=int, default=200)
     parser.add_argument("--limit", type=int)
     parser.add_argument(
@@ -224,7 +219,7 @@ def prepare_review_run(args, parser):
             "selection": "latest reviews, all languages, all purchase types",
             "base_request_interval_seconds": args.request_interval,
             "adaptive_rate_policy": "On HTTP 429 slow down, honor Retry-After; recover gradually after 30 successful network requests. No parallel review workers.",
-            "target_dataset": str(args.dataset) if args.dataset else "observed metadata frame",
+            "target_dataset": str(args.dataset.resolve()) if args.dataset else "observed metadata frame",
             "game_queue_policy": "Interleave year/popularity cohorts by processed-game coverage; no filtering on positive reviews or playtime",
             "deduplication": "review IDs for pagination; unique authors for aggregates",
             "unit": "minutes",
@@ -236,33 +231,20 @@ def prepare_review_run(args, parser):
 
 
 def pending_reviews(args, run, summaries, attempted):
-    priority_data = (
-        pd.read_parquet(
-            args.dataset, columns=["appid", "release_year", "popularity_tier"]
-        )
-        if args.dataset
-        else None
-    )
-    ids = (
-        sorted(priority_data.appid.astype(int).tolist())
-        if args.dataset
-        else candidate_ids(run)
-    )
-    random.Random(42).shuffle(ids)
+    if args.dataset:
+        data = pd.read_parquet(args.dataset, columns=["appid", "release_year", "popularity_tier"])
+        ids = sorted(data.appid.astype(int).tolist())
+    else:
+        data = None
+        ids = candidate_ids(run)
+        random.Random(42).shuffle(ids)
 
-    def complete(appid):
+    pending = []
+    for appid in ids:
         row = summaries.get(str(appid), {})
-        return bool(
-            row.get(
-                "reviewer_collection_complete",
-                row.get("reviewer_history_exhausted", False)
-                or row.get("reviewer_reviews_collected", 0) >= args.max_reviews,
-            )
-        )
-
-    pending = [a for a in ids if not complete(a) and a not in attempted]
-    pending = coverage_order(pending, priority_data, summaries)
-    return ids, pending
+        if appid not in attempted and not reviews_complete(row, args.max_reviews):
+            pending.append(appid)
+    return ids, coverage_order(pending, data, summaries)
 
 
 def main(argv=None):
@@ -307,13 +289,13 @@ def main(argv=None):
                         pending=len(ids) - len(summaries),
                         last_appid=appid,
                     )
-                    if len(attempted) % 25 == 0 or len(attempted) == 1:
+                    count = len(attempted)
+                    reached_limit = args.limit is not None and count >= args.limit
+                    if reached_limit or count == 1 or count % 25 == 0:
                         write_json(path, summaries)
-                    if len(attempted) % 500 == 0 or len(attempted) == 1:
+                    if reached_limit or count == 1 or count % 500 == 0:
                         publish(run, summaries, args.dataset)
-                    if args.limit is not None and len(attempted) >= args.limit:
-                        write_json(path, summaries)
-                        publish(run, summaries, args.dataset)
+                    if reached_limit:
                         update_status(work, state="finished", completed=len(summaries))
                         return
                     if failures >= 3:

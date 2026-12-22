@@ -57,7 +57,7 @@ def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFA
     if not run_info.exists():
         raise ValueError("Chạy pipeline đến khi hoàn tất trước khi xuất dashboard.")
     if json.loads(run_info.read_text(encoding="utf-8")) != run_signature(data_path):
-        raise ValueError("Dữ liệu hoặc code đã thay đổi. Chạy lại pipeline trước khi xuất dashboard.")
+        raise ValueError("CSV, dữ liệu đối chiếu hoặc code đã thay đổi. Chạy lại pipeline trước khi xuất dashboard.")
 
     if games is None:
         games = load_games(data_path)

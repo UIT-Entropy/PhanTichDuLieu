@@ -143,3 +143,29 @@ def normalize(appid, store, spy, store_at, spy_at, snapshot_date):
     # Source-wide zero playtime is not evidence of actual zero engagement.
     # Preserve original measurements; expose uncertainty instead of inventing data.
     return sanitize_engagement(row)
+
+
+def reviews_complete(row, default_cap=200):
+    if "reviewer_collection_complete" in row:
+        return row["reviewer_collection_complete"]
+    cap = row.get("reviewer_review_cap", default_cap)
+    return row.get("reviewer_history_exhausted", False) or row.get("reviewer_reviews_collected", 0) >= cap
+
+
+def parse_candidate(appid, result, spy, config):
+    """Dùng cùng điều kiện cho phản hồi Store trực tiếp và khi đọc lại cache."""
+    entry = result["data"].get(str(appid), {})
+    if entry.get("success") is not True:
+        return None, "store_unavailable"
+    data = entry["data"]
+    date = release_date(data)
+    if data.get("type") != "game":
+        return None, "not_game"
+    if not date:
+        return None, "unreleased_or_invalid_date"
+    if not config["start_year"] <= date.year <= config["end_year"]:
+        return None, "outside_years"
+    row = normalize(
+        appid, data, spy, result["fetched_at"], spy["_fetched_at"], config["snapshot_date"]
+    )
+    return row, "eligible"

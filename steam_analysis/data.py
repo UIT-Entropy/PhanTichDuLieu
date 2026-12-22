@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import CONTENT_GENRES, FIRST_YEAR, HIGH_MIN, LAST_YEAR, LOW_MAX, TIERS
+from .config import DEFAULT_DATA, ROOT, CONTENT_GENRES, FIRST_YEAR, HIGH_MIN, LAST_YEAR, LOW_MAX, TIERS
 
 LIST_COLUMNS = ["genres", "categories", "languages"]
 NUMERIC_COLUMNS = [
@@ -47,7 +47,12 @@ def run_signature(data_path):
     for path in sorted(folder.rglob("*.py")):
         code.update(path.relative_to(folder).as_posix().encode())
         code.update(path.read_bytes())
-    return {"data_sha256": dataset_hash(data_path), "code_sha256": code.hexdigest()}
+    # Mọi lượt đều đối chiếu danh mục. Hai nhật ký chỉ dùng cho bản nộp.
+    sources = ["steamspy_catalog.zip"]
+    if data_path.resolve() == DEFAULT_DATA.resolve():
+        sources.extend(["eligibility_audit.zip", "first_checkpoint.json"])
+    raw = {name: dataset_hash(ROOT / "data/raw" / name) for name in sources}
+    return {"data_sha256": dataset_hash(data_path), "code_sha256": code.hexdigest(), "raw_sha256": raw}
 
 
 def load_games(path):

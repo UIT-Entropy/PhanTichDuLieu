@@ -1,15 +1,17 @@
 """Read-only terminal progress for the review crawler. No API calls or worker control."""
 
 import argparse
-import ctypes
 import json
-import os
 import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+import psutil
+
+from crawler.collection.game_record import reviews_complete
+from crawler.runtime.storage import DEFAULT_RUN, DEFAULT_FINAL, SUBMITTED_CSV
+
 LOCAL = timezone(timedelta(hours=7))
 
 
@@ -30,55 +32,32 @@ class JsonCache:
 
 
 def process_alive(pid, pid_file_time=None):
+    """Một tiến trình mới có thể dùng lại mã PID của worker đã dừng."""
     if not pid or pid <= 0:
         return False
-    if os.name != "nt":
-        try:
-            os.kill(pid, 0)
-            return True
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return None
-    # os.kill(pid, 0) is unsafe for this purpose on Windows; only query the handle.
-    from ctypes import wintypes
-
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
-    kernel.OpenProcess.restype = wintypes.HANDLE
-    kernel.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
-    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-    handle = kernel.OpenProcess(0x1000, False, pid)
-    if not handle:
-        return None if ctypes.get_last_error() == 5 else False
     try:
-        code = wintypes.DWORD()
-        if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
-            return None
-        if code.value != 259:
+        process = psutil.Process(pid)
+        if pid_file_time is not None and process.create_time() > pid_file_time + 2:
             return False
-        # Guard against a recycled PID referring to a newly started process.
-        if pid_file_time is not None:
-            kernel.GetProcessTimes.argtypes = [
-                wintypes.HANDLE,
-                *([ctypes.POINTER(wintypes.FILETIME)] * 4),
-            ]
-            created, ended, cpu_kernel, cpu_user = [wintypes.FILETIME() for _ in range(4)]
-            if kernel.GetProcessTimes(
-                handle,
-                ctypes.byref(created),
-                ctypes.byref(ended),
-                ctypes.byref(cpu_kernel),
-                ctypes.byref(cpu_user),
-            ):
-                started = (
-                    (created.dwHighDateTime << 32) + created.dwLowDateTime
-                ) / 10_000_000 - 11_644_473_600
-                if started > pid_file_time + 2:
-                    return False
-        return True
-    finally:
-        kernel.CloseHandle(handle)
+        return process.is_running()
+    except psutil.NoSuchProcess:
+        return False
+    except psutil.AccessDenied:
+        return None
+
+
+def tracked_csv(run, cache):
+    dataset = cache.read(run / "reviewer_playtime/methodology.json").get("target_dataset")
+    if dataset and dataset != "observed metadata frame":
+        folder = Path(dataset).parent
+    else:
+        final_dir = cache.read(run / "status.json").get("final_dataset")
+        folder = Path(final_dir) if final_dir else DEFAULT_FINAL
+    export = cache.read(folder / "single_csv_export.json")
+    target = Path(export.get("path", folder / "Data.csv")).resolve()
+    if target == SUBMITTED_CSV.resolve():
+        return folder / "Data.csv"
+    return target
 
 
 def parse_time(value):
@@ -108,13 +87,7 @@ def snapshot(run, csv_path, cache=None, now=None, probe=process_alive):
     n20 = 0
     recent = []
     for row in summaries.values():
-        done = bool(
-            row.get(
-                "reviewer_collection_complete",
-                row.get("reviewer_history_exhausted", False)
-                or row.get("reviewer_reviews_collected", 0) >= row.get("reviewer_review_cap", 200),
-            )
-        )
+        done = reviews_complete(row)
         completed += done
         with_playtime += row.get("reviewer_playtime_sample_size", 0) > 0
         n20 += row.get("reviewer_playtime_sample_size", 0) >= 20
@@ -196,8 +169,8 @@ def render(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, default=ROOT / "data/raw/runs/steam_2016_2025")
-    parser.add_argument("--csv", type=Path, default=ROOT / "data/processed/Data.csv")
+    parser.add_argument("--run-dir", type=Path, default=DEFAULT_RUN)
+    parser.add_argument("--csv", type=Path, help="CSV cần theo dõi, mặc định đọc từ thông tin lần xuất")
     parser.add_argument(
         "--watch", action="store_true", help="Refresh continuously; Ctrl+C exits monitor only"
     )
@@ -209,7 +182,9 @@ def main():
     cache = JsonCache()
     try:
         while True:
-            data = snapshot(args.run_dir.resolve(), args.csv.resolve(), cache)
+            run = args.run_dir.resolve()
+            target = args.csv.resolve() if args.csv else tracked_csv(run, cache)
+            data = snapshot(run, target, cache)
             if args.watch and not args.json and sys.stdout.isatty():
                 print("\033[2J\033[H", end="")
             print(json.dumps(data, ensure_ascii=False) if args.json else render(data), flush=True)

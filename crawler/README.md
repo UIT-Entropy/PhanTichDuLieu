@@ -16,7 +16,7 @@ Requests lấy JSON, BeautifulSoup làm sạch HTML của danh sách ngôn ngữ
 `reviewer_playtime.py` thu thập thời gian chơi từ người viết review.
 `export_single_dataset.py` xuất các cột dùng cho bản nộp.
 
-`observed_games.py` bổ sung SteamSpy cho từng game. `dataset_quality.py` kiểm tra điều kiện giữ game. `finalize_dataset.py` đọc cache để chốt bảng trước khi xuất.
+`observed_games.py` bổ sung SteamSpy cho từng game. `dataset_quality.py` kiểm tra điều kiện giữ game. `finalize_dataset.py` đọc cache để chốt bảng trước khi xuất. `snapshot.py` dùng chung bước kiểm tra và xuất bảng cho lần chốt đầu và những lần bổ sung review. `reviewed_products.json` lưu quyết định kiểm tra thủ công theo AppID cho 60 sản phẩm bị loại và 2 game được giữ lại.
 
 ## Chạy đầy đủ và chạy tiếp
 
@@ -97,7 +97,7 @@ python -m crawler.main --run-dir data/raw/runs/pilot --max-pages 1 --limit 12 --
 
 Pilot chỉ kiểm tra khả năng thu thập/xuất file. Trang đầu vẫn thiên về game phổ biến;
 không dùng kết quả pilot để suy rộng hoặc kết luận insight.
-Mặc định crawler yêu cầu hoàn thành bước tra metadata trước khi xuất. `--allow-incomplete` cho phép xuất tạm trên tập quan sát chưa đầy đủ.
+Chỉ xuất bản đầy đủ khi đã lấy hết danh mục và xử lý xong metadata. Trong `frame_manifest.json`, `metadata_attempted_all` cho biết crawler đã duyệt hết AppID trong lượt không giới hạn. Nếu còn `fetch_failed`, `metadata_complete` vẫn là `false`. Chạy `--stage continue` để thử lại các AppID lỗi. Khi cần xuất tạm, dùng `--stage sample --allow-incomplete`.
 
 ## Output
 
@@ -226,9 +226,9 @@ python -u -m crawler.collection.reviewer_playtime --dataset data/interim/final/s
 Chạy hai lệnh bằng hai terminal. Không mở rộng tập ứng viên. Lệnh đầu cố định danh
 sách appid từ final, ưu tiên những game thiếu core ở Store, sau đó bổ sung SteamSpy
 chi tiết cho game mới có catalog. `backfill/plan.json` lưu phạm vi, cache riêng giữ
-phản hồi mới, store_patches.json ghi field được bổ sung và thời gian. Chỉ fill field
-Store còn thiếu, không tạo giá=0 cho game trả phí không có giá. Không ép CCU/playtime
-0 thành số dương. Lỗi từng app được ghi lại để thử lại ở lượt sau.
+phản hồi mới, `store_patches.json` ghi trường được bổ sung và thời gian.
+Nếu thiếu giá gốc, giá hiện tại, đơn vị tiền hoặc cờ miễn phí, crawler cập nhật cả nhóm giá từ một phản hồi Store hợp lệ bằng USD để tránh ghép giá ở hai thời điểm. Các trường mô tả chỉ được điền khi thiếu.
+Crawler giữ nguyên CCU và playtime bằng 0. Lỗi từng game được ghi lại để thử ở lượt sau.
 
 Lượt backfill tự dựng lại final sau mỗi 500 request thành công và khi hết từng phase;
 không có HTTP trong bước dựng final. Source backfill không ghi đè trạng thái của
@@ -288,11 +288,10 @@ python -m crawler.runtime.progress --watch
 
 Mặc định cập nhật mỗi 5 giây; bỏ --watch để xem một lần, thêm --json để lấy JSON.
 Monitor chỉ đọc, không gọi API và không điều khiển crawler. Kiểm tra PID thật để
-tránh tin status running cũ; hiển thị checkpoint/live count, độ phủ playtime, tốc độ,
-ETA, rate limit và thời gian CSV được cập nhật. Ctrl+C chỉ đóng monitor. ETA là
-ước lượng từ các game lưu gần đây và sẽ thay đổi khi API/máy tạm dừng.
-
-## Xuất một CSV cho đợt thu thập mới
+Mặc định cập nhật mỗi 5 giây. Bỏ `--watch` để xem một lần, thêm `--json` để lấy JSON.
+Công cụ đọc đường dẫn CSV từ đợt thu thập đang theo dõi. Nếu chưa có đường dẫn, công cụ dùng `data/interim/final/steam_2016_2025/Data.csv`. Có thể chỉ định tệp khác bằng `--csv`.
+`psutil` trong `requirements-crawl.txt` kiểm tra PID và thời điểm khởi động để nhận biết worker đã dừng.
+Màn hình hiển thị tiến độ, độ phủ playtime, tốc độ, hạn mức API và thời điểm cập nhật CSV. Thời gian còn lại được ước lượng từ các game vừa lưu. Ctrl+C chỉ đóng màn hình theo dõi.
 
 ```powershell
 python -m crawler.processing.export_single_dataset

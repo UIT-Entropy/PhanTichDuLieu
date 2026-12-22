@@ -9,9 +9,16 @@ from crawler.runtime.storage import read_json, update_status, utcnow, write_json
 
 
 SPY = "https://steamspy.com/api.php"
-
-
 STORE = "https://store.steampowered.com/api/appdetails"
+
+
+# Endpoint, nhóm dùng chung thời gian chờ, số giây giữa hai lần gọi, số lượt thử.
+REQUESTS = {
+    "catalog": (SPY, "spy", 60.5, 10),
+    "spy": (SPY, "spy", 1.1, 5),
+    "store": (STORE, "store", 1.6, 3),
+    "reviews": ("https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/", "reviews", 5, 3),
+}
 
 
 class BudgetExpired(RuntimeError):
@@ -36,7 +43,6 @@ class Collector:
         self.run_dir = run_dir
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "SteamAcademicDataset/1.0 (cached research snapshot)"
-        self.last = {}
         self.rate_path = run_dir / "rate_limits.json"
         self.wall_last = read_json(self.rate_path) if self.rate_path.exists() else {}
         self.deadline = None
@@ -203,29 +209,11 @@ class Collector:
         path = self.run_dir / "cache" / kind / f"{identity}.json"
         if path.exists():
             return read_json(path)
-        url = (
-            "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/"
-            if kind == "reviews"
-            else STORE
-            if kind == "store"
-            else SPY
-        )
-        bucket = "reviews" if kind == "reviews" else "store" if kind == "store" else "spy"
-        interval = (
-            5.0
-            if kind == "reviews"
-            else 60.5
-            if kind == "catalog"
-            else 1.1
-            if kind == "spy"
-            else 1.6
-        )
-        attempts = 10 if kind == "catalog" else 3 if kind in ("store", "reviews") else 5
+        url, bucket, interval, attempts = REQUESTS[kind]
         for attempt in range(attempts):
             if kind == "reviews":
                 interval = self.review_interval
             self.wait(max(0, interval - (time.time() - self.wall_last.get(bucket, 0))))
-            self.last[bucket] = time.monotonic()
             self.wall_last[bucket] = time.time()
             write_json(self.rate_path, self.wall_last)
             response = None
@@ -239,17 +227,19 @@ class Collector:
             except (requests.RequestException, ValueError) as exc:
                 self._retry(kind, identity, response, exc, attempt, attempts, interval)
 
+    def save_catalog(self, games, pages, complete):
+        write_json(self.run_dir / "catalog.json", games)
+        write_json(self.run_dir / "catalog_manifest.json", {
+            "complete": complete, "pages": pages, "apps": len(games),
+        })
+
     def discover(self, max_pages=None):
         games, fingerprints, page = {}, set(), 0
         while max_pages is None or page < max_pages:
             result = self.fetch("catalog", page, {"request": "all", "page": page})
             payload = result["data"]
             if not payload:
-                write_json(self.run_dir / "catalog.json", games)
-                write_json(
-                    self.run_dir / "catalog_manifest.json",
-                    {"complete": True, "pages": page, "apps": len(games)},
-                )
+                self.save_catalog(games, page, complete=True)
                 return
             fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
             if fingerprint in fingerprints or not set(payload).difference(games):
@@ -261,19 +251,6 @@ class Collector:
                 if int(value["appid"]) != 999999:
                     games[str(value["appid"])] = {**value, "_fetched_at": result["fetched_at"]}
             page += 1
-            write_json(self.run_dir / "catalog.json", games)
-            write_json(
-                self.run_dir / "catalog_manifest.json",
-                {"complete": False, "pages": page, "apps": len(games)},
-            )
+            self.save_catalog(games, page, complete=False)
             print(f"Catalog: {page} pages, {len(games)} apps", flush=True)
-            write_json(
-                self.run_dir / "status.json",
-                {
-                    "state": "running",
-                    "stage": "discover",
-                    "pages": page,
-                    "apps": len(games),
-                    "at": utcnow(),
-                },
-            )
+            update_status(self.run_dir, state="running", stage="discover", pages=page, apps=len(games))

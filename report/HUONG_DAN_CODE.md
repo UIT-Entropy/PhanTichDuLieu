@@ -52,7 +52,7 @@ Trong `config.py`, các đường dẫn dùng chung là `ROOT`, `DEFAULT_DATA`, 
 |---|---|
 | `parse_list(value)` | Nhận một ô CSV của thể loại, tính năng hoặc ngôn ngữ. `json.loads(value)` đổi chuỗi JSON thành danh sách Python. Ô thiếu thành danh sách rỗng. |
 | `dataset_hash(path)` | Nhận đường dẫn CSV kiểu `Path`, đọc nội dung dạng byte và trả mã SHA-256. Dùng để kiểm tra dashboard ghép đúng CSV với bộ kết quả huấn luyện. |
-| `run_signature(data_path)` | Ghi hai mã SHA-256, một cho CSV và một cho các tệp Python trong `steam_analysis`. Notebook so cả hai với `run_info.json` trước khi đọc lại kết quả. |
+| `run_signature(data_path)` | Notebook so mã SHA-256 trong `run_info.json` với CSV, mã Python của `steam_analysis` và danh mục `steamspy_catalog.zip`. Với bản nộp, hàm kiểm tra thêm `eligibility_audit.zip` và `first_checkpoint.json`. |
 | `load_games(path)` | Đọc bằng `pd.read_csv(path, encoding="utf-8-sig", low_memory=False)`. Encoding xử lý CSV có BOM. Gọi hai hàm xử lý bên dưới rồi trả DataFrame. |
 | `validate_and_convert(games)` | Kiểm tra cột bắt buộc, AppID duy nhất, ngày và cận owners. `pd.to_datetime(..., format="%Y-%m-%d", errors="coerce")` chuyển ngày sai thành giá trị thiếu để báo lỗi rõ. `pd.to_numeric(..., errors="raise")` chuyển các cột số. `map` chuyển True/False sang 1/0 và đọc các danh sách bằng `parse_list`. Hàm sửa bảng nhận vào. |
 | `add_analysis_columns(games)` | Tạo biến phục vụ EDA và huấn luyện trên từng dòng. |
@@ -203,7 +203,7 @@ Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ ri�
 
 | Hàm | Việc làm và tham số |
 |---|---|
-| `run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT)` | `data_path` là CSV, `output` là thư mục kết quả. Đọc và xử lý, vẽ EDA, gọi từng phân tích, lưu bảng CSV, huấn luyện mô hình rồi vẽ kết quả. Sau khi hoàn tất, ghi `run_info.json` với SHA-256 của CSV và code để nhận diện lần chạy. Trả bảng `games` cho bước xuất dashboard. |
+| `run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT)` | `data_path` là CSV, `output` là thư mục kết quả. Đọc và xử lý, vẽ EDA, gọi từng phân tích, lưu bảng CSV, huấn luyện mô hình rồi vẽ kết quả. Sau khi hoàn tất, ghi `run_info.json` với SHA-256 của CSV, mã Python và các tệp đối chiếu để nhận diện lần chạy. Trả bảng `games` cho bước xuất dashboard. |
 | `analyze_games(games)` | Lập bảng theo năm, giá, thể loại và hai phép đối chiếu từ `ReleaseAnalysis.run()`. |
 | [reporting.py](../steam_analysis/reporting.py) và `save_analysis_tables(tables, output)` | Lưu mỗi bảng thành CSV, giữ chỉ mục khi chỉ mục chứa nhãn hàng. |
 | `reporting.write_summary(games, tables, output)` | Ghi OR và kết quả test hai mô hình. |
@@ -305,17 +305,19 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 
 ## 7. Notebook và mã thu thập dữ liệu
 
-[Notebook phân tích](../notebooks/steam_analysis.ipynb) chạy các bước tiền xử lý trực tiếp. Mục 3.9 tự chạy lại nếu CSV hoặc mã phân tích đổi. Sau khi sửa module, khởi động lại kernel để nạp code mới. Nếu thay đổi các tệp đối chiếu trong `data/raw` hay môi trường thư viện, đặt `rebuild = True`. Phần 5 minh họa Pipeline và phần 7 ghép dashboard.
+[Notebook phân tích](../notebooks/steam_analysis.ipynb) chạy các bước tiền xử lý trực tiếp. Mục 3.9 tự chạy lại nếu CSV, mã phân tích hoặc một trong ba tệp đối chiếu đổi. Sau khi sửa module, khởi động lại kernel để nạp code mới. Nếu thay đổi môi trường thư viện, đặt `rebuild = True`. Phần 5 minh họa Pipeline và phần 7 ghép dashboard.
 
 [Hướng dẫn thu thập dữ liệu](../crawler/README.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core)` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/processed/Data.csv`.
 
 | Mở file nào khi thầy hỏi | Theo dõi bước nào |
 |---|---|
-| [research_pipeline.py](../crawler/collection/research_pipeline.py) | `build_frame` gọi `load_candidates` để xáo trộn và đọc tiến độ. `read_candidate` trả về bản ghi cùng trạng thái lọc. `save_checkpoint` lưu các game đã nhận và lý do loại. |
+| [research_pipeline.py](../crawler/collection/research_pipeline.py) và [game_record.py](../crawler/collection/game_record.py) | `load_candidates` xáo trộn AppID theo seed và đọc tiến độ. `read_candidate` lấy phản hồi Store, `parse_candidate` xét điều kiện giữ game. `save_checkpoint` lưu tiến độ. `export_frame` phân biệt đã thử hết AppID với đã xử lý hết lỗi tải. |
 | [steam_client.py](../crawler/collection/steam_client.py) | `Collector.fetch` ưu tiên cache. Khi cần gửi yêu cầu, `_read_payload` kiểm tra phản hồi, `_save_response` ghi kết quả và `_retry` xử lý lỗi tạm thời. |
-| [backfill_dataset.py](../crawler/collection/backfill_dataset.py) và [reviewer_playtime.py](../crawler/collection/reviewer_playtime.py) | `load_plan` lập danh sách AppID cần bổ sung. `pending_reviews` bỏ qua game đã hoàn thành hoặc đã thử trong lượt hiện tại. |
-| [finalize_dataset.py](../crawler/processing/finalize_dataset.py) | `finalize` khôi phục bản ghi, ghép dữ liệu bổ sung, lọc loại sản phẩm rồi gọi `validate_and_export`. Bảng `all` giữ game hợp lệ đã quan sát. Bảng `core` chỉ giữ game đủ trường bắt buộc. |
-| [dataset_quality.py](../crawler/processing/dataset_quality.py) | `core_reasons` kiểm tra các trường bắt buộc, `engineer_features` tính nhóm owners và các chỉ số mô tả, `publish_review_snapshot` cập nhật báo cáo khi có thêm review. |
+| [backfill_dataset.py](../crawler/collection/backfill_dataset.py) và [reviewer_playtime.py](../crawler/collection/reviewer_playtime.py) | `load_plan` lập danh sách AppID cần bổ sung. Nếu thiếu giá gốc hoặc giá hiện tại, `store_patch` lấy cả hai từ cùng một phản hồi USD hợp lệ. `pending_reviews` bỏ qua game đã hoàn thành hoặc đã thử trong lượt hiện tại. |
+| [finalize_dataset.py](../crawler/processing/finalize_dataset.py) | `finalize` khôi phục bản ghi, ghép dữ liệu bổ sung, lọc loại sản phẩm rồi gọi `save_snapshot`. Bảng `all` giữ game hợp lệ đã quan sát. Bảng `core` chỉ giữ game đủ trường bắt buộc. |
+| [dataset_quality.py](../crawler/processing/dataset_quality.py) | `core_reasons` liệt kê lý do loại khỏi bảng core. `engineer_features` tạo nhóm owners và các chỉ số mô tả. `validate_dataset` kiểm tra bảng trước khi xuất. |
+| [snapshot.py](../crawler/processing/snapshot.py) | `save_snapshot` kiểm tra và lưu các bảng cùng báo cáo độ phủ. `publish_review_snapshot` dùng lại bước này khi có thêm review. |
+| [product_scope.py](../crawler/processing/product_scope.py) | `exclusion_reason` kết hợp thể loại và kết quả kiểm tra thủ công theo AppID trong [reviewed_products.json](../crawler/processing/reviewed_products.json). |
 
 ## 8. Cách trả lời nhanh khi thầy chỉ vào code
 

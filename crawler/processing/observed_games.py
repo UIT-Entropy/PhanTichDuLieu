@@ -5,6 +5,7 @@ import pandas as pd
 from crawler.collection.game_record import normalize
 from crawler.collection.steam_client import BudgetExpired
 from crawler.runtime.storage import export_table, read_json, update_status, write_json
+from crawler.processing.snapshot import export_missing
 from crawler.processing.dataset_quality import core_reasons, price_tier, engineer_features
 
 
@@ -57,28 +58,20 @@ def export_games(run, config, records, complete):
         row["research_core_complete"] = not core_reasons(row)
     result = engineer_features(pd.DataFrame(records))
     result["sampling_frame_complete"] = complete
-    final = export_table(result.to_dict("records"), run / "processed" / "SteamGames_observed_all")
+    final = export_table(result, run / "processed" / "SteamGames_observed_all")
     summaries = run / "reviewer_playtime" / "summaries.json"
     if summaries.exists():
         from crawler.collection.reviewer_playtime import merge_summaries
 
         merged = merge_summaries(final, read_json(summaries))
         export_table(
-            merged.to_dict("records"), run / "processed" / "SteamGames_with_reviewer_playtime"
+            merged, run / "processed" / "SteamGames_with_reviewer_playtime"
         )
     return final
 
 
 def write_quality_report(run, final, complete, failed, deferred):
-    missing = [
-        {
-            "column": c,
-            "missing": int(final[c].isna().sum()),
-            "empty_lists": int(final[c].map(lambda v: isinstance(v, list) and not v).sum()),
-        }
-        for c in final
-    ]
-    export_table(missing, run / "reports" / "missing_values")
+    export_missing(final, run / "reports")
     metric_report = {}
     for field in (
         "peak_ccu_yesterday",

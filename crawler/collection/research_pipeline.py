@@ -5,9 +5,9 @@ import time
 from contextlib import contextmanager, redirect_stdout, redirect_stderr
 from datetime import datetime, timezone
 from pathlib import Path
-from crawler.collection.game_record import normalize, release_date, sanitize_engagement
+from crawler.collection.game_record import normalize, parse_candidate, sanitize_engagement
 from crawler.processing.observed_games import enrich_games, export_games, write_quality_report
-from crawler.runtime.storage import ROOT, export_table, read_json, update_status, utcnow, write_json
+from crawler.runtime.storage import DEFAULT_RUN, export_table, read_json, update_status, utcnow, write_json
 from crawler.collection.steam_client import BudgetExpired, Collector
 
 
@@ -49,16 +49,10 @@ def load_candidates(collector, config, limit, resume):
                 continue
             cached = read_json(collector.run_dir / "cache" / "store" / f"{appid}.json")
             spy = catalog[appid]
-            rows.append(
-                normalize(
-                    appid,
-                    cached["data"][appid]["data"],
-                    spy,
-                    cached["fetched_at"],
-                    spy["_fetched_at"],
-                    config["snapshot_date"],
-                )
-            )
+            rows.append(normalize(
+                appid, cached["data"][appid]["data"], spy, cached["fetched_at"],
+                spy["_fetched_at"], config["snapshot_date"],
+            ))
         appids = [appid for appid in appids if appid not in finished]
         print(
             f"Resuming: {len(audit)} processed, {len(rows)} eligible, {len(appids)} pending",
@@ -69,22 +63,7 @@ def load_candidates(collector, config, limit, resume):
 
 def read_candidate(collector, appid, catalog, config):
     result = collector.fetch("store", appid, {"appids": appid, "cc": "us", "l": "english"})
-    entry = result["data"][appid]
-    if entry.get("success") is not True:
-        return None, "store_unavailable"
-    data = entry["data"]
-    date = release_date(data)
-    if data.get("type") != "game":
-        return None, "not_game"
-    if not date:
-        return None, "unreleased_or_invalid_date"
-    if not config["start_year"] <= date.year <= config["end_year"]:
-        return None, "outside_years"
-    spy = catalog[appid]
-    row = normalize(
-        appid, data, spy, result["fetched_at"], spy["_fetched_at"], config["snapshot_date"]
-    )
-    return row, "eligible"
+    return parse_candidate(appid, result, catalog[appid], config)
 
 
 def save_checkpoint(collector, rows, audit, total_candidates):
@@ -107,17 +86,15 @@ def save_checkpoint(collector, rows, audit, total_candidates):
 def export_frame(collector, rows, audit, catalog, limit):
     write_json(collector.run_dir / "frame.json", rows)
     export_table(audit, collector.run_dir / "reports" / "eligibility_audit")
-    write_json(
-        collector.run_dir / "frame_manifest.json",
-        {
-            "catalog_complete": read_json(collector.run_dir / "catalog_manifest.json")["complete"],
-            "metadata_complete": limit is None and len(audit) == len(catalog),
-            "metadata_all_resolved": not any(r["status"] == "fetch_failed" for r in audit),
-            "attempted": len(audit),
-            "eligible": len(rows),
-            "failed": sum(r["status"] == "fetch_failed" for r in audit),
-        },
-    )
+    failed = sum(row["status"] == "fetch_failed" for row in audit)
+    attempted_all = limit is None and {str(row["appid"]) for row in audit} == set(catalog)
+    write_json(collector.run_dir / "frame_manifest.json", {
+        "catalog_complete": read_json(collector.run_dir / "catalog_manifest.json")["complete"],
+        "metadata_attempted_all": attempted_all,
+        "metadata_all_resolved": failed == 0,
+        "metadata_complete": attempted_all and failed == 0,
+        "attempted": len(audit), "eligible": len(rows), "failed": failed,
+    })
 
 
 def build_frame(collector, config, limit=None, resume=False):
@@ -134,7 +111,7 @@ def build_frame(collector, config, limit=None, resume=False):
         failed=0,
     )
 
-    for i, appid in enumerate(appids):
+    for appid in appids:
         if getattr(collector, "deadline", None) is not None and time.time() >= collector.deadline:
             break
         try:
@@ -147,22 +124,11 @@ def build_frame(collector, config, limit=None, resume=False):
             reason = "fetch_failed"
             print(f"Skip {appid}: {exc}", flush=True)
         audit.append({"appid": int(appid), "status": reason})
-        if reason == "store_unavailable":
-            if len(audit) % 25 == 0:
-                save_checkpoint(collector, rows, audit, total_candidates)
-            continue
-        # Show total progress even when an individual request needs retrying.
-        update_status(
-            collector.run_dir,
-            state="running",
-            stage="metadata",
-            attempted=len(audit),
-            total=total_candidates,
-            eligible=len(rows),
-        )
-        if (i + 1) % 25 == 0:
+        if len(audit) % 25 == 0:
             save_checkpoint(collector, rows, audit, total_candidates)
             print(f"Metadata: {len(audit)}/{total_candidates}; eligible={len(rows)}", flush=True)
+        else:
+            update_status(collector.run_dir, attempted=len(audit), eligible=len(rows))
     save_checkpoint(collector, rows, audit, total_candidates)
     export_frame(collector, rows, audit, catalog, limit)
     return rows
@@ -171,10 +137,12 @@ def build_frame(collector, config, limit=None, resume=False):
 def export_observed(collector, config, allow_incomplete=False, enrich=True):
     run = collector.run_dir
     manifest = read_json(run / "frame_manifest.json")
-    complete = manifest["catalog_complete"] and manifest["metadata_complete"]
+    # Manifest cũ có thể ghi metadata_complete=True dù còn request lỗi.
+    resolved = manifest.get("metadata_all_resolved", manifest.get("failed") == 0)
+    complete = manifest["catalog_complete"] and manifest["metadata_complete"] and resolved
     if not complete and not allow_incomplete:
         raise RuntimeError(
-            "Frame incomplete. Resume discovery/metadata; --allow-incomplete is only for a pilot."
+            "Chưa đủ dữ liệu hoặc còn lỗi tải. Chạy lại discover/metadata hoặc dùng --allow-incomplete để xuất tạm."
         )
     games = read_json(run / "frame.json")
     if not games:
@@ -196,7 +164,7 @@ def overnight(collector, config, hours):
         saved_metadata_end = datetime.fromisoformat(existing["metadata_until"]).timestamp()
         if saved_metadata_end > started:
             end = saved_end
-            metadata_end = end - min(15 * 60, hours * 3600 * 0.1)
+            metadata_end = saved_metadata_end
     plan = {
         "started_at": utcnow(),
         "hours": hours,
@@ -204,33 +172,30 @@ def overnight(collector, config, hours):
         "finish_target": datetime.fromtimestamp(end, timezone.utc).isoformat(),
         "maximum_games": None,
         "collection_mode": "all_eligible",
-        "candidate_catalog_complete": False,
+        "candidate_catalog_complete": read_json(collector.run_dir / "catalog_manifest.json")["complete"],
     }
     write_json(plan_path, plan)
+    resume_collection(collector, config, metadata_end, end)
+    quality = read_json(collector.run_dir / "reports/quality_summary.json")
+    write_json(collector.run_dir / "overnight_result.json", {
+        "finished_at": utcnow(), "rows": quality["rows"],
+        "core_complete_rows": quality["core_complete_rows"],
+        "collection_mode": "all_eligible", "maximum_games": None,
+        "minimum_5000_met": quality["minimum_5000_met"],
+        "detail_failures": len(quality["detail_failures"]),
+        "detail_deferred": len(quality["detail_deferred"]),
+        "data": quality["dataset"],
+    })
+
+
+def resume_collection(collector, config, metadata_end=None, end=None):
+    """Lưu bảng từ danh mục trước khi bổ sung từng phản hồi SteamSpy."""
     with keep_awake():
         collector.deadline = metadata_end
-        rows = build_frame(collector, config, resume=True)
-        if not rows:
-            raise RuntimeError("No eligible metadata collected; see errors.jsonl")
-        # Export usable baseline BEFORE any optional SteamSpy detail calls.
+        build_frame(collector, config, resume=True)
         export_observed(collector, config, allow_incomplete=True, enrich=False)
         collector.deadline = end
         export_observed(collector, config, allow_incomplete=True)
-        quality = read_json(collector.run_dir / "reports" / "quality_summary.json")
-        write_json(
-            collector.run_dir / "overnight_result.json",
-            {
-                "finished_at": utcnow(),
-                "rows": quality["rows"],
-                "core_complete_rows": quality["core_complete_rows"],
-                "collection_mode": "all_eligible",
-                "maximum_games": None,
-                "minimum_5000_met": quality["minimum_5000_met"],
-                "detail_failures": len(quality["detail_failures"]),
-                "detail_deferred": len(quality["detail_deferred"]),
-                "data": quality["dataset"],
-            },
-        )
 
 
 def main(argv=None):
@@ -243,9 +208,7 @@ def main(argv=None):
     parser.add_argument(
         "--hours", type=float, default=8, help="Overnight wall-clock budget (default 8h)"
     )
-    parser.add_argument(
-        "--run-dir", type=Path, default=ROOT / "data" / "raw" / "runs" / "steam_2016_2025"
-    )
+    parser.add_argument("--run-dir", type=Path, default=DEFAULT_RUN)
     parser.add_argument(
         "--max-pages", type=int, help="Pilot only: cap discovery; frame stays incomplete"
     )
@@ -286,16 +249,14 @@ def main(argv=None):
         update_status(
             args.run_dir, state="running", stage=args.stage, activity="starting", error=None
         )
-        if args.stage == "overnight":
-            with (args.run_dir / "overnight.log").open("a", encoding="utf-8", buffering=1) as log:
+        if args.stage in ("overnight", "continue"):
+            path = args.run_dir / f"{args.stage}.log"
+            with path.open("a", encoding="utf-8", buffering=1) as log:
                 with redirect_stdout(log), redirect_stderr(log):
-                    overnight(collector, config, args.hours)
-        if args.stage == "continue":
-            with (args.run_dir / "continue.log").open("a", encoding="utf-8", buffering=1) as log:
-                with redirect_stdout(log), redirect_stderr(log), keep_awake():
-                    build_frame(collector, config, resume=True)
-                    export_observed(collector, config, allow_incomplete=True, enrich=False)
-                    export_observed(collector, config, allow_incomplete=True)
+                    if args.stage == "overnight":
+                        overnight(collector, config, args.hours)
+                    else:
+                        resume_collection(collector, config)
         if args.stage in ("discover", "all"):
             collector.discover(args.max_pages)
         if args.stage in ("metadata", "all"):
