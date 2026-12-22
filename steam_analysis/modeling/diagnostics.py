@@ -74,7 +74,7 @@ def compare_inputs(games, folds):
 
 def error_groups(games, predictions):
     """Đếm lỗi của MLP trên tập test. Một game có thể thuộc nhiều thể loại."""
-    info = games[["appid", "original_price_usd", "content_genres"]]
+    info = games[["appid", "content_genres"]]
     test = predictions.merge(info, on="appid", validate="one_to_one")
     assert len(test) == len(predictions)
     price = test.original_price_usd

@@ -72,7 +72,7 @@ def refit_studio(games, output, val_logits, val_labels):
     pd.DataFrame([metrics]).to_csv(output / "studio_metrics.csv", index=False)
     save_mlp_for_dashboard(network, features, val_logits, val_labels, logits, target,
                            output / "studio_model.json")
-    predictions = test[["appid", "name", "release_year", "tier"]].copy()
+    predictions = test[["appid", "name", "release_year", "tier", "owners", "original_price_usd"]].copy()
     predictions["predicted"] = np.array(TIERS)[pred]
     predictions.to_csv(output / "test_predictions.csv", index=False, encoding="utf-8-sig")
     return predictions, history

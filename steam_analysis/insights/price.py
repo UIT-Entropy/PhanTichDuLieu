@@ -43,6 +43,8 @@ class PriceAnalysis:
             "statistic": welch.statistic,
             "p_value": welch.pvalue,
             "n": len(paid),
+            "skew_price": paid.original_price_usd.skew(),
+            "skew_log_price": paid.log_price.skew(),
         }
         pairs = self.games_howell(samples, welch.pvalue)
         return prices, test, pairs

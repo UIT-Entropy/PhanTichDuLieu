@@ -32,8 +32,12 @@ class ReleaseAnalysis:
         count = games.languages.map(len)
         band = pd.cut(count, [-1, 9, 19, 29, float("inf")],
                       labels=["0–9", "10–19", "20–29", "30+"]).rename("languages")
+        # Hai mẫu cùng yêu cầu có dữ liệu ngôn ngữ và tính năng.
+        _, main = regression_steps(games)[-1]
+        extended = games.loc[count > 0].dropna(subset=["has_coop", "has_multiplayer"])
         return {
-            "context_odds": adjusted_rates(games, weekend, vi, band),
+            "context_odds": adjusted_rates(main, weekend, vi, band),
+            "context_sensitivity": adjusted_rates(extended, weekend, vi, band),
             "release_period": high_rates(games, period, weekend),
             "localization": high_rates(games, band, vi),
             "localization_total": games.groupby(vi).high_popularity.agg(
@@ -59,8 +63,7 @@ def genre_indicators(data):
 
 def adjusted_rates(games, weekend, vi, band):
     """So sánh odds trong các nhóm có đủ dữ liệu về ngôn ngữ và tính năng."""
-    _, complete = regression_steps(games)[-1]
-    data = complete.copy()
+    data = games.copy()
     data["weekend"] = weekend.astype(int)
     data["vietnamese"] = vi.astype(int)
     data["band"] = band.loc[data.index].cat.remove_unused_categories()
