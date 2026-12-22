@@ -181,7 +181,7 @@ def coverage_order(ids, dataset, summaries):
     return order
 
 
-def main(argv=None):
+def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, default=ROOT / "data/raw/runs/steam_2016_2025")
     parser.add_argument("--max-reviews", type=int, default=200)
@@ -203,6 +203,10 @@ def main(argv=None):
         parser.error("Review cap and game limit must be positive")
     if not math.isfinite(args.request_interval) or args.request_interval < 1:
         parser.error("--request-interval must be finite and at least 1 second")
+    return parser, args
+
+
+def prepare_review_run(args, parser):
     run = args.run_dir.resolve()
     work = run / "reviewer_playtime"
     work.mkdir(parents=True, exist_ok=True)
@@ -228,37 +232,48 @@ def main(argv=None):
             "caveat": "Describes recent reviewers, not all players. The 20-review flag is descriptive, not a statistical power guarantee. Zero reviewer playtime is retained; missing fields are not zero-filled.",
         },
     )
+    return run, work, path, summaries
+
+
+def pending_reviews(args, run, summaries, attempted):
+    priority_data = (
+        pd.read_parquet(
+            args.dataset, columns=["appid", "release_year", "popularity_tier"]
+        )
+        if args.dataset
+        else None
+    )
+    ids = (
+        sorted(priority_data.appid.astype(int).tolist())
+        if args.dataset
+        else candidate_ids(run)
+    )
+    random.Random(42).shuffle(ids)
+
+    def complete(appid):
+        row = summaries.get(str(appid), {})
+        return bool(
+            row.get(
+                "reviewer_collection_complete",
+                row.get("reviewer_history_exhausted", False)
+                or row.get("reviewer_reviews_collected", 0) >= args.max_reviews,
+            )
+        )
+
+    pending = [a for a in ids if not complete(a) and a not in attempted]
+    pending = coverage_order(pending, priority_data, summaries)
+    return ids, pending
+
+
+def main(argv=None):
+    parser, args = parse_args(argv)
+    run, work, path, summaries = prepare_review_run(args, parser)
     client, attempted, failures = Collector(work), set(), 0
     client.configure_review_rate(args.request_interval)
     try:
         with keep_awake():
             while True:
-                priority_data = (
-                    pd.read_parquet(
-                        args.dataset, columns=["appid", "release_year", "popularity_tier"]
-                    )
-                    if args.dataset
-                    else None
-                )
-                ids = (
-                    sorted(priority_data.appid.astype(int).tolist())
-                    if args.dataset
-                    else candidate_ids(run)
-                )
-                random.Random(42).shuffle(ids)
-
-                def complete(appid):
-                    row = summaries.get(str(appid), {})
-                    return bool(
-                        row.get(
-                            "reviewer_collection_complete",
-                            row.get("reviewer_history_exhausted", False)
-                            or row.get("reviewer_reviews_collected", 0) >= args.max_reviews,
-                        )
-                    )
-
-                pending = [a for a in ids if not complete(a) and a not in attempted]
-                pending = coverage_order(pending, priority_data, summaries)
+                ids, pending = pending_reviews(args, run, summaries, attempted)
                 if not pending:
                     write_json(path, summaries)
                     publish(run, summaries, args.dataset)

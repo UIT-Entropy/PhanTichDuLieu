@@ -40,7 +40,7 @@ def content_genres(value):
     return sorted(set(value) & CONTENT_GENRES)
 
 
-def build_tables(core, observed):
+def prepare_games(core):
     core = core.copy()
     core["analysis_genres"] = core.genres.map(content_genres)
     core["has_analysis_genre"] = core.analysis_genres.map(bool)
@@ -102,6 +102,10 @@ def build_tables(core, observed):
         "steamspy_fetched_at",
     ]
     games = core[selected].copy()
+    return core, games
+
+
+def genre_context(core):
     long = (
         core.explode("analysis_genres")
         .dropna(subset=["analysis_genres"])
@@ -132,6 +136,10 @@ def build_tables(core, observed):
         ),
         wilson_gap_from_genre_year_median=("wilson_gap_from_genre_year_median", "median"),
     )
+    return long, context
+
+
+def hidden_gem_candidates(games, context):
     hidden = games[
         [
             "appid",
@@ -152,6 +160,10 @@ def build_tables(core, observed):
         & hidden.wilson_score.notna()
         & hidden.content_genre_year_benchmark_min_size.ge(30)
     )
+    return hidden
+
+
+def market_tables(observed, long):
     all_long = (
         observed.assign(analysis_genres=observed.genres.map(content_genres))
         .explode("analysis_genres")
@@ -190,6 +202,10 @@ def build_tables(core, observed):
 
     market = market_table(["analysis_genres"])
     market_year = market_table(["release_year", "analysis_genres"])
+    return market, market_year
+
+
+def reviewer_table(core):
     optional_cols = [c for c in core if c.startswith("reviewer_")]
     optional = core.loc[
         pd.to_numeric(core.reviewer_playtime_sample_size, errors="coerce").fillna(0).gt(0),
@@ -204,6 +220,10 @@ def build_tables(core, observed):
             *optional_cols,
         ],
     ].copy()
+    return optional
+
+
+def genre_taxonomy(core):
     vocabulary = sorted({g for values in core.genres for g in values})
     taxonomy = [
         {
@@ -215,13 +235,20 @@ def build_tables(core, observed):
         }
         for g in vocabulary
     ]
+    return pd.DataFrame(taxonomy)
+
+
+def build_tables(core, observed):
+    core, games = prepare_games(core)
+    long, context = genre_context(core)
+    market, market_year = market_tables(observed, long)
     return {
         "games_analysis": games,
         "genre_opportunity_input": market,
         "genre_year_opportunity_input": market_year,
-        "hidden_gems_input": hidden,
-        "reviewer_playtime_optional": optional,
-        "genre_taxonomy": pd.DataFrame(taxonomy),
+        "hidden_gems_input": hidden_gem_candidates(games, context),
+        "reviewer_playtime_optional": reviewer_table(core),
+        "genre_taxonomy": genre_taxonomy(core),
     }
 
 

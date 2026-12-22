@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 
+from crawler.runtime.storage import export_table, read_json, write_json, utcnow
 from crawler.collection.game_record import CORE_COLUMNS, owners_range
 from crawler.processing.product_scope import exclusion_reason, filter_game_scope
 
@@ -185,39 +186,7 @@ def tier_methodology():
     }
 
 
-def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
-    """Refresh the already-validated frozen metadata without replaying raw caches."""
-    from crawler.runtime.storage import export_table, read_json, write_json, utcnow
-
-    frame = frame.copy()
-    frame, _ = filter_game_scope(frame)
-    frame["reviewer_playtime_analysis_ready"] = (
-        pd.to_numeric(frame.reviewer_playtime_sample_size, errors="coerce").fillna(0).ge(20)
-    )
-    frame["finalized_at"] = utcnow()
-    core = frame[frame.research_core_complete].copy()
-    all_checks = validate_dataset(frame)
-    core_checks = validate_dataset(core, core=True, minimum_core_rows=minimum_core_rows)
-    export_table(frame.to_dict("records"), output / "SteamGames_final_all")
-    export_table(core.to_dict("records"), output / "SteamGames_final_core")
-    report = read_json(output / "reports" / "quality_summary.json")
-    report.update(
-        finalized_at=utcnow(),
-        reviewer_summaries_available=len(summaries),
-        final_all_games=len(frame),
-        final_core_games=len(core),
-        core_incomplete_games=len(frame) - len(core),
-        columns=len(frame.columns),
-        games_with_reviewer_playtime=int(
-            pd.to_numeric(frame.reviewer_playtime_sample_size, errors="coerce")
-            .fillna(0)
-            .gt(0)
-            .sum()
-        ),
-        games_with_20_reviewer_samples=int(frame.reviewer_playtime_analysis_ready.sum()),
-    )
-    write_json(output / "reports" / "quality_summary.json", report)
-    write_json(output / "reports" / "reviewer_summaries_frozen.json", summaries)
+def update_manifest(output):
     manifest_path = output / "manifest.json"
     if manifest_path.exists():
         import hashlib
@@ -242,6 +211,9 @@ def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
             source_mode="frozen_metadata_with_cached_review_update",
         )
         write_json(manifest_path, manifest)
+
+
+def update_acceptance(output, all_checks, core_checks, frame, core, report):
     acceptance = read_json(output / "reports" / "requirements_acceptance.json")
     acceptance.update(validated_at=utcnow(), all_checks=all_checks, core_checks=core_checks)
     write_json(output / "reports" / "requirements_acceptance.json", acceptance)
@@ -257,6 +229,9 @@ def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
             "interpretation": "Recent-review cohort; not population playtime. n>=20 is descriptive and does not imply representative sampling or guaranteed power.",
         },
     )
+
+
+def export_review_reports(frame, output):
     for group in ["release_year", "popularity_tier", "is_free", "genres"]:
         data = frame.explode("genres").dropna(subset=["genres"]) if group == "genres" else frame
         data = data.assign(
@@ -288,6 +263,9 @@ def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
         for c in frame
     ]
     export_table(missing, output / "reports" / "missing_values")
+
+
+def update_dataset_notes(output, frame, report):
     write_json(
         output / "data_dictionary.json",
         {
@@ -310,6 +288,9 @@ def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
                     f"- Reviewer playtime available: **{report['games_with_reviewer_playtime']:,}** games; n>=20: **{report['games_with_20_reviewer_samples']:,}**."
                 )
         readme.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def refresh_single_csv(output, core, frame):
     single_target = output / "single_csv_export.json"
     if single_target.exists():
         from pathlib import Path
@@ -329,4 +310,43 @@ def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
                 output / "reports" / "single_csv_status.json",
                 {"state": "deferred", "at": utcnow(), "error": str(exc), "path": str(target)},
             )
+
+
+def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
+    """Refresh the already-validated frozen metadata without replaying raw caches."""
+    frame = frame.copy()
+    frame, _ = filter_game_scope(frame)
+    frame["reviewer_playtime_analysis_ready"] = (
+        pd.to_numeric(frame.reviewer_playtime_sample_size, errors="coerce").fillna(0).ge(20)
+    )
+    frame["finalized_at"] = utcnow()
+    core = frame[frame.research_core_complete].copy()
+    all_checks = validate_dataset(frame)
+    core_checks = validate_dataset(core, core=True, minimum_core_rows=minimum_core_rows)
+    export_table(frame.to_dict("records"), output / "SteamGames_final_all")
+    export_table(core.to_dict("records"), output / "SteamGames_final_core")
+    report = read_json(output / "reports" / "quality_summary.json")
+    report.update(
+        finalized_at=utcnow(),
+        reviewer_summaries_available=len(summaries),
+        final_all_games=len(frame),
+        final_core_games=len(core),
+        core_incomplete_games=len(frame) - len(core),
+        columns=len(frame.columns),
+        games_with_reviewer_playtime=int(
+            pd.to_numeric(frame.reviewer_playtime_sample_size, errors="coerce")
+            .fillna(0)
+            .gt(0)
+            .sum()
+        ),
+        games_with_20_reviewer_samples=int(frame.reviewer_playtime_analysis_ready.sum()),
+    )
+    write_json(output / "reports" / "quality_summary.json", report)
+    write_json(output / "reports" / "reviewer_summaries_frozen.json", summaries)
+
+    update_manifest(output)
+    update_acceptance(output, all_checks, core_checks, frame, core, report)
+    export_review_reports(frame, output)
+    update_dataset_notes(output, frame, report)
+    refresh_single_csv(output, core, frame)
     return frame

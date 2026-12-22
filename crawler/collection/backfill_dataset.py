@@ -62,9 +62,7 @@ def store_patch(original, fresh):
     return patch
 
 
-def backfill(run, output, limit=None):
-    work = run / "backfill"
-    work.mkdir(parents=True, exist_ok=True)
+def load_plan(work, output):
     plan_path = work / "plan.json"
     if plan_path.exists():
         plan = read_json(plan_path)
@@ -87,6 +85,38 @@ def backfill(run, output, limit=None):
             "network_policy": "No new candidates; do not force zero CCU/playtime to become nonzero.",
         }
         write_json(plan_path, plan)
+    return plan
+
+
+def update_store(client, appid, original, spy, snapshot_date, patches):
+    params = {"appids": appid, "cc": "us", "l": "english"}
+    response = client.fetch("store", appid, params)
+    entry = response["data"].get(str(appid), {})
+    if entry.get("success") is not True:
+        return
+    fresh = normalize(
+        appid, entry["data"], spy, response["fetched_at"], spy["_fetched_at"], snapshot_date
+    )
+    fields = store_patch(original, fresh)
+    if fields:
+        previous = patches.get(str(appid), {}).get("fields", {})
+        patches[str(appid)] = {
+            "fields": {**previous, **fields},
+            "fetched_at": response["fetched_at"],
+        }
+
+
+def refresh_dataset(run, output, work, activity, state="running", **extra):
+    report = finalize(run, output, mark_stopped=False)
+    update_status(
+        work, state=state, activity=activity, core_games=report["final_core_games"], **extra
+    )
+
+
+def backfill(run, output, limit=None):
+    work = run / "backfill"
+    work.mkdir(parents=True, exist_ok=True)
+    plan = load_plan(work, output)
     patches_path = work / "store_patches.json"
     patches = read_json(patches_path) if patches_path.exists() else {}
     done_path = work / "completed_requests.json"
@@ -109,30 +139,13 @@ def backfill(run, output, limit=None):
                     continue
                 attempts += 1
                 try:
-                    params = (
-                        {"appids": appid, "cc": "us", "l": "english"}
-                        if phase == "store"
-                        else {"request": "appdetails", "appid": appid}
-                    )
-                    response = client.fetch(phase, appid, params)
                     if phase == "store":
-                        entry = response["data"].get(str(appid), {})
-                        if entry.get("success") is True:
-                            fresh = normalize(
-                                appid,
-                                entry["data"],
-                                catalog[str(appid)],
-                                response["fetched_at"],
-                                catalog[str(appid)]["_fetched_at"],
-                                config["snapshot_date"],
-                            )
-                            fields = store_patch(originals[appid], fresh)
-                            if fields:
-                                fields = {**patches.get(str(appid), {}).get("fields", {}), **fields}
-                                patches[str(appid)] = {
-                                    "fields": fields,
-                                    "fetched_at": response["fetched_at"],
-                                }
+                        update_store(
+                            client, appid, originals[appid], catalog[str(appid)],
+                            config["snapshot_date"], patches,
+                        )
+                    else:
+                        client.fetch("spy", appid, {"request": "appdetails", "appid": appid})
                     done[phase].add(appid)
                     successes += 1
                     failures = 0
@@ -154,22 +167,10 @@ def backfill(run, output, limit=None):
                     save()
                 if successes and successes % 500 == 0:
                     save()
-                    report = finalize(run, output, mark_stopped=False)
-                    update_status(
-                        work,
-                        state="running",
-                        activity="final_dataset_refreshed",
-                        core_games=report["final_core_games"],
-                    )
+                    refresh_dataset(run, output, work, "final_dataset_refreshed")
                 if limit is not None and attempts >= limit:
                     save()
-                    report = finalize(run, output, mark_stopped=False)
-                    update_status(
-                        work,
-                        state="finished",
-                        activity="batch_completed",
-                        core_games=report["final_core_games"],
-                    )
+                    refresh_dataset(run, output, work, "batch_completed", state="finished")
                     return
                 if failures >= 3:
                     save()
@@ -177,14 +178,7 @@ def backfill(run, output, limit=None):
                     client.wait(120)
                     failures = 0
             save()
-            report = finalize(run, output, mark_stopped=False)
-            update_status(
-                work,
-                state="running",
-                activity="phase_completed",
-                stage=phase,
-                core_games=report["final_core_games"],
-            )
+            refresh_dataset(run, output, work, "phase_completed", stage=phase)
         update_status(
             work, state="finished", activity="backfill_completed", patched_store_games=len(patches)
         )

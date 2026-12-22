@@ -112,20 +112,17 @@ def core_reasons(row):
     return reasons
 
 
-def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
-    output.mkdir(parents=True, exist_ok=True)
-    config = read_json(run / "run_config.json")
-    catalog = read_json(run / "catalog.json")
+def restore_store_rows(run, config, catalog):
     # The partial checkpoint is the latest cumulative frame after interrupted crawl.
     source = run / "frame.partial.json"
     if not source.exists():
         source = run / "frame.json"
-    rows = {int(r["appid"]): sanitize_engagement(r) for r in read_json(source)}
+    records = read_json(source)
+    rows = {int(r["appid"]): sanitize_engagement(r) for r in records}
     audit_path = run / "eligibility_audit.partial.json"
     audit = read_json(audit_path) if audit_path.exists() else []
     processed = {int(r["appid"]) for r in audit if r["status"] != "fetch_failed"}
     recovered_store = 0
-    rejected = []
     store_paths = list((run / "cache" / "store").glob("*.json"))
     for path in store_paths:
         appid = int(path.stem)
@@ -147,8 +144,31 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
             appid, data, spy, cached["fetched_at"], spy["_fetched_at"], config["snapshot_date"]
         )
         recovered_store += 1
+    counts = {
+        "catalog_candidates": len(catalog),
+        "cached_store_responses": len(store_paths),
+        "checkpoint_rows": len(records),
+        "recovered_store_rows": recovered_store,
+    }
+    return rows, source, counts
+
+
+def price_tier(row, config):
+    if row.get("is_free") is True:
+        return "Free"
+    price = row.get("price_usd")
+    if price is None:
+        return "Unknown"
+    if price <= config["budget_usd"]:
+        return "Budget"
+    if price <= config["mid_usd"]:
+        return "Mid"
+    return "Premium"
+
+
+def merge_cached_details(run, rows, config, patches_path):
+    rejected = []
     detail_count = 0
-    patches_path = run / "backfill" / "store_patches.json"
     patches = read_json(patches_path) if patches_path.exists() else {}
     for appid, row in list(rows.items()):
         candidates = [
@@ -191,21 +211,19 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
             del rows[appid]
             continue
         row["release_year"] = int(date.year)
-        row["price_tier"] = (
-            "Free"
-            if row.get("is_free") is True
-            else "Unknown"
-            if row.get("price_usd") is None
-            else "Budget"
-            if row["price_usd"] <= config["budget_usd"]
-            else "Mid"
-            if row["price_usd"] <= config["mid_usd"]
-            else "Premium"
-        )
+        row["price_tier"] = price_tier(row, config)
         if not row.get("categories"):
             row["has_coop"] = row["has_multiplayer"] = None
         row["core_exclusion_reasons"] = core_reasons(row)
         row["research_core_complete"] = not row["core_exclusion_reasons"]
+    return {
+        "cached_steamspy_details_used": detail_count,
+        "store_backfilled_games": len(patches),
+        "rejected_invalid_rows": rejected,
+    }
+
+
+def filter_products(rows, run, output):
     frame, non_games = filter_game_scope(pd.DataFrame(list(rows.values())))
     scope_evidence = []
     for item in non_games.to_dict("records"):
@@ -232,8 +250,11 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
             "items": scope_evidence,
         },
     )
+    return frame, len(non_games)
+
+
+def prepare_frame(frame, run, output):
     frame = engineer_features(frame)
-    thresholds = tier_methodology()
     frame["selection_probability"] = 1.0
     frame["sampling_weight"] = 1.0
     frame["sampling_frame_complete"] = False
@@ -253,6 +274,10 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
     )
     frame["finalized_at"] = utcnow()
     frame = frame.sort_values("appid").reset_index(drop=True)
+    return frame, len(summaries), recovered_reviews
+
+
+def validate_and_export(frame, config, minimum_core_games, output):
     all_checks = validate_dataset(frame)
     core = frame[frame.research_core_complete].copy()
     core_checks = validate_dataset(core, core=True, minimum_core_rows=minimum_core_games)
@@ -262,6 +287,10 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
     assert frame.loc[frame.total_reviews.eq(0), "positive_rate"].isna().all()
     all_data = export_table(frame.to_dict("records"), output / "SteamGames_final_all")
     export_table(core.to_dict("records"), output / "SteamGames_final_core")
+    return core, all_checks, core_checks, all_data
+
+
+def export_coverage(frame, output):
     missing = [
         {
             "column": col,
@@ -285,6 +314,9 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
     export_table(yearly.to_dict("records"), output / "reports" / "coverage_by_year")
     tiers = frame.groupby(["release_year", "popularity_tier"]).size().reset_index(name="game_count")
     export_table(tiers.to_dict("records"), output / "reports" / "coverage_by_popularity")
+
+
+def export_genres(frame, output):
     genre = (
         frame.explode("genres")
         .dropna(subset=["genres"])
@@ -313,6 +345,9 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
         .reset_index()
     )
     export_table(genre_year.to_dict("records"), output / "reports" / "genre_year_benchmarks")
+
+
+def export_review_coverage(frame, output):
     for group in ["release_year", "popularity_tier", "is_free"]:
         temp = frame.assign(
             _has_playtime=pd.to_numeric(frame.reviewer_playtime_sample_size, errors="coerce")
@@ -332,6 +367,9 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
         export_table(
             coverage.to_dict("records"), output / "reports" / ("playtime_coverage_" + group)
         )
+
+
+def write_acceptance(core, output, all_checks, core_checks, thresholds, config):
     cohort_counts = pd.crosstab(core.release_year, core.popularity_tier).reindex(
         columns=["low", "medium", "high"], fill_value=0
     )
@@ -369,6 +407,10 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
             "benchmark_note": "Genre and genre/year percentile medians aggregate a game's multi-label genre ranks; ties share ranks. Small cohorts are flagged; n>=30 is descriptive, not a power guarantee.",
         },
     )
+    return cohort_counts
+
+
+def write_acceptance_notes(core, frame, cohort_counts, output):
     lines = [
         "# Kiểm tra yêu cầu dữ liệu sau cập nhật",
         "",
@@ -404,24 +446,20 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
             + old_audit.read_text(encoding="utf-8"),
             encoding="utf-8",
         )
+
+
+def write_quality_summary(frame, core, counts, output):
     exclusions = Counter(reason for reasons in frame.core_exclusion_reasons for reason in reasons)
     summary = {
         "finalized_at": utcnow(),
         "mode": "offline_cache_only",
-        "catalog_candidates": len(catalog),
-        "cached_store_responses": len(store_paths),
-        "checkpoint_rows": len(read_json(source)),
-        "recovered_store_rows": recovered_store,
+        **counts,
         "final_all_games": len(frame),
         "final_core_games": len(core),
         "core_incomplete_games": len(frame) - len(core),
         "core_exclusion_counts": dict(exclusions),
         "duplicate_appids": int(frame.appid.duplicated().sum()),
-        "cached_steamspy_details_used": detail_count,
         "catalog_only_games": int(frame.steamspy_detail_status.eq("catalog_only").sum()),
-        "store_backfilled_games": len(patches),
-        "reviewer_summaries_available": len(summaries),
-        "recovered_review_summaries": recovered_reviews,
         "games_with_reviewer_playtime": int(
             pd.to_numeric(frame.reviewer_playtime_sample_size, errors="coerce")
             .fillna(0)
@@ -434,8 +472,6 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
         "zero_review_games": int(frame.total_reviews.eq(0).sum()),
         "positive_ccu_games": int(frame.peak_ccu_yesterday.gt(0).sum()),
         "columns": len(frame.columns),
-        "rejected_invalid_rows": rejected,
-        "excluded_non_game_products": len(non_games),
         "unresolved_review_appids": frame.loc[
             frame.reviewer_playtime_status.eq("not_collected"), "appid"
         ]
@@ -451,7 +487,10 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
         ],
     }
     write_json(output / "reports" / "quality_summary.json", summary)
-    write_json(output / "reports" / "popularity_thresholds.json", thresholds)
+    return summary
+
+
+def write_metadata(all_data, output, source, run, patches_path):
     dictionary = [
         {"column": c, "dtype": str(all_data[c].dtype), "non_null": int(all_data[c].notna().sum())}
         for c in all_data
@@ -487,6 +526,9 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
             "network_requests": 0,
         },
     )
+
+
+def write_readme(output, summary, frame, core):
     (output / "README.md").write_text(
         f"# Steam analysis dataset\n\nFinalized from local cache at {summary['finalized_at']}.\n\n"
         f"- All eligible observed games: **{len(frame):,}** (`SteamGames_final_all`).\n"
@@ -506,6 +548,35 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
         "This dataset does not estimate the entire Steam market or establish causal success factors.\n",
         encoding="utf-8",
     )
+
+
+def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
+    output.mkdir(parents=True, exist_ok=True)
+    config = read_json(run / "run_config.json")
+    catalog = read_json(run / "catalog.json")
+    patches_path = run / "backfill" / "store_patches.json"
+
+    rows, source, counts = restore_store_rows(run, config, catalog)
+    counts.update(merge_cached_details(run, rows, config, patches_path))
+    frame, counts["excluded_non_game_products"] = filter_products(rows, run, output)
+    frame, review_count, recovered = prepare_frame(frame, run, output)
+    counts["reviewer_summaries_available"] = review_count
+    counts["recovered_review_summaries"] = recovered
+
+    core, all_checks, core_checks, all_data = validate_and_export(
+        frame, config, minimum_core_games, output
+    )
+    export_coverage(frame, output)
+    export_genres(frame, output)
+    export_review_coverage(frame, output)
+    thresholds = tier_methodology()
+    cohort_counts = write_acceptance(core, output, all_checks, core_checks, thresholds, config)
+    write_acceptance_notes(core, frame, cohort_counts, output)
+    summary = write_quality_summary(frame, core, counts, output)
+    write_json(output / "reports" / "popularity_thresholds.json", thresholds)
+    write_metadata(all_data, output, source, run, patches_path)
+    write_readme(output, summary, frame, core)
+
     if mark_stopped:
         update_status(
             run,
@@ -523,7 +594,7 @@ def finalize(run, output, mark_stopped=True, minimum_core_games=5000):
             activity="cache_preserved_for_finalization",
             error=None,
             retry_in_seconds=0,
-            frozen_summaries=len(summaries),
+            frozen_summaries=review_count,
         )
     return summary
 

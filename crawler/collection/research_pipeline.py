@@ -27,7 +27,7 @@ def keep_awake():
             ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)
 
 
-def build_frame(collector, config, limit=None, stop_when_ready=False, resume=False):
+def load_candidates(collector, config, limit, resume):
     catalog = read_json(collector.run_dir / "catalog.json")
     rows, audit = [], []
     appids = sorted(catalog, key=int)
@@ -65,95 +65,47 @@ def build_frame(collector, config, limit=None, stop_when_ready=False, resume=Fal
             f"Resuming: {len(audit)} processed, {len(rows)} eligible, {len(appids)} pending",
             flush=True,
         )
-    total_candidates = len(audit) + len(appids)
+    return catalog, rows, audit, appids
+
+
+def read_candidate(collector, appid, catalog, config):
+    result = collector.fetch("store", appid, {"appids": appid, "cc": "us", "l": "english"})
+    entry = result["data"][appid]
+    if entry.get("success") is not True:
+        return None, "store_unavailable"
+    data = entry["data"]
+    date = release_date(data)
+    if data.get("type") != "game":
+        return None, "not_game"
+    if not date:
+        return None, "unreleased_or_invalid_date"
+    if not config["start_year"] <= date.year <= config["end_year"]:
+        return None, "outside_years"
+    spy = catalog[appid]
+    row = normalize(
+        appid, data, spy, result["fetched_at"], spy["_fetched_at"], config["snapshot_date"]
+    )
+    return row, "eligible"
+
+
+def save_checkpoint(collector, rows, audit, total_candidates):
+    # The current usable frame and audit survive shutdown, not just raw cache.
+    write_json(collector.run_dir / "frame.partial.json", rows)
+    write_json(collector.run_dir / "eligibility_audit.partial.json", audit)
+    failed = [r["appid"] for r in audit if r["status"] == "fetch_failed"]
+    write_json(collector.run_dir / "pending_metadata_appids.json", failed)
     update_status(
         collector.run_dir,
         state="running",
         stage="metadata",
-        activity="fetching",
-        total=total_candidates,
         attempted=len(audit),
+        total=total_candidates,
         eligible=len(rows),
-        failed=0,
+        failed=len(failed),
     )
 
-    def checkpoint():
-        # The current usable frame and audit survive shutdown, not just raw cache.
-        write_json(collector.run_dir / "frame.partial.json", rows)
-        write_json(collector.run_dir / "eligibility_audit.partial.json", audit)
-        failed = [r["appid"] for r in audit if r["status"] == "fetch_failed"]
-        write_json(collector.run_dir / "pending_metadata_appids.json", failed)
-        update_status(
-            collector.run_dir,
-            state="running",
-            stage="metadata",
-            attempted=len(audit),
-            total=total_candidates,
-            eligible=len(rows),
-            failed=len(failed),
-        )
 
-    for i, appid in enumerate(appids):
-        if getattr(collector, "deadline", None) is not None and time.time() >= collector.deadline:
-            break
-        reason = None
-        try:
-            result = collector.fetch("store", appid, {"appids": appid, "cc": "us", "l": "english"})
-            if result["data"][appid].get("success") is not True:
-                audit.append({"appid": int(appid), "status": "store_unavailable"})
-                if len(audit) % 25 == 0:
-                    checkpoint()
-                continue
-            data = result["data"][appid]["data"]
-            date = release_date(data)
-            if data.get("type") != "game":
-                reason = "not_game"
-            elif not date:
-                reason = "unreleased_or_invalid_date"
-            elif not config["start_year"] <= date.year <= config["end_year"]:
-                reason = "outside_years"
-            else:
-                spy = catalog[appid]
-                rows.append(
-                    normalize(
-                        appid,
-                        data,
-                        spy,
-                        result["fetched_at"],
-                        spy["_fetched_at"],
-                        config["snapshot_date"],
-                    )
-                )
-        except BudgetExpired:
-            break
-        except (RuntimeError, KeyError, TypeError) as exc:
-            reason = "fetch_failed"
-            print(f"Skip {appid}: {exc}", flush=True)
-        audit.append({"appid": int(appid), "status": reason or "eligible"})
-        # Show total progress even when an individual request needs retrying.
-        update_status(
-            collector.run_dir,
-            state="running",
-            stage="metadata",
-            attempted=len(audit),
-            total=total_candidates,
-            eligible=len(rows),
-        )
-        if (i + 1) % 25 == 0:
-            checkpoint()
-            print(f"Metadata: {len(audit)}/{total_candidates}; eligible={len(rows)}", flush=True)
-        if (
-            stop_when_ready
-            and len(audit) % 250 == 0
-            and len(rows)
-            >= sum(config["quotas"].values()) * (config["end_year"] - config["start_year"] + 1)
-        ):
-            _, _, _, quotas = stratify(rows, config)
-            export_table(quotas, collector.run_dir / "reports" / "live_sampling_quotas")
-            if not any(q["shortfall"] for q in quotas):
-                print("All year/popularity quotas available; moving to sample export", flush=True)
-                break
-    checkpoint()
+def export_frame(collector, rows, audit, catalog, limit):
     write_json(collector.run_dir / "frame.json", rows)
     export_table(audit, collector.run_dir / "reports" / "eligibility_audit")
     write_json(
@@ -167,6 +119,64 @@ def build_frame(collector, config, limit=None, stop_when_ready=False, resume=Fal
             "failed": sum(r["status"] == "fetch_failed" for r in audit),
         },
     )
+
+
+def build_frame(collector, config, limit=None, stop_when_ready=False, resume=False):
+    catalog, rows, audit, appids = load_candidates(collector, config, limit, resume)
+    total_candidates = len(audit) + len(appids)
+    update_status(
+        collector.run_dir,
+        state="running",
+        stage="metadata",
+        activity="fetching",
+        total=total_candidates,
+        attempted=len(audit),
+        eligible=len(rows),
+        failed=0,
+    )
+
+    for i, appid in enumerate(appids):
+        if getattr(collector, "deadline", None) is not None and time.time() >= collector.deadline:
+            break
+        try:
+            row, reason = read_candidate(collector, appid, catalog, config)
+            if row is not None:
+                rows.append(row)
+        except BudgetExpired:
+            break
+        except (RuntimeError, KeyError, TypeError) as exc:
+            reason = "fetch_failed"
+            print(f"Skip {appid}: {exc}", flush=True)
+        audit.append({"appid": int(appid), "status": reason})
+        if reason == "store_unavailable":
+            if len(audit) % 25 == 0:
+                save_checkpoint(collector, rows, audit, total_candidates)
+            continue
+        # Show total progress even when an individual request needs retrying.
+        update_status(
+            collector.run_dir,
+            state="running",
+            stage="metadata",
+            attempted=len(audit),
+            total=total_candidates,
+            eligible=len(rows),
+        )
+        if (i + 1) % 25 == 0:
+            save_checkpoint(collector, rows, audit, total_candidates)
+            print(f"Metadata: {len(audit)}/{total_candidates}; eligible={len(rows)}", flush=True)
+        if (
+            stop_when_ready
+            and len(audit) % 250 == 0
+            and len(rows)
+            >= sum(config["quotas"].values()) * (config["end_year"] - config["start_year"] + 1)
+        ):
+            _, _, _, quotas = stratify(rows, config)
+            export_table(quotas, collector.run_dir / "reports" / "live_sampling_quotas")
+            if not any(q["shortfall"] for q in quotas):
+                print("All year/popularity quotas available; moving to sample export", flush=True)
+                break
+    save_checkpoint(collector, rows, audit, total_candidates)
+    export_frame(collector, rows, audit, catalog, limit)
     return rows
 
 
