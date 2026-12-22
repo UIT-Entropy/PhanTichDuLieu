@@ -3,7 +3,7 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from ..config import MIN_GENRE_GAMES
+from ..config import MIN_GENRE_GAMES, MARKET_START_YEAR, LAST_YEAR
 
 BLUE = "#165daa"
 ORANGE = "#c45827"
@@ -53,7 +53,7 @@ def overview(results, folder):
         ax.annotate(value(v), (year, v), xytext=(0, 9), textcoords="offset points", ha="center", fontsize=11)
     save_panel(fig, folder, "years")
 
-    fig, ax = chart("Tỷ lệ nhóm cao theo thể loại (%)    /    2022–2025, từ 100 game mỗi thể loại", wide=True)
+    fig, ax = chart(f"Tỷ lệ nhóm cao theo thể loại (%)    /    {MARKET_START_YEAR}–{LAST_YEAR}, từ {MIN_GENRE_GAMES} game mỗi thể loại", wide=True)
     genres = pd.read_csv(results / "market_by_genre.csv")
     genres = genres[genres.games >= MIN_GENRE_GAMES]
     names = genres.content_genres.replace("Massively Multiplayer", "MMO")

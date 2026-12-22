@@ -1,12 +1,11 @@
 const el = id => document.getElementById(id);
 const tierNames = ["Thấp", "Trung bình", "Cao"];
-const {firstYear, lastYear, marketStartYear, minGenreGames} = steamData.settings;
+const {firstYear, lastYear} = steamData.settings;
 const years = [];
 for (let year = firstYear; year <= lastYear; year++) years.push(year);
 const number = value => value == null ? "—" : value.toLocaleString("vi-VN");
 const price = value => value == null ? "—" : value.toLocaleString("vi-VN", {maximumFractionDigits: 2}) + " USD";
 const percent = value => value == null ? "—" : (100 * value).toLocaleString("vi-VN", {maximumFractionDigits: 1}) + "%";
-const score = value => value.toLocaleString("vi-VN", {minimumFractionDigits: 3, maximumFractionDigits: 3});
 
 function median(values) {
   if (!values.length) return null;

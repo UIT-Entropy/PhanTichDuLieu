@@ -62,8 +62,7 @@ function showPriceStudy(prices, draft, model) {
   }));
   const ranked = rows.slice().sort((a, b) => b.shares[2] - a.shares[2] || a.usd - b.usd);
   const first = ranked[0];
-  const closeLower = rows.find(row => row.usd < first.usd && first.shares[2] - row.shares[2] <= 30);
-  const second = closeLower || ranked[1];
+  const second = ranked[1];
 
   const lines = ["#526b98", "#9e7a39", "#2e8f77"].map((color, tier) => ({
     color, points: rows.map(row => ({usd: row.usd, value: row.shares[tier] / 1000})),
@@ -78,10 +77,8 @@ function showPriceStudy(prices, draft, model) {
   }
 
   el("price-study-pair").textContent = "Đem test " + price(first.usd) + " và " + price(second.usd);
-  el("price-study-reason").textContent = price(first.usd) + " có tỷ lệ nhóm cao lớn nhất trong các mức đã nhập (" +
-    percent(first.shares[2] / 1000) + "). " + price(second.usd) + (closeLower
-      ? " là mức rẻ nhất còn cách mức dẫn đầu tối đa 3 điểm phần trăm."
-      : " có tỷ lệ nhóm cao đứng kế tiếp trong danh sách.");
+  el("price-study-reason").textContent =
+    "Chọn hai mức có tỷ lệ nhóm cao lớn nhất. Khi bằng điểm hiển thị, ưu tiên giá thấp hơn.";
 }
 function showPriceCoopStudy(prices, draft, model) {
   const soloCategories = setCoopLabels(draft.categories, false);

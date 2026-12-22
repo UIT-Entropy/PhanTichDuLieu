@@ -59,19 +59,22 @@ def export_boards(results, folder):
 
     weekend, weekday = shares(days, "weekend")
     vietnamese, other = shares(langs, "vietnamese")
+    without_vi = langs.loc[(langs.languages == "30+") & ~langs.vietnamese, "games"].sum()
     compose(folder, "insights", "Lịch ra mắt và hỗ trợ tiếng Việt", "Tỷ lệ đạt từ 100.000 owners   /   2016–2025", [
         ("Ra mắt cuối tuần", weekend, weekday + " ngày thường"),
         ("Có ghi hỗ trợ tiếng Việt", vietnamese, other + " không ghi"),
         ("Mẫu hồi quy", number(odds.n.iloc[0]), "trong " + number(days.games.sum()) + " game")],
         ["release", "languages", "odds"],
-        "Vạch đứt đánh dấu OR = 1. Trong nhóm hỗ trợ từ 30 ngôn ngữ, chỉ 4 game không ghi tiếng Việt.")
+        f"Vạch đứt đánh dấu OR = 1. Trong nhóm hỗ trợ từ 30 ngôn ngữ, chỉ {number(without_vi)} game không ghi tiếng Việt.")
 
     cv, test = panels.models(results, charts)
+    sign = "+" if test.difference > 0 else ""
+    conclusion = "chứa 0" if test.ci_low <= 0 <= test.ci_high else "không chứa 0"
     compose(folder, "models", "Phân loại ba nhóm owners", "F1-macro   /   Đánh giá theo năm phát hành", [
         ("Trung bình cao nhất · 2020–2023", panels.value(cv.mean_f1.iloc[0],3), cv.model.iloc[0]),
         ("MLP · Test 2024–2025", panels.value(test.mlp_f1,3), "F1-macro"),
         ("Logistic Regression · Test 2024–2025", panels.value(test.logistic_f1,3), "F1-macro")],
         ["ranking", "scores", "test"],
-        "Chênh lệch F1-macro trên tập test (MLP trừ Logistic Regression)   +" + panels.value(test.difference,5)
-        + "      KTC 95%  [" + panels.value(test.ci_low,3) + " đến " + panels.value(test.ci_high,3) + "]      Khoảng tin cậy chứa 0.")
+        "Chênh lệch F1-macro trên tập test (MLP trừ Logistic Regression)   " + sign + panels.value(test.difference,5)
+        + "      KTC 95%  [" + panels.value(test.ci_low,3) + " đến " + panels.value(test.ci_high,3) + f"]      Khoảng tin cậy {conclusion}.")
     diagnostic_boards(results, folder, compose)

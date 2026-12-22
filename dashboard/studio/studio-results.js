@@ -37,7 +37,7 @@ function drawProbabilities(shownA, shownB) {
   }
 }
 
-function compareConfigurations(first, second, labelA, labelB, mode, aHasCoop) {
+function compareConfigurations(first, second, labelA, labelB, mode) {
   const shownA = roundedShares(first);
   const shownB = roundedShares(second);
   drawProbabilities(shownA, shownB);
@@ -52,41 +52,29 @@ function compareConfigurations(first, second, labelA, labelB, mode, aHasCoop) {
   el("variant-b-label").textContent = "B · " + labelB;
 
   const highDifference = difference(2);
-  let action;
-  if (Math.abs(highDifference) < 3) {
-    if (mode === "coop") {
-      const solo = aHasCoop ? "B" : "A";
-      action = "Thử " + solo + " trước để kiểm tra vòng chơi solo với chi phí thấp hơn. Sau đó cho người chơi thử thêm một màn Co-op nếu họ muốn chơi cùng bạn.";
-    } else {
-      action = "Dùng A làm mốc và khảo sát cả hai mức giá với cùng một demo. Chia người tham gia ngẫu nhiên giữa hai mức rồi so tỷ lệ chọn mua.";
-    }
-    el("variant-recommendation-title").textContent = mode === "coop"
-      ? "Thử bản solo trước · " + (aHasCoop ? "B" : "A")
-      : "Khảo sát cả hai mức giá";
-  } else {
-    const firstToTest = highDifference > 0 ? "B" : "A";
-    el("variant-recommendation-title").textContent = "Ưu tiên kiểm tra phương án " + firstToTest;
-    action = mode === "coop"
-      ? "Dùng " + firstToTest + " làm bản thử đầu tiên. Giữ cùng một màn chơi ở hai bản và so tỷ lệ hoàn thành màn, muốn chơi tiếp."
-      : "Đưa giá của " + firstToTest + " vào khảo sát trước. Dùng cùng một demo và so tỷ lệ chọn mua ở cả hai mức giá trước khi chốt.";
-  }
-  const magnitude = number(Math.abs(highDifference));
-  el("variant-reason").textContent = "Owners cao · chênh " + magnitude +
-    " điểm % · ngưỡng ưu tiên 3 điểm %";
+  const leading = highDifference > 0 ? "B" : "A";
+  el("variant-recommendation-title").textContent = highDifference === 0
+    ? "Hai phương án ngang nhau ở độ chính xác hiển thị"
+    : "Phương án " + leading + " có tỷ lệ nhóm cao lớn hơn";
+  el("variant-reason").textContent = "Chênh lệch nhóm cao " +
+    number(Math.abs(highDifference)) + " điểm phần trăm. Đây là so sánh theo mô hình.";
+  const action = mode === "coop"
+    ? "Thử cùng một màn chơi ở hai chế độ. So tỷ lệ hoàn thành và tỷ lệ muốn chơi tiếp."
+    : "Dùng cùng một demo, chia ngẫu nhiên người chơi giữa hai mức giá rồi so tỷ lệ chọn mua.";
   el("variant-recommendation").textContent = action;
 }
 
 
-function showReferences(comparables, draft, lastYear) {
+function showReferences(comparables, draft) {
   const target = el("owner-references");
   target.replaceChildren();
   const coop = Number(draft.categories.includes("Co-op"));
   const multiplayer = Number(draft.categories.includes("Multi-player"));
-  function distance(game) {
-    return Math.abs(Math.log1p(game.usd) - draft.log_price) +
-      0.5 * Number(game.coop !== coop) + 0.5 * Number(game.multiplayer !== multiplayer) +
-      0.12 * (lastYear - game.year);
+  function differences(game) {
+    return Number(game.coop !== coop) + Number(game.multiplayer !== multiplayer);
   }
+  const usd = Math.expm1(draft.log_price);
+  const priceGap = game => Math.abs(game.usd - usd);
   const reviewFocus = [
     "Đọc review để tìm vướng mắc trong các game gần với ý tưởng của bạn.",
     "Xem tính năng và nội dung nào khiến người chơi thấy đáng mua.",
@@ -94,7 +82,8 @@ function showReferences(comparables, draft, lastYear) {
   ];
   for (const [tier, name] of tierNames.entries()) {
     const sample = comparables.filter(game => game.tier === tier);
-    sample.sort((a, b) => distance(a) - distance(b) || b.reviews - a.reviews || a.id - b.id);
+    sample.sort((a, b) => differences(a) - differences(b) ||
+      priceGap(a) - priceGap(b) || b.year - a.year || a.id - b.id);
     const group = text("section", "");
     group.className = "reference-group";
     group.append(text("h3", "Nhóm " + name.toLowerCase()));
@@ -132,17 +121,12 @@ function showStudioAdvice(filtered, paid) {
   const highWithout = withoutCoop.filter(game => game.tier === 2).length;
   const rateWith = highShare(withCoop);
   const rateWithout = highShare(withoutCoop);
-  const comparable = Math.min(withCoop.length, withoutCoop.length) >= 30 &&
-    Math.min(highWith, highWithout) >= 5;
   const featureEvidence = "Owners cao: " + number(highWith) + "/" + number(withCoop.length) +
     " game có Co-op (" + percent(rateWith) + "), so với " + number(highWithout) + "/" +
     number(withoutCoop.length) + " game không Co-op (" + percent(rateWithout) + ").";
-  let featureAction = "Mở rộng bộ lọc hoặc khảo sát trực tiếp người chơi trước khi ưu tiên Co-op.";
-  if (comparable) {
-    featureAction = rateWith > rateWithout
-      ? "Nếu Co-op hợp với lối chơi, thử một màn chơi chung ngắn và so với bản solo trước khi đầu tư."
-      : "Ưu tiên kiểm thử lối chơi cốt lõi. Chỉ thử Co-op khi playtest cho thấy người chơi có nhu cầu.";
-  }
+  const featureAction = withCoop.length && withoutCoop.length
+    ? "Đây là tỷ lệ quan sát. Để kiểm tra Co-op, thử cùng một màn ở hai chế độ rồi so tỷ lệ muốn chơi tiếp."
+    : "Thiếu một nhóm để đối chiếu. Có thể mở rộng bộ lọc.";
   el("feature-evidence").textContent = filtered.length ? featureEvidence : "Không có game trong bộ lọc.";
   el("feature-action").textContent = filtered.length ? featureAction : "Đặt lại hoặc mở rộng bộ lọc.";
 
@@ -151,7 +135,7 @@ function showStudioAdvice(filtered, paid) {
     ? "Có " + number(prices.length) + " game trả phí thuộc nhóm owners cao."
     : "Không có game trong bộ lọc.";
   let priceAction = "Mở rộng mẫu game trả phí để có mốc so sánh giá.";
-  if (prices.length >= 20) {
+  if (prices.length > 0) {
     const q1 = quartile(prices, 0.25);
     const q3 = quartile(prices, 0.75);
     priceEvidence = number(prices.length) + " game trả phí nhóm cao: trung vị " +

@@ -1,17 +1,22 @@
 # Thu thập lại dữ liệu cho đồ án phân tích Steam
 
-`main.py` hiện chạy pipeline nghiên cứu mới trong `research_pipeline.py`.
+Bản nộp gồm **20.415 game**. Nhóm giữ tất cả game quan sát đạt điều kiện sau khi kiểm tra dữ liệu. Hạn ngạch 6.000 game là ý tưởng ban đầu đã bỏ. Mẫu quan sát không đại diện cho toàn bộ Steam.
+
+Muốn chạy lại phân tích, dùng [run.cmd](../run.cmd). Chỉ chạy crawler khi cần thu thập đợt mới. Repo lưu [danh mục và nhật ký lọc](../data/raw/README.md), không lưu toàn bộ phản hồi chi tiết Store, SteamSpy và User Reviews. Lần thu thập mới có thể cho kết quả khác.
+
 Không cần API key. Bước đầu dùng SteamSpy và Steam Store appdetails. Bước bổ sung playtime dùng Steam User Reviews.
 Requests lấy JSON, BeautifulSoup làm sạch HTML của danh sách ngôn ngữ.
 
 ## Đọc code crawler
 
-`main.py` gọi `research_pipeline.py` để điều phối các bước thu thập và chọn mẫu.
+`main.py` gọi `research_pipeline.py` để điều phối các bước thu thập và lưu game quan sát.
 `steam_client.py` quản lý kết nối, thời gian chờ và số lần thử lại.
 `game_record.py` ghép dữ liệu Store và SteamSpy thành một bản ghi game, xử lý giá, ngày phát hành và giá trị thiếu.
 `storage.py` đọc và ghi cache, cập nhật tiến độ và xuất bảng.
 `reviewer_playtime.py` thu thập thời gian chơi từ người viết review.
 `export_single_dataset.py` xuất các cột dùng cho bản nộp.
+
+`observed_games.py` bổ sung SteamSpy cho từng game. `dataset_quality.py` kiểm tra điều kiện giữ game. `finalize_dataset.py` đọc cache để chốt bảng trước khi xuất.
 
 ## Chạy đầy đủ và chạy tiếp
 
@@ -62,20 +67,7 @@ Thứ tự lấy metadata được xáo trộn có seed để thử nghiệm kh�
 Các trường thiếu, giá không lấy được, review zero đều được giữ nguyên; không dùng
 ngưỡng review để loại game. Audit ghi rõ app bị loại hoặc lấy metadata thất bại.
 
-`sample` phân tầng theo năm và mức owners; chọn ngẫu nhiên không hoàn lại với seed.
-Hạn ngạch mỗi năm: high=150, medium=200, low=250. Mục tiêu 6.000 game.
-Không nhân bản game và không tự chuyển hạn ngạch giữa tầng khi thiếu.
-SteamSpy owners là khoảng ước lượng. Midpoint chỉ là proxy để sắp nhóm.
-Ngưỡng ưu tiên phân vị 1/3 và 2/3 theo từng năm. Do owners là khoảng thô, pipeline
-chọn cặp ranh giới gần phân vị nhất có thể thỏa hạn ngạch và giữ nguyên nhóm bằng điểm.
-Nếu không có cặp khả thi, dùng phân vị và báo shortfall; output gắn tên pilot.
-Game thiếu owners giữ trong sampling frame với nhóm unknown, không giả là low.
-Ngưỡng thực tế được xuất trong reports/popularity_thresholds.json.
-
-Sau khi cố định danh sách mẫu, lấy SteamSpy appdetails để bổ sung tags và thống kê.
-Tier/trọng số vẫn tham chiếu owners tại thời điểm chọn mẫu; owners ở lần lấy chi tiết
-có thể khác nên lưu cả selection_owners_range_raw và các timestamp.
-Lỗi chi tiết dùng catalog fallback có cờ và log, không thay bằng game thuận tiện khác.
+`--stage sample` giữ tên lệnh cũ để có thể dùng các script đang có. Bước này đọc toàn bộ game trong `frame.json`, bổ sung chi tiết SteamSpy nếu có và ghi bảng quan sát. Khi thiếu thông tin chi tiết, crawler giữ thông tin danh mục kèm trạng thái. Bước chốt dữ liệu sẽ kiểm tra lại từng AppID.
 
 ## Chạy tự động qua đêm (8 giờ)
 
@@ -85,9 +77,7 @@ python -u -m crawler.main --stage overnight --hours 8 --run-dir data/raw/runs/st
 
 Chế độ này dùng catalog đã lưu, không quay lại trang SteamSpy đang lỗi.
 Thu thập metadata gần hết 8 giờ, dành tối đa 15 phút cuối cho chi tiết tùy chọn.
-Không dừng khi đủ 6.000 và không lấy mẫu con theo quota: giữ toàn bộ game hợp lệ
-theo type/ngày phát hành. Game thiếu core, thiếu owners hoặc 0 review vẫn được giữ,
-kèm cờ chất lượng. Bảng quota chỉ dùng tham khảo độ bao phủ.
+Crawler giữ toàn bộ game đúng loại và năm phát hành, kể cả game chưa có đủ trường hoặc chưa có review.
 Sau đó tự xuất CSV/Parquet nền trước, rồi dùng thời gian còn lại đến mốc 8 giờ
 để bổ sung SteamSpy chi tiết. Nếu nguồn chi tiết lỗi liên tiếp 3 game thì giữ catalog
 fallback và ghi deferred, không để nguồn lỗi chặn xuất dataset. Request đang chạy và
@@ -97,12 +87,7 @@ Trên Windows, tiến trình yêu cầu hệ thống không tự Sleep trong lú
 vẫn có thể tắt. Khi kết thúc, yêu cầu này được giải phóng. Cần cắm sạc và không chủ
 động Sleep/shutdown/gập nắp nếu máy cấu hình gập nắp là Sleep.
 
-Sáng xem `overnight_result.json` (đủ 6.000/5.000 không), `reports/sampling_quotas.csv`
-(thiếu tầng nào), `reports/quality_summary.json` và `processed/SteamGames_observed_all.*`.
-Catalog 82.521 ứng viên vẫn chưa được xác nhận bao phủ đầy đủ. Trọng số bằng 1 chỉ
-phản ánh việc giữ toàn bộ frame đã quan sát, không đại diện toàn Steam.
-Không có đảm bảo đủ 6.000 game trong 8 giờ nếu nguồn chậm
-hoặc một tầng thiếu ứng viên. Kế hoạch và mốc thời gian lưu trong `overnight_plan.json`.
+Xem `overnight_result.json`, `reports/quality_summary.json` và `processed/SteamGames_observed_all.*` để biết số game đã thu thập. Thời gian dự kiến nằm trong `overnight_plan.json`.
 
 ## Pilot nhỏ
 
@@ -112,32 +97,25 @@ python -m crawler.main --run-dir data/raw/runs/pilot --max-pages 1 --limit 12 --
 
 Pilot chỉ kiểm tra khả năng thu thập/xuất file. Trang đầu vẫn thiên về game phổ biến;
 không dùng kết quả pilot để suy rộng hoặc kết luận insight.
-Không dùng --max-pages/--limit cho lượt đầy đủ. Pipeline mặc định từ chối sample từ
-frame chưa duyệt hết, trừ khi chủ động bật --allow-incomplete.
+Mặc định crawler yêu cầu hoàn thành bước tra metadata trước khi xuất. `--allow-incomplete` cho phép xuất tạm trên tập quan sát chưa đầy đủ.
 
 ## Output
 
 Trong mỗi thư mục run:
 
-- `run_config.json`: snapshot, seed, năm, quota và ngưỡng giá.
+- `run_config.json`: snapshot, seed, năm và ngưỡng giá.
 - `cache/catalog/`, `cache/store/`, `cache/spy/`: JSON gốc kèm params và fetched_at.
 - `catalog.json`, `catalog_manifest.json`: danh sách rộng và trạng thái phân trang.
 - `frame.json`, `frame_manifest.json`: metadata đủ phạm vi và độ bao phủ request.
-- `selected_appids.json`: danh sách mẫu cố định trước enrichment.
-- `processed/sampling_frame.csv` và `.parquet`: tập đủ điều kiện trước lấy mẫu.
-- `processed/SteamGames_research.csv` và `.parquet`: mẫu khi frame/quota đầy đủ.
-- `processed/SteamGames_pilot.*`: frame hoặc quota chưa đầy đủ.
+- `processed/SteamGames_observed_all.csv` và `.parquet` chứa game đã quan sát, có cờ đánh dấu trường bắt buộc.
 - `reports/eligibility_audit.*`: lý do loại/không truy cập được từng app.
-- `reports/sampling_quotas.*`: số có sẵn, mục tiêu, số chọn và shortfall từng tầng.
-- `reports/genre_competition_frame.*`: số game mỗi genre/năm từ frame rộng.
 - `reports/missing_values.*`, `quality_summary.json`: missing, core-complete, thời gian,
   tỷ lệ miễn phí/trả phí, lỗi enrichment và kiểm tra tối thiểu 5.000 game đủ core.
 - `status.json`, `errors.jsonl`: tiến độ và lỗi.
 
 CSV biểu diễn list bằng JSON array, ví dụ `["Action", "Indie"]`; dùng json.loads
 khi đọc CSV. Parquet giữ list native. Khóa chính là appid, tên cột snake_case.
-37 cột yêu cầu được khai báo trong CORE_COLUMNS; các cột bổ sung phục vụ audit,
-multiplayer/co-op và sampling. Giá paid thiếu là null, free lấy từ is_free.
+Các cột trong `CORE_COLUMNS` dùng ở bước trung gian. Giá trả phí chưa biết để trống, game miễn phí có giá 0.
 Giá chỉ nhận currency USD. positive_rate/Wilson là null khi không có review.
 Giá gốc là giá niêm yết tại lúc lấy dữ liệu, không phải giá ra mắt.
 Price tier mô tả ban đầu: Free, Budget <=10 USD, Mid <=30 USD, Premium >30 USD;
@@ -223,7 +201,7 @@ tiết SteamSpy đã cache, khôi phục cohort review từ những trang đã c
 `data/interim/final/steam_2016_2025/`.
 
 - `SteamGames_final_all.csv/.parquet`: toàn bộ game đúng type/ngày/năm trong frame quan sát.
-- `SteamGames_final_core.csv/.parquet`: game đủ tên, ngày, genre, is_free, giá USD,
+- `SteamGames_final_core.csv/.parquet`: game đủ tên, ngày, genre, is_free, giá gốc và giá sau giảm bằng USD,
   owners range và positive/negative reviews. Không bắt buộc review >0, tags,
   metacritic hay playtime; thiếu optional không làm game bị loại khỏi core.
 - `core_exclusion_reasons` ghi lý do game chưa đủ core; các game đó vẫn có trong all.
@@ -314,21 +292,12 @@ tránh tin status running cũ; hiển thị checkpoint/live count, độ phủ p
 ETA, rate limit và thời gian CSV được cập nhật. Ctrl+C chỉ đóng monitor. ETA là
 ước lượng từ các game lưu gần đây và sẽ thay đổi khi API/máy tạm dừng.
 
-## Một CSV để nộp, chưa làm feature engineering
+## Xuất một CSV cho đợt thu thập mới
 
 ```powershell
-python -m crawler.processing.export_single_dataset --mode submission
+python -m crawler.processing.export_single_dataset
 ```
 
-Ghi đúng `data/processed/Data.csv`, 1 game/dòng. Giữ thuộc tính nguồn,
-giá, owners range (và hai đầu khoảng đã parse), positive/negative reviews, CCU,
-thống kê playtime của mẫu người viết review với tên cột như trong `data/processed/Data.csv`. Bản nộp bỏ timestamp từng nguồn. Bỏ log,
-score Wilson, tier, percentile, benchmark, cờ mô hình và nhãn success/fail.
-Những biến đó có thể được tính ở bước tiền xử lý/EDA của bài làm.
-Các cột playtime SteamSpy không đáng tin (nguồn trả toàn 0) không dùng trong bản nộp.
-Reviewer mean/median là thống kê mẫu người viết review, không phải toàn người chơi.
+Lệnh đọc `SteamGames_final_core.parquet` và ghi `Data.csv` ngay trong thư mục `--source-dir`, mặc định là `data/interim/final/steam_2016_2025/`. Có thể chỉ định `--output` khác. Đường dẫn `data/processed/Data.csv` dành cho bản nộp đã đối chiếu AppID với nhật ký gốc.
 
-Mode được lưu trong single_csv_export.json để các lần publish tiếp giữ đúng schema
-bản nộp. Dùng --mode analysis nếu cần xuất lại bảng feature đầy đủ. Các cache và
-bảng phân tích nội bộ không bị xóa. Game 0/ít review vẫn được giữ; dataset không
-gán trước nhãn thành công/thất bại hoặc doanh thu/lỗ.
+CSV có 31 cột, một dòng cho mỗi AppID. Các chỉ số từ người viết review chưa thu thập được để trống. Bảng phân tích và các biến dẫn xuất do `steam_analysis` tạo sau khi đọc CSV.

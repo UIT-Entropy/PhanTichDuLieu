@@ -52,6 +52,7 @@ Trong `config.py`, các đường dẫn dùng chung là `ROOT`, `DEFAULT_DATA`, 
 |---|---|
 | `parse_list(value)` | Nhận một ô CSV của thể loại, tính năng hoặc ngôn ngữ. `json.loads(value)` đổi chuỗi JSON thành danh sách Python. Ô thiếu thành danh sách rỗng. |
 | `dataset_hash(path)` | Nhận đường dẫn CSV kiểu `Path`, đọc nội dung dạng byte và trả mã SHA-256. Dùng để kiểm tra dashboard ghép đúng CSV với bộ kết quả huấn luyện. |
+| `run_signature(data_path)` | Ghi hai mã SHA-256, một cho CSV và một cho các tệp Python trong `steam_analysis`. Notebook so cả hai với `run_info.json` trước khi đọc lại kết quả. |
 | `load_games(path)` | Đọc bằng `pd.read_csv(path, encoding="utf-8-sig", low_memory=False)`. Encoding xử lý CSV có BOM. Gọi hai hàm xử lý bên dưới rồi trả DataFrame. |
 | `validate_and_convert(games)` | Kiểm tra cột bắt buộc, AppID duy nhất, ngày và cận owners. `pd.to_datetime(..., format="%Y-%m-%d", errors="coerce")` chuyển ngày sai thành giá trị thiếu để báo lỗi rõ. `pd.to_numeric(..., errors="raise")` chuyển các cột số. `map` chuyển True/False sang 1/0 và đọc các danh sách bằng `parse_list`. Hàm sửa bảng nhận vào. |
 | `add_analysis_columns(games)` | Tạo biến phục vụ EDA và huấn luyện trên từng dòng. |
@@ -166,7 +167,7 @@ def classification_pipeline(estimator):
 
 **Vì sao còn mã hóa riêng tập validation?** Khi chọn số cây và số epoch, `classifier__eval_set` chuyển đối số `eval_set` thẳng đến bộ phân loại. Pipeline hiện tại chỉ tự biến đổi X. Vì vậy `tuning_data` tạo ma trận validation bằng một `StoreFeatures` học trên cùng các năm train nội bộ. Tập test không tham gia bước này.
 
-**Đầu vào của mô hình** là log giá, năm, miễn phí/trả phí, Windows/macOS/Linux, thể loại, tính năng và ngôn ngữ. Owners dùng để tạo nhãn. Tổng review, CCU và playtime dùng cho các mục phân tích mô tả. Tám mô hình dùng chung các lượt validation. Chỉ MLP và Logistic Regression được so trên test.
+**Đầu vào của mô hình** là log giá, năm, miễn phí/trả phí, Windows/macOS/Linux, thể loại, tính năng và ngôn ngữ. Owners dùng để tạo nhãn. Tổng review, CCU và playtime dùng cho các mục phân tích mô tả. Tám mô hình dùng chung các lượt validation. Chỉ MLP và Logistic Regression được so trên test. Trong 20.415 game, Windows luôn bằng 1. Chuẩn hóa cột này cho kết quả 0 trên mọi dòng. Studio giữ cố định Windows theo mẫu.
 
 | Thiết lập | Giá trị và ý nghĩa |
 |---|---|
@@ -202,7 +203,7 @@ Trong `modeling/temporal_cv.py`, `run_cv(games, output)` lần lượt giữ ri�
 
 | Hàm | Việc làm và tham số |
 |---|---|
-| `run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT)` | `data_path` là CSV, `output` là thư mục kết quả. Đọc và xử lý, vẽ EDA, gọi từng phân tích, lưu bảng CSV, huấn luyện mô hình rồi vẽ kết quả. Sau khi hoàn tất, ghi `run_info.json` với SHA-256 của CSV để nhận diện lần chạy. Trả bảng `games` cho bước xuất dashboard. |
+| `run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT)` | `data_path` là CSV, `output` là thư mục kết quả. Đọc và xử lý, vẽ EDA, gọi từng phân tích, lưu bảng CSV, huấn luyện mô hình rồi vẽ kết quả. Sau khi hoàn tất, ghi `run_info.json` với SHA-256 của CSV và code để nhận diện lần chạy. Trả bảng `games` cho bước xuất dashboard. |
 | `analyze_games(games)` | Lập bảng theo năm, giá, thể loại và hai phép đối chiếu từ `ReleaseAnalysis.run()`. |
 | [reporting.py](../steam_analysis/reporting.py) và `save_analysis_tables(tables, output)` | Lưu mỗi bảng thành CSV, giữ chỉ mục khi chỉ mục chứa nhãn hàng. |
 | `reporting.write_summary(games, tables, output)` | Ghi OR và kết quả test hai mô hình. |
@@ -241,7 +242,7 @@ Các bảng được lưu trong `outputs/steam_analysis` khi chạy pipeline.
 | Hàm hoặc biến | Giải thích |
 |---|---|
 | `el(id)`, `text(tag, value)` | Lấy phần tử HTML theo id hoặc tạo phần tử mới. `textContent` hiển thị tên game và ghi chú dưới dạng văn bản. |
-| `number(value)`, `price(value)`, `percent(value)`, `score(value)` | Định dạng số tiếng Việt, giá USD, tỷ lệ và điểm. `percent` nhận tỷ lệ thập phân, ví dụ 0,08 thành 8%. |
+| `number(value)`, `price(value)`, `percent(value)` | Định dạng số tiếng Việt, giá USD, tỷ lệ. `percent` nhận tỷ lệ thập phân, ví dụ 0,08 thành 8%. |
 | `median(values)`, `highShare(games)` | Trung vị của một mảng hoặc tỷ lệ game có `tier === 2`. Trả null khi thiếu quan sát. |
 | `table(id, headers, rows)` | `id` chỉ vùng đặt bảng, `headers` là tên cột, `rows` là mảng các dòng. Tạo bảng bằng DOM và hiển thị thông báo khi bộ lọc rỗng. |
 | `years`, `games`, `tierNames` | Danh sách năm từ cấu hình xuất bởi Python, các object game từ `steamData.games` và tên tiếng Việt của ba lớp theo thứ tự đã huấn luyện. |
@@ -286,9 +287,9 @@ Bốn trang chính dùng ảnh PNG. [panels.py](../steam_analysis/plots/panels.p
 | Hàm | Tham số và việc làm |
 |---|---|
 | `setCoopLabels(categories, enabled)` | Nhận danh sách tính năng và trạng thái cần thử. Khi tắt, bỏ các nhãn Co-op. Khi bật, bổ sung nhãn chung nếu thiếu. Cùng dùng cho A/B và giá × Co-op. |
-| `compareConfigurations(first, second, labelA, labelB, mode, aHasCoop)` | `first` và `second` là hai mảng tỷ lệ của A và B. `labelA`, `labelB` mô tả hai phương án. `mode` cho biết thử giá hay Co-op và `aHasCoop` là trạng thái A. Hiện chênh lệch B − A theo điểm phần trăm. Mốc 3 điểm là quy ước để ưu tiên thứ tự thử. |
-| `showReferences(comparables, draft, lastYear)` | Tìm tối đa ba game mỗi nhóm owners. Hàm nội bộ `distance(game)` cộng chênh log giá tuyệt đối, 0,5 điểm nếu khác Co-op, 0,5 nếu khác Multiplayer và 0,12 điểm mỗi năm cũ hơn. Khoảng cách nhỏ hơn được ưu tiên. Bảng hiển thị khoảng owners gốc và link Steam. |
-| `showStudioAdvice(filtered, paid)` | Tóm tắt nhóm tham khảo và game trả phí tương tự trong demo riêng. |
+| `compareConfigurations(first, second, labelA, labelB, mode)` | Hiện hai phân phối, lấy B trừ A theo điểm phần trăm. Chỉ ra phương án có tỷ lệ High lớn hơn ở độ chính xác hiển thị và gợi ý cách kiểm tra với người chơi. |
+| `showReferences(comparables, draft)` | Lấy tối đa ba game mỗi nhóm owners. Ưu tiên ít khác biệt về Co-op và Multiplayer, sau đó đến giá gần nhất, năm mới nhất rồi AppID. Đây là thứ tự hiển thị game tham khảo. |
+| `showStudioAdvice(filtered, paid)` | Hiện số game High và mẫu số của từng nhóm Co-op. Khi có game trả phí nhóm High, hiển thị trung vị cùng hai tứ phân vị của giá. |
 | `quartile(sorted, fraction)` | Nhận mảng đã sắp tăng và phân vị 0,25 hoặc 0,75. Nội suy giữa hai phần tử kề nhau để tóm tắt khoảng giá giữa. |
 
 ### [price-study.js](../dashboard/studio/price-study.js) chạy các kịch bản giá
@@ -297,16 +298,16 @@ Bốn trang chính dùng ảnh PNG. [panels.py](../steam_analysis/plots/panels.p
 |---|---|
 | `readStudyPrices(value)` | Nhận chuỗi điền trong form, đọc số USD có dấu chấm thập phân, loại trùng và sắp tăng. Chấp nhận 2–12 mức trong khoảng 0,01–10.000 USD. |
 | `drawPriceChart(canvas, prices, lines)` | Nhận canvas, dãy giá và các đường gồm điểm giá/tỷ lệ. Tọa độ X theo khoảng cách giá thực, Y từ 0 đến 100%. Bảng bên dưới ghi con số ở từng điểm. |
-| `showPriceStudy(prices, draft, model)` | Giữ cấu hình và thay log giá. Tính ba tỷ lệ từng mức và chọn mức dẫn đầu nhóm cao. Mức đối chiếu ưu tiên mức rẻ nhất còn trong 3 điểm phần trăm, hoặc mức xếp kế tiếp. |
+| `showPriceStudy(prices, draft, model)` | Chỉ thay giá, sắp theo tỷ lệ nhóm High hiển thị giảm dần và lấy hai mức đầu để thử. Khi bằng điểm, ưu tiên giá thấp hơn. |
 | `showPriceCoopStudy(prices, draft, model)` | Với mỗi giá, tính cho cả bản có và không Co-op. Vẽ hai đường trong mỗi nhóm owners, hiển thị bảng và chọn combo đứng đầu ở từng trạng thái Co-op. Nếu hai combo khác cả giá lẫn tính năng, muốn kiểm tra riêng Co-op thì đối chiếu hai bản ở cùng giá. |
 
 Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hình. Kết luận về tác động của giá, Co-op và tỷ lệ mua cần phép thử với người chơi. Ghi chú ý tưởng vào form chỉ dành cho người xem. MLP dùng các trường Store được liệt kê ở mục 4.
 
 ## 7. Notebook và mã thu thập dữ liệu
 
-[Notebook phân tích](../notebooks/steam_analysis.ipynb) chạy các bước tiền xử lý trực tiếp. Mục 3.9 dùng kết quả đã lưu nếu mã SHA-256 của CSV khớp. Khi đổi code phân tích hoặc mô hình, đặt `rebuild = True` vì mã này chỉ kiểm tra dữ liệu. Phần 5 minh họa Pipeline và phần 7 ghép bốn trang dashboard bằng Matplotlib.
+[Notebook phân tích](../notebooks/steam_analysis.ipynb) chạy các bước tiền xử lý trực tiếp. Mục 3.9 tự chạy lại nếu CSV hoặc mã phân tích đổi. Sau khi sửa module, khởi động lại kernel để nạp code mới. Nếu thay đổi các tệp đối chiếu trong `data/raw` hay môi trường thư viện, đặt `rebuild = True`. Phần 5 minh họa Pipeline và phần 7 ghép dashboard.
 
-[Hướng dẫn thu thập dữ liệu](../crawler/README.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core, observed, mode="submission")` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/processed/Data.csv`.
+[Hướng dẫn thu thập dữ liệu](../crawler/README.md) mô tả cách chạy `main.py`. File này gọi `research_pipeline.main()`. Tham số `--stage` chọn từng bước thu thập, `--run-dir` chọn thư mục lưu cache để có thể chạy tiếp. `reviewer_playtime.py` lấy thời gian chơi của người đánh giá. `finalize_dataset.py` tổng hợp dữ liệu và `export_single_dataset.py` gọi `single_frame(core)` để chọn và đổi tên cột cho bản nộp. Phần phân tích đọc trực tiếp `data/processed/Data.csv`.
 
 | Mở file nào khi thầy hỏi | Theo dõi bước nào |
 |---|---|
@@ -314,7 +315,7 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 | [steam_client.py](../crawler/collection/steam_client.py) | `Collector.fetch` ưu tiên cache. Khi cần gửi yêu cầu, `_read_payload` kiểm tra phản hồi, `_save_response` ghi kết quả và `_retry` xử lý lỗi tạm thời. |
 | [backfill_dataset.py](../crawler/collection/backfill_dataset.py) và [reviewer_playtime.py](../crawler/collection/reviewer_playtime.py) | `load_plan` lập danh sách AppID cần bổ sung. `pending_reviews` bỏ qua game đã hoàn thành hoặc đã thử trong lượt hiện tại. |
 | [finalize_dataset.py](../crawler/processing/finalize_dataset.py) | `finalize` khôi phục bản ghi, ghép dữ liệu bổ sung, lọc loại sản phẩm rồi gọi `validate_and_export`. Bảng `all` giữ game hợp lệ đã quan sát. Bảng `core` chỉ giữ game đủ trường bắt buộc. |
-| [dataset_quality.py](../crawler/processing/dataset_quality.py) và [prepare_insight_data.py](../crawler/processing/prepare_insight_data.py) | `publish_review_snapshot` cập nhật báo cáo khi có thêm review. `build_tables` tạo các bảng phụ của crawler. Khi chạy `run.cmd`, phần phân tích bắt đầu từ CSV đã nộp. |
+| [dataset_quality.py](../crawler/processing/dataset_quality.py) | `core_reasons` kiểm tra các trường bắt buộc, `engineer_features` tính nhóm owners và các chỉ số mô tả, `publish_review_snapshot` cập nhật báo cáo khi có thêm review. |
 
 ## 8. Cách trả lời nhanh khi thầy chỉ vào code
 
@@ -326,7 +327,7 @@ Các ước lượng khi đổi đầu vào mô tả phản hồi của mô hìn
 
 Khi ôn, ưu tiên tự chạy notebook và lần theo một dòng ở mỗi mục. Mở phần studio sau khi trình bày xong hai phép đối chiếu và kết quả test.
 
-Trong crawler, `sample_and_export` đọc trạng thái lần thu thập, sau đó gọi bốn hàm trong [sampling.py](../crawler/processing/sampling.py). `select_games` trả danh sách mẫu và hạn ngạch. `enrich_games` bổ sung dữ liệu SteamSpy. `export_games` ghi bảng game. `write_quality_report` ghi số dòng, tỷ lệ thiếu và tình trạng thu thập.
+`export_observed` đọc toàn bộ bản ghi đã qua bước lọc loại và năm. Trong [observed_games.py](../crawler/processing/observed_games.py), `enrich_games` bổ sung chi tiết SteamSpy, `export_games` lưu bảng quan sát và `write_quality_report` thống kê độ phủ. Chỉ sau khi chốt dữ liệu mới chọn các game đủ trường để xuất CSV. Hạn ngạch 6.000 là phương án ban đầu đã bỏ.
 
 ## So sánh các mạng cho dữ liệu bảng
 

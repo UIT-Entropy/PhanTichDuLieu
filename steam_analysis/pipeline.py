@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DEFAULT_DATA, DEFAULT_OUTPUT, TIERS
-from .data import dataset_hash, load_games
+from .data import run_signature, load_games
 from .insights import GenreAnalysis, PriceAnalysis, ReleaseAnalysis
 from .modeling.diagnostics import save_diagnostics
 from .modeling.comparison import compare_test
@@ -25,7 +25,7 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
     output.mkdir(parents=True, exist_ok=True)
     run_info = output / "run_info.json"
     run_info.unlink(missing_ok=True)
-    input_hash = dataset_hash(data_path)
+    signature = run_signature(data_path)
     # Lưu EDA đầu vào ngay cả khi kiểm tra kiểu dữ liệu phía sau thất bại.
     initial = {}
     if data_path.resolve() == DEFAULT_DATA.resolve():
@@ -56,7 +56,7 @@ def run(data_path=DEFAULT_DATA, output=DEFAULT_OUTPUT):
     save_diagnostics(games, predictions, output)
     plot_models(predictions, history, figures)
     write_summary(games, tables, output)
-    run_info.write_text(json.dumps({"data_sha256": input_hash}, indent=2), encoding="utf-8")
+    run_info.write_text(json.dumps(signature, indent=2), encoding="utf-8")
     print(f"Results: {output.resolve()}", flush=True)
     return games
 

@@ -2,6 +2,7 @@
 
 import json
 from hashlib import sha256
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -37,6 +38,16 @@ def parse_list(value):
 
 def dataset_hash(path):
     return sha256(path.read_bytes()).hexdigest()
+
+
+def run_signature(data_path):
+    """Nhận diện cả dữ liệu và mã phân tích đã tạo ra kết quả."""
+    folder = Path(__file__).parent
+    code = sha256()
+    for path in sorted(folder.rglob("*.py")):
+        code.update(path.relative_to(folder).as_posix().encode())
+        code.update(path.read_bytes())
+    return {"data_sha256": dataset_hash(data_path), "code_sha256": code.hexdigest()}
 
 
 def load_games(path):

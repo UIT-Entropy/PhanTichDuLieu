@@ -6,13 +6,14 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from crawler.runtime.storage import ROOT, export_table, read_json, update_status, utcnow, write_json
 from crawler.collection.game_record import normalize, release_date, sanitize_engagement
 from crawler.collection.reviewer_playtime import aggregate, merge_summaries
-from crawler.processing.dataset_quality import engineer_features, validate_dataset, tier_methodology
+from crawler.processing.dataset_quality import (
+    core_reasons, engineer_features, price_tier, tier_methodology, validate_dataset,
+)
 from crawler.processing.product_scope import filter_game_scope
 
 
@@ -79,39 +80,6 @@ def recover_review_summaries(run):
     return summaries, recovered
 
 
-def core_reasons(row):
-    reasons = []
-    for col in (
-        "name",
-        "release_date",
-        "is_free",
-        "price_usd",
-        "currency",
-        "owners_min",
-        "owners_max",
-        "positive_reviews",
-        "negative_reviews",
-    ):
-        value = row.get(col)
-        if (
-            value is None
-            or (isinstance(value, str) and not value.strip())
-            or (isinstance(value, float) and not np.isfinite(value))
-        ):
-            reasons.append("missing_" + col)
-    if not row.get("genres"):
-        reasons.append("missing_genres")
-    if row.get("currency") not in (None, "USD"):
-        reasons.append("non_usd_price")
-    if (
-        row.get("owners_min") is not None
-        and row.get("owners_max") is not None
-        and row["owners_min"] > row["owners_max"]
-    ):
-        reasons.append("invalid_owners_interval")
-    return reasons
-
-
 def restore_store_rows(run, config, catalog):
     # The partial checkpoint is the latest cumulative frame after interrupted crawl.
     source = run / "frame.partial.json"
@@ -151,19 +119,6 @@ def restore_store_rows(run, config, catalog):
         "recovered_store_rows": recovered_store,
     }
     return rows, source, counts
-
-
-def price_tier(row, config):
-    if row.get("is_free") is True:
-        return "Free"
-    price = row.get("price_usd")
-    if price is None:
-        return "Unknown"
-    if price <= config["budget_usd"]:
-        return "Budget"
-    if price <= config["mid_usd"]:
-        return "Mid"
-    return "Premium"
 
 
 def merge_cached_details(run, rows, config, patches_path):

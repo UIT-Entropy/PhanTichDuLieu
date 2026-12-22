@@ -11,6 +11,48 @@ LOW_OWNERS_MAX = 20_000
 HIGH_OWNERS_MIN = 100_000
 
 
+CORE_REQUIRED = [
+    "name", "release_date", "is_free", "price_usd", "original_price_usd",
+    "currency", "owners_min", "owners_max", "positive_reviews", "negative_reviews",
+]
+
+
+def core_reasons(row):
+    reasons = []
+    for col in CORE_REQUIRED:
+        value = row.get(col)
+        if (
+            value is None
+            or (isinstance(value, str) and not value.strip())
+            or (isinstance(value, float) and not np.isfinite(value))
+        ):
+            reasons.append("missing_" + col)
+    if not row.get("genres"):
+        reasons.append("missing_genres")
+    if row.get("currency") not in (None, "USD"):
+        reasons.append("non_usd_price")
+    if (
+        row.get("owners_min") is not None
+        and row.get("owners_max") is not None
+        and row["owners_min"] > row["owners_max"]
+    ):
+        reasons.append("invalid_owners_interval")
+    return reasons
+
+
+def price_tier(row, config):
+    if row.get("is_free") is True:
+        return "Free"
+    price = row.get("price_usd")
+    if price is None:
+        return "Unknown"
+    if price <= config["budget_usd"]:
+        return "Budget"
+    if price <= config["mid_usd"]:
+        return "Mid"
+    return "Premium"
+
+
 def engineer_features(frame):
     frame = frame.copy()
     released = pd.to_datetime(frame.release_date, utc=True, errors="raise").dt.normalize()
@@ -148,19 +190,8 @@ def validate_dataset(frame, core=False, expected_ids=None, minimum_core_rows=0):
     ):
         checks[field + "_bounded"] = bool(frame[field].dropna().between(0, 1).all())
     if core:
-        required = [
-            "name",
-            "release_date",
-            "price_usd",
-            "currency",
-            "is_free",
-            "owners_min",
-            "owners_max",
-            "positive_reviews",
-            "negative_reviews",
-        ]
         checks["core_fields_present"] = bool(
-            frame[required].notna().all().all()
+            frame[CORE_REQUIRED].notna().all().all()
             and frame.genres.map(len).gt(0).all()
             and frame.name.str.strip().ne("").all()
         )
@@ -290,21 +321,23 @@ def update_dataset_notes(output, frame, report):
         readme.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def refresh_single_csv(output, core, frame):
+def refresh_single_csv(output, core):
     single_target = output / "single_csv_export.json"
     if single_target.exists():
         from pathlib import Path
         from crawler.processing.export_single_dataset import write_single_csv
 
         export_config = read_json(single_target)
+        if export_config.get("mode") != "submission":
+            return
         target = Path(export_config["path"])
         try:
-            write_single_csv(core, frame, target, mode=export_config.get("mode", "analysis"))
+            write_single_csv(core, target)
             write_json(
                 output / "reports" / "single_csv_status.json",
                 {"state": "updated", "at": utcnow(), "path": str(target)},
             )
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             # A user may have the CSV open in Excel. Keep collecting, retry next publish.
             write_json(
                 output / "reports" / "single_csv_status.json",
@@ -348,5 +381,5 @@ def publish_review_snapshot(frame, output, summaries, minimum_core_rows=5000):
     update_acceptance(output, all_checks, core_checks, frame, core, report)
     export_review_reports(frame, output)
     update_dataset_notes(output, frame, report)
-    refresh_single_csv(output, core, frame)
+    refresh_single_csv(output, core)
     return frame

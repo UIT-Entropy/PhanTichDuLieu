@@ -39,7 +39,7 @@ function readDraft(input, genre, year, free, usd) {
 
   return {
     log_price: Math.log1p(usd), release_year: year, is_free: Number(free),
-    windows: Number(input.has("windows")), mac: Number(input.has("mac")), linux: Number(input.has("linux")),
+    windows: 1, mac: Number(input.has("mac")), linux: Number(input.has("linux")),
     genres: [genre, ...input.getAll("genres")], categories, languages: input.getAll("languages"),
   };
 }
@@ -82,7 +82,7 @@ function renderExperiment(input, draft, usd, model) {
     }
     compareConfigurations(
       predictOwnerProbabilities(draft, model), predictOwnerProbabilities(variant, model),
-      labelA, labelB, mode, aHasCoop,
+      labelA, labelB, mode,
     );
   }
   el("variant-output").hidden = studyPrices;
@@ -100,7 +100,7 @@ function renderReferenceContext(input, draft, comparables, firstYear, lastYear) 
   const idea = input.get("idea").trim();
   el("draft-idea").textContent = idea;
   el("draft-idea").hidden = !idea;
-  showReferences(comparables, draft, lastYear);
+  showReferences(comparables, draft);
   showStudioAdvice(comparables, comparables.filter(game => !game.free));
   el("draft-comparison").textContent = "Đối chiếu với " + number(comparables.length) + " game " + genre +
     " " + (free ? "miễn phí" : "trả phí") + " phát hành " + firstYear + "–" + lastYear + "." +

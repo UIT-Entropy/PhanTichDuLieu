@@ -1,5 +1,3 @@
-from crawler.processing.sampling import enrich_games, export_games, select_games, stratify, write_quality_report
-
 import argparse
 import math
 import random
@@ -8,6 +6,7 @@ from contextlib import contextmanager, redirect_stdout, redirect_stderr
 from datetime import datetime, timezone
 from pathlib import Path
 from crawler.collection.game_record import normalize, release_date, sanitize_engagement
+from crawler.processing.observed_games import enrich_games, export_games, write_quality_report
 from crawler.runtime.storage import ROOT, export_table, read_json, update_status, utcnow, write_json
 from crawler.collection.steam_client import BudgetExpired, Collector
 
@@ -121,7 +120,7 @@ def export_frame(collector, rows, audit, catalog, limit):
     )
 
 
-def build_frame(collector, config, limit=None, stop_when_ready=False, resume=False):
+def build_frame(collector, config, limit=None, resume=False):
     catalog, rows, audit, appids = load_candidates(collector, config, limit, resume)
     total_candidates = len(audit) + len(appids)
     update_status(
@@ -164,23 +163,12 @@ def build_frame(collector, config, limit=None, stop_when_ready=False, resume=Fal
         if (i + 1) % 25 == 0:
             save_checkpoint(collector, rows, audit, total_candidates)
             print(f"Metadata: {len(audit)}/{total_candidates}; eligible={len(rows)}", flush=True)
-        if (
-            stop_when_ready
-            and len(audit) % 250 == 0
-            and len(rows)
-            >= sum(config["quotas"].values()) * (config["end_year"] - config["start_year"] + 1)
-        ):
-            _, _, _, quotas = stratify(rows, config)
-            export_table(quotas, collector.run_dir / "reports" / "live_sampling_quotas")
-            if not any(q["shortfall"] for q in quotas):
-                print("All year/popularity quotas available; moving to sample export", flush=True)
-                break
     save_checkpoint(collector, rows, audit, total_candidates)
     export_frame(collector, rows, audit, catalog, limit)
     return rows
 
 
-def sample_and_export(collector, config, allow_incomplete=False, enrich=True):
+def export_observed(collector, config, allow_incomplete=False, enrich=True):
     run = collector.run_dir
     manifest = read_json(run / "frame_manifest.json")
     complete = manifest["catalog_complete"] and manifest["metadata_complete"]
@@ -188,19 +176,12 @@ def sample_and_export(collector, config, allow_incomplete=False, enrich=True):
         raise RuntimeError(
             "Frame incomplete. Resume discovery/metadata; --allow-incomplete is only for a pilot."
         )
-    sample, quotas = select_games(run, config)
-    records, failed, deferred = enrich_games(collector, config, sample, enrich)
-    final, prefix, quota_complete = export_games(run, config, records, quotas, complete)
-    write_quality_report(
-        run,
-        final,
-        prefix,
-        complete,
-        quota_complete,
-        config.get("export_all", False),
-        failed,
-        deferred,
-    )
+    games = read_json(run / "frame.json")
+    if not games:
+        raise ValueError("Chưa có game hợp lệ. Kiểm tra bước metadata.")
+    records, failed, deferred = enrich_games(collector, config, games, enrich)
+    final = export_games(run, config, records, complete)
+    write_quality_report(run, final, complete, failed, deferred)
 
 
 def overnight(collector, config, hours):
@@ -221,24 +202,20 @@ def overnight(collector, config, hours):
         "hours": hours,
         "metadata_until": datetime.fromtimestamp(metadata_end, timezone.utc).isoformat(),
         "finish_target": datetime.fromtimestamp(end, timezone.utc).isoformat(),
-        "minimum_reference_games": 6000,
         "maximum_games": None,
-        "require_core": False,
         "collection_mode": "all_eligible",
         "candidate_catalog_complete": False,
-        "policy": "Collect until metadata deadline or candidate exhaustion; export every eligible game, without quota-based stopping or subsampling.",
     }
     write_json(plan_path, plan)
-    config = {**config, "require_core": False, "export_all": True}
     with keep_awake():
         collector.deadline = metadata_end
-        rows = build_frame(collector, config, stop_when_ready=False)
+        rows = build_frame(collector, config, resume=True)
         if not rows:
             raise RuntimeError("No eligible metadata collected; see errors.jsonl")
         # Export usable baseline BEFORE any optional SteamSpy detail calls.
-        sample_and_export(collector, config, allow_incomplete=True, enrich=False)
+        export_observed(collector, config, allow_incomplete=True, enrich=False)
         collector.deadline = end
-        sample_and_export(collector, config, allow_incomplete=True)
+        export_observed(collector, config, allow_incomplete=True)
         quality = read_json(collector.run_dir / "reports" / "quality_summary.json")
         write_json(
             collector.run_dir / "overnight_result.json",
@@ -246,15 +223,12 @@ def overnight(collector, config, hours):
                 "finished_at": utcnow(),
                 "rows": quality["rows"],
                 "core_complete_rows": quality["core_complete_rows"],
-                "target_6000_met": quality["core_complete_rows"] >= 6000,
                 "collection_mode": "all_eligible",
                 "maximum_games": None,
                 "minimum_5000_met": quality["minimum_5000_met"],
-                "quota_complete": quality["quota_complete"],
                 "detail_failures": len(quality["detail_failures"]),
                 "detail_deferred": len(quality["detail_deferred"]),
                 "data": quality["dataset"],
-                "quotas": "reports/sampling_quotas.csv",
             },
         )
 
@@ -300,7 +274,6 @@ def main(argv=None):
             "start_year": 2016,
             "end_year": 2025,
             "seed": args.seed,
-            "quotas": {"high": 150, "medium": 200, "low": 250},
             "budget_usd": 10,
             "mid_usd": 30,
             "price_market": "us",
@@ -318,18 +291,17 @@ def main(argv=None):
                 with redirect_stdout(log), redirect_stderr(log):
                     overnight(collector, config, args.hours)
         if args.stage == "continue":
-            config = {**config, "require_core": False, "export_all": True}
             with (args.run_dir / "continue.log").open("a", encoding="utf-8", buffering=1) as log:
                 with redirect_stdout(log), redirect_stderr(log), keep_awake():
                     build_frame(collector, config, resume=True)
-                    sample_and_export(collector, config, allow_incomplete=True, enrich=False)
-                    sample_and_export(collector, config, allow_incomplete=True)
+                    export_observed(collector, config, allow_incomplete=True, enrich=False)
+                    export_observed(collector, config, allow_incomplete=True)
         if args.stage in ("discover", "all"):
             collector.discover(args.max_pages)
         if args.stage in ("metadata", "all"):
             build_frame(collector, config, args.limit)
         if args.stage in ("sample", "all"):
-            sample_and_export(collector, config, args.allow_incomplete)
+            export_observed(collector, config, args.allow_incomplete)
         update_status(
             args.run_dir, state="finished", stage=args.stage, activity="finished", error=None
         )

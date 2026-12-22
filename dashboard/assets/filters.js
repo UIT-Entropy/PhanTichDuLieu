@@ -1,7 +1,6 @@
 function comparisonBars(id, rows, format) {
   const target = el(id);
   target.replaceChildren();
-  const largest = id === "owner-bars" ? 1 : Math.max(0, ...rows.map(row => row.value ?? 0));
   for (const row of rows) {
     const item = text("div", "");
     item.className = "compare-row";
@@ -9,7 +8,7 @@ function comparisonBars(id, rows, format) {
     label.append(text("small", number(row.size) + " game"));
     const track = text("div", "");
     const fill = text("i", "");
-    fill.style.width = (largest ? 100 * row.value / largest : 0) + "%";
+    fill.style.width = (100 * (row.value ?? 0)) + "%";
     track.append(fill);
     item.append(label, track, text("strong", format(row.value)));
     target.append(item);
@@ -60,11 +59,9 @@ function setupFilters(renderPage) {
     el("end").value = lastYear;
     el("genre").value = "";
     el("pricing").value = "";
-    if (el("min-reviews")) el("min-reviews").value = "20";
     if (el("year-mode")) el("year-mode").value = "count";
     render();
   });
-  el("min-reviews")?.addEventListener("change", render);
   const search = new URLSearchParams(window.location.search);
   for (const id of ["start", "end", "genre", "pricing"]) {
     const value = search.get(id);

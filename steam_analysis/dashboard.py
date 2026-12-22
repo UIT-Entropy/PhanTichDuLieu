@@ -7,15 +7,13 @@ from pathlib import Path
 import pandas as pd
 
 from .plots.boards import export_boards
-from .data import dataset_hash, load_games
+from .data import run_signature, load_games
 from .config import (
     CONTENT_GENRES,
     DEFAULT_DATA,
     DEFAULT_OUTPUT,
     FIRST_YEAR,
     LAST_YEAR,
-    MARKET_START_YEAR,
-    MIN_GENRE_GAMES,
     ROOT,
     TIERS,
 )
@@ -58,8 +56,8 @@ def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFA
     run_info = results / "run_info.json"
     if not run_info.exists():
         raise ValueError("Chạy pipeline đến khi hoàn tất trước khi xuất dashboard.")
-    if json.loads(run_info.read_text(encoding="utf-8"))["data_sha256"] != dataset_hash(data_path):
-        raise ValueError("CSV và thư mục kết quả khác lần chạy. Kiểm tra --data và --results.")
+    if json.loads(run_info.read_text(encoding="utf-8")) != run_signature(data_path):
+        raise ValueError("Dữ liệu hoặc code đã thay đổi. Chạy lại pipeline trước khi xuất dashboard.")
 
     if games is None:
         games = load_games(data_path)
@@ -68,8 +66,6 @@ def export_dashboard(data_path=DEFAULT_DATA, results=DEFAULT_OUTPUT, output=DEFA
         "settings": {
             "firstYear": FIRST_YEAR,
             "lastYear": LAST_YEAR,
-            "marketStartYear": MARKET_START_YEAR,
-            "minGenreGames": MIN_GENRE_GAMES,
         },
         "genres": CONTENT_GENRES,
         "games": dashboard_games(games),
